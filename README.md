@@ -1,1 +1,1 @@
-# AgentDayTradingBenchmark
+# TradingSimBench
