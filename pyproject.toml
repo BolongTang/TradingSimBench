@@ -1,0 +1,19 @@
+[project]
+name = "tradingsimbench"
+version = "0.1.0"
+description = "Synthetic agentic day-trading benchmark"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+tsb = "tradingsimbench.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tradingsimbench*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

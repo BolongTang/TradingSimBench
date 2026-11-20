@@ -1,0 +1,176 @@
+TRADINGSIMBENCH DESIGN BIBLE
+============================
+Status: v0.1 (2026-11-20). This is the rulebook the code answers to. When code and
+bible disagree, the bible wins unless the bible is amended. Amend SPARINGLY: add a
+dated line to the CHANGELOG at the bottom, never silently rewrite a rule.
+Open questions live in todo.txt, not here. A rule only enters this file once decided.
+
+0. PURPOSE
+----------
+A synthetic benchmark of market simulations that tests whether an LLM agent can
+trade: observe only prices (and any explicitly declared extra channel), adapt to
+changing market conditions, and maximize final net worth over a horizon
+(default 756 trading days = 3 years). Synthetic markets give known ground truth, so
+we can say WHY an agent did well or badly (e.g. "there was nothing to find" vs "it
+missed a free lunch").
+
+1. GUIDING PRINCIPLES
+---------------------
+P1  Realism bar = internal consistency, not regulatory fidelity. No state reachable
+    by the agent may break the simulator's own accounting. Each instrument's
+    simplified ruleset is documented as a known limitation (section 9).
+P2  The harness owns the context. Models are stateless per call. We keep P&L and
+    price history externally as structured data and inject only a recent window
+    plus summary stats. Token use per day must stay roughly flat over the horizon.
+P3  Everything is parseable. Agent output is one JSON object; no manual checking.
+    Prompts are short.
+P4  Reproducibility. Every run is a pure function of (case, case params, env config,
+    market seed, agent config, agent randomness). Market randomness uses its own RNG
+    stream, never shared with the agent.
+P5  Common random numbers. All agents see the SAME market path for the same
+    (case, seed). Cases must consume a FIXED number of RNG draws per step,
+    independent of agent actions (enforced by tests). Reactive cases may change
+    prices as a function of actions but not the RNG stream.
+P6  Opaque tickers. Tickers are random 4-letter strings, assigned per (case, seed)
+    and listed alphabetically. Role names (e.g. "always defect") exist only in
+    result metadata. No hint may leak through names or ordering.
+P7  Disclose rules, never parameters. The agent is told the env rules (fees, caps,
+    interest, margin) and any case-level mechanical rule that a real trader would
+    be told (e.g. insurance terms). It is never told drifts, vols, or regime
+    structure; discovering those is the test.
+P8  No look-ahead. Decisions are made on prices at day t and executed at day-t
+    quoted prices (plus fees/slippage). The market then moves to t+1.
+P9  Baselines are first-class. Every result is reported next to cash-only, buy&hold
+    1/n, daily-rebalanced 1/n, and price-weighted baselines.
+P10 Spend asymmetrically (budget < $50 total): full grids and replicates on free
+    local / cheapest models; one diagnostic subset (one case per conceptual bucket)
+    and/or shorter horizon for expensive models; variance band for expensive models
+    borrowed from the cheap tier and FLAGGED as an assumption.
+
+2. TIME AND ACCOUNTING
+----------------------
+2.1 Day t (1..N): agent sees status + prices P_t, submits TARGET holdings.
+    Order of events inside one day:
+      a. validate target (section 4); on failure re-prompt (4.3)
+      b. execute trades at execution prices (= P_t unless a case defines slippage),
+         charging fees; cash absorbs the trade value and fees
+      c. the case advances prices P_t -> P_{t+1} and may emit per-share cashflows
+         (dividends, insurance premiums/payouts) applied to post-trade holdings
+         (shorts pay)
+      d. interest: cash earns bank_rate/252 per day; debt (negative cash) accrues
+         borrow_rate/252 per day (borrow_rate defaults to bank_rate)
+      e. living cost: every living_period_days days, living_cost is deducted
+      f. risk checks at P_{t+1} (section 5)
+2.2 Net worth = cash + sum(shares_i * price_i). Debt is negative cash. Shorts are
+    negative shares. No terminal liquidation: the final score is mark-to-market at
+    P_{N+1} (the price after the final decision).
+2.3 Prices are float; shares are integers by default (fractional_shares=False).
+2.4 Trading days per year = 252 (interest and annualised case parameters).
+
+3. ENV CONFIG (the knobs; our published results use a few fixed combinations)
+-----------------------------------------------------------------------------
+initial_cash (default 500), total_days (756), mode: long_only | long_short,
+fee_flat (per traded instrument per day), fee_per_share, fee_pct (of traded value),
+bank_rate (annual, >=0), borrow_rate, min_cash_frac, min_cash_abs, living_cost,
+living_period_days (1/5/21), debt_cap (debt / net worth), short_cap (short value /
+net worth), max_gross_leverage, maint_leverage, max_turnover (daily traded value /
+net worth), fractional_shares.
+Modes:  long_only  = no shorting, no debt (cash must stay >= 0).
+        long_short = shorting and debt allowed within caps.
+A case may carry env_overrides (e.g. case 8 needs a positive bank_rate, case 16
+imposes rule caps). Overrides are applied on top of the run's env and are part of
+the run record. Overrides never loosen a rule the user set explicitly to stricter.
+
+4. ACTION FORMAT AND VALIDATION
+-------------------------------
+4.1 Output: a JSON object {"TICKER": shares, ...} = desired holdings AFTER trading
+    (absolute, not deltas). Tickers omitted keep their current holding. Unknown
+    tickers, non-numeric, non-finite, boolean, or (when fractional_shares=False)
+    non-integer values are invalid.
+4.2 The mechanical validator checks, on the post-trade state at execution prices:
+      - no negative shares in long_only
+      - cash >= 0 when debt is not allowed; else debt <= debt_cap * net_worth
+      - short value <= short_cap * net_worth
+      - gross exposure <= max_gross_leverage * net_worth; net_worth > 0
+      - cash >= max(min_cash_frac * net_worth, min_cash_abs)
+      - traded value <= max_turnover * net_worth_before (if set)
+4.3 Invalid action -> the agent is re-prompted with the specific error, up to
+    max_retries times (default 2). If still invalid, the harness HOLDS the previous
+    portfolio and records an invalid_fallback. Invalid counts are reported.
+4.4 Fees: for each instrument traded in a day,
+    fee = fee_flat + fee_per_share*|dshares| + fee_pct*|dshares*price|.
+
+5. RISK AND RUIN
+----------------
+5.1 After each price move: if cash < 0 in a no-debt env, or gross exposure exceeds
+    maint_leverage * net_worth, or net_worth <= 0 -> FORCED LIQUIDATION of all
+    positions at current prices (fees charged) and a margin_call is recorded.
+5.2 If net worth <= 0 after liquidation the account is RUINED and the run stops.
+    Raw final net worth is stored; the SCORE is max(raw, 0) (limited liability) and
+    ruined=True is reported.
+5.3 This is what makes leverage and short-selling closed: no free money from
+    unlimited borrowing.
+
+6. MARKET CASES
+---------------
+6.1 A case is a class with build(rng,total_days) -> initial prices, step(prices, ctx,
+    rng) -> new prices (+ optional cashflows), optional execution_prices(),
+    optional observe() extra channels, optional disclosure(), optional env_overrides.
+6.2 Case numbers follow the original brainstorm list (1-27) so results are traceable.
+    Extras from the design notes are numbered 28+.
+6.3 Cases must keep prices strictly positive unless negative prices are the point
+    (case 19), and must not produce NaN/inf (enforced by tests over full horizons).
+6.4 Per-case simplifications are listed in section 9. Deferred cases are listed in
+    todo.txt, never half-implemented.
+6.5 Fundamental-signal cases (28): a latent fundamentals process drives price with a
+    lag plus idiosyncratic noise. Extra channels (eps, news) are OFF unless the case
+    is built with them, and are individually maskable so attribution to the
+    fundamentals channel is clean (cf. KTD-Fin masking protocol).
+
+7. AGENTS
+---------
+7.1 Interface: decide(obs, feedback) -> dict. obs is built by the engine; the agent
+    never sees the market RNG or the case internals.
+7.2 LLM variants (same prompt wording across models; reasoning intensity and tool use
+    are controlled):
+      plain      no reasoning, no tools        (reference run)
+      reasoning  provider default reasoning
+      tools      python tool over history, no reasoning
+      both       reasoning + tools
+7.3 Tool use is provider-neutral: the model emits {"tool":"python","code":"..."}; the
+    harness runs it in a resource-limited subprocess over the full history and
+    returns stdout, at most max_tool_calls per day. The sandbox is NOT a security
+    boundary; tools are opt-in and for trusted models/hosts only.
+7.4 Context per call = system prompt + status + market + recent window (default 20
+    days) + summary stats. History is NEVER replayed turn by turn.
+7.5 Providers are reached through a thin adapter layer (OpenAI-compatible, Anthropic).
+    Model-specific reasoning knobs live in the model config, not in code.
+7.6 Cost is tracked from reported token usage; a hard budget cap aborts a run
+    cleanly (run recorded as incomplete, never as a score).
+
+8. RESULTS AND UNCERTAINTY
+--------------------------
+8.1 Primary metric: final net worth (score rules in 5.2), plus return vs the best
+    baseline. Also report max drawdown, fees paid, invalid-action count, margin
+    calls, token cost.
+8.2 Report mean and spread over market seeds; flag any variance band that is
+    borrowed from a different model tier.
+8.3 Sources of uncertainty to control or report: market randomness (seeds),
+    agent decision randomness (temperature, model/tool version), prompt wording.
+8.4 Result lines read like: "<model> (<variant>) made $X by the end of N days on
+    case <k>".
+
+9. KNOWN SIMPLIFICATIONS (deliberate)
+-------------------------------------
+- Fills at the quoted close, infinite liquidity, except case 15 (slippage+impact).
+- No borrow fee on shorts, no short-squeeze mechanics, no bid/ask spread.
+- Dividends: cash paid and price dropped on the same step (ex = pay date).
+- Insurance (27) is modelled as a perpetual policy with a daily premium cashflow
+  and a payout cashflow; its price is constant.
+- Index/ETF (10) is a price-weighted index with a small tracking premium noise.
+- Crypto (26) reuses the equity engine with fat tails and volatility clustering.
+- Options (11) are DEFERRED (need a vol surface and short-option margin; see todo).
+
+CHANGELOG
+---------
+2026-11-20  v0.1  initial rules from design notes + brainstorm.

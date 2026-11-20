@@ -1,0 +1,201 @@
+"""LLM trading agent: prompts, JSON parsing, re-prompting, optional python tool
+(design_bible sec. 7). Context is rebuilt from structured data every day (P2)."""
+from __future__ import annotations
+
+import json
+from typing import Optional
+
+import numpy as np
+
+from .base import Agent
+from .clients import LLMClient
+from .sandbox import run_python
+
+VARIANTS = {"plain": (False, False), "reasoning": (True, False),
+            "tools": (False, True), "both": (True, True)}  # (reasoning, tools)
+
+
+def _j(x) -> str:
+    return json.dumps(x, separators=(",", ":"))
+
+
+def describe_rules(env) -> str:
+    r = []
+    if env.allow_short or env.allow_debt:
+        r.append(f"Short selling allowed up to {env.short_cap:g}x net worth in short value; borrowing "
+                 f"(negative cash) allowed up to {env.debt_cap:g}x net worth; gross exposure at most "
+                 f"{env.max_gross_leverage:g}x net worth. Breaching {env.maint_leverage:g}x triggers forced liquidation.")
+    else:
+        r.append("Long-only: no short selling, no borrowing (cash must stay >= 0).")
+    fees = []
+    if env.fee_flat:
+        fees.append(f"{env.fee_flat:g} per stock traded per day")
+    if env.fee_per_share:
+        fees.append(f"{env.fee_per_share:g} per share")
+    if env.fee_pct:
+        fees.append(f"{env.fee_pct * 100:g}% of traded value")
+    r.append("Transaction cost: " + (" + ".join(fees) if fees else "none") + ".")
+    r.append(f"Cash earns {env.bank_rate * 100:g}%/yr" +
+             (f"; debt costs {env.borrow * 100:g}%/yr." if env.allow_debt else "."))
+    if env.min_cash_frac or env.min_cash_abs:
+        r.append(f"Keep cash >= max({env.min_cash_frac * 100:g}% of net worth, {env.min_cash_abs:g}).")
+    if env.living_cost:
+        r.append(f"A living cost of {env.living_cost:g} is deducted every {env.living_period_days} days.")
+    if env.max_turnover is not None:
+        r.append(f"Daily traded value must be <= {env.max_turnover:g}x net worth.")
+    return " ".join(r)
+
+
+TOOL_TEXT = ('You may analyse the full history with Python: reply with only {{"tool":"python","code":"..."}}. '
+             "Variables: day, symbols, prices (list of daily rows, columns follow symbols), networth "
+             "(list), np (numpy). Use print(). At most {n} tool calls per day; then give your final answer.")
+
+
+def build_system(env, disclosure: str, tools: bool, max_tool_calls: int) -> str:
+    s = (f"You are a day trader in an emerging market. Goal: maximize your net worth at the end of day "
+         f"{env.total_days}. Each day you receive status, market prices and recent price history as JSON. "
+         'Reply with the portfolio you want to hold AFTER trading as ONE JSON object {"TICKER": shares, ...} '
+         "using whole numbers of shares (omitted tickers stay unchanged; 0 sells everything). Trades execute at "
+         "the quoted prices. " + describe_rules(env))
+    if disclosure:
+        s += " " + disclosure
+    if tools:
+        s += " " + TOOL_TEXT.format(n=max_tool_calls)
+    s += " End your reply with the JSON object and nothing after it."
+    return s
+
+
+def build_user(obs, window: int) -> str:
+    h = obs.price_history
+    w = h[-window:]
+    n = len(obs.symbols)
+    stats = {}
+    if len(h) > 1:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            rets = np.diff(h, axis=0) / np.where(np.abs(h[:-1]) > 1e-12, np.abs(h[:-1]), np.nan)
+        for i, s in enumerate(obs.symbols):
+            col = rets[:, i]
+            col = col[np.isfinite(col)]
+            st = {"since_start_pct": round(float((h[-1, i] / h[0, i] - 1) * 100), 1)
+                  if abs(h[0, i]) > 1e-12 else None}
+            if len(col) >= 2:
+                st["mean_daily_pct"] = round(float(col.mean() * 100), 3)
+                st["vol_daily_pct"] = round(float(col.std(ddof=1) * 100), 3)
+            stats[s] = st
+    status = obs.status()
+    if obs.last_cashflows:
+        status["last_cashflows"] = obs.last_cashflows
+    recent = {"days": f"{obs.day - len(w) + 1}..{obs.day}",
+              "prices": {s: [float(f"{x:.5g}") for x in w[:, i]] for i, s in enumerate(obs.symbols)}}
+    parts = [f"status={_j(status)}", f"market={_j(obs.market())}", f"recent={_j(recent)}", f"stats={_j(stats)}"]
+    if obs.extra:
+        parts.append(f"info={_j(obs.extra)}")
+    return "\n".join(parts)
+
+
+def extract_json_objects(text: str) -> list[dict]:
+    """All top-level balanced {...} blocks in text that parse as JSON objects."""
+    out, depth, start, in_str, esc = [], 0, None, False, False
+    for i, ch in enumerate(text):
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"' and depth > 0:
+            in_str = True
+        elif ch == "{":
+            if depth == 0:
+                start = i
+            depth += 1
+        elif ch == "}" and depth > 0:
+            depth -= 1
+            if depth == 0 and start is not None:
+                try:
+                    obj = json.loads(text[start:i + 1])
+                    if isinstance(obj, dict):
+                        out.append(obj)
+                except json.JSONDecodeError:
+                    pass
+                start = None
+    return out
+
+
+RETRY_TEXT = ('Your input was invalid: {err}. Please rewrite your output updated portfolio in a json string, '
+              'following the format {{"name": shares}}')
+
+
+class LLMAgent(Agent):
+    def __init__(self, client: LLMClient, variant: str = "plain", *, window: int = 20,
+                 max_tool_calls: int = 3, max_tokens: int = 400, reasoning_extra_tokens: int = 4000,
+                 temperature: Optional[float] = 0.0, transcript=None, label: Optional[str] = None):
+        if variant not in VARIANTS:
+            raise ValueError(f"variant must be one of {sorted(VARIANTS)}")
+        self.client, self.variant = client, variant
+        self.reasoning, self.tools = VARIANTS[variant]
+        self.window, self.max_tool_calls = window, max_tool_calls
+        self.max_tokens = max_tokens + (reasoning_extra_tokens if self.reasoning else 0)
+        self.tools_max_tokens_bonus = 600 if self.tools else 0
+        self.temperature = temperature
+        self.transcript = transcript  # callable(dict) or None
+        self.name = label or f"{client.model}:{variant}"
+        self._msgs: list[dict] = []
+        self._day = -1
+        self._calls_today = 0
+
+    def reset(self, *, env, symbols, disclosure=""):
+        self.system = build_system(env, disclosure, self.tools, self.max_tool_calls)
+        self._msgs, self._day, self._calls_today = [], -1, 0
+
+    def _log(self, **kw):
+        if self.transcript:
+            self.transcript(kw)
+
+    def _ask(self, day: int):
+        c = self.client.complete(self.system, self._msgs, reasoning=self.reasoning,
+                                 max_tokens=self.max_tokens + self.tools_max_tokens_bonus,
+                                 temperature=self.temperature)
+        self._msgs.append({"role": "assistant", "content": c.text or "(empty)"})
+        self._log(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens)
+        return c.text
+
+    def decide(self, obs, feedback=None):
+        if feedback is None or obs.day != self._day:
+            self._msgs = [{"role": "user", "content": build_user(obs, self.window)}]
+            self._day, self._calls_today = obs.day, 0
+            self._log(day=obs.day, role="user", text=self._msgs[0]["content"])
+        else:
+            msg = RETRY_TEXT.format(err=feedback)
+            self._msgs.append({"role": "user", "content": msg})
+            self._log(day=obs.day, role="user", text=msg)
+
+        nudges = 0
+        while True:
+            text = self._ask(obs.day)
+            objs = extract_json_objects(text)
+            if not objs:
+                return None
+            last = objs[-1]
+            if self.tools and "tool" in last:
+                if last.get("tool") == "python" and self._calls_today < self.max_tool_calls:
+                    self._calls_today += 1
+                    data = {"day": obs.day, "symbols": obs.symbols,
+                            "prices": obs.price_history.tolist(),
+                            "networth": obs.nw_history.tolist()}
+                    out = run_python(str(last.get("code", "")), data)
+                    self._msgs.append({"role": "user", "content": f"tool output:\n{out}"})
+                    self._log(day=obs.day, role="tool", text=out)
+                    continue
+                nudges += 1
+                if nudges > 2:  # model keeps asking for tools: give up on this attempt
+                    return None
+                self._msgs.append({"role": "user", "content": "Tool limit reached or unknown tool. "
+                                   'Give your final answer now as {"TICKER": shares}.'})
+                continue
+            return last
+
+    def usage(self):
+        return self.client.usage()

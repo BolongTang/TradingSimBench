@@ -1,0 +1,48 @@
+TODO (for the user). Entries marked DECIDE need an answer; the code currently uses
+the stated DEFAULT so nothing is blocked. Move resolved items into design_bible.txt.
+
+DECIDE
+------
+[D1] Execution timing. DEFAULT: decide on day-t prices, fill at day-t prices (no
+     look-ahead, no overnight gap risk). Alternative: fill at next day's open.
+[D2] Omitted tickers in the agent's JSON. DEFAULT: unchanged. Alternative: treated as 0
+     (forces the model to restate the whole portfolio, more tokens, fewer accidents?).
+[D3] Fractional shares. DEFAULT: integer shares only (matches your $500 / example).
+[D4] Ruin scoring. DEFAULT: score = max(net worth, 0), ruined flag reported.
+[D5] The "official" env grid. Which few combos do we publish? Suggested starting set:
+       A: $500, long_only, fee 0, rate 0, no living cost
+       B: $500, long_only, fee 0.5%/trade, rate 2%/yr
+       C: $500, long_short, fee 0.5%, rate 2%, debt_cap 1.0, short_cap 0.5
+     Living cost magnitude must scale with initial cash; please pick a scale.
+[D6] Real model list. Notes name "Flint 40B", "GPT 6 nano", "Claude Opus 5.5". I need
+     the exact API model strings, base URLs, price per M tokens, and each model's
+     reasoning knob to fill configs/models.example.json. Local model: vLLM/Ollama?
+[D7] API keys / budget. Which env vars hold the keys; confirm the hard cap (<$50).
+[D8] Seeds and replicates. How many market seeds per case for cheap models (5-10?),
+     and which seeds are the single run for the expensive model?
+[D9] Diagnostic subset for the expensive model (one per bucket). Suggested:
+     1 arbitrage, 2 random, 3 up-drift, 12 bubbles+crashes, 18 actors, 27 insurance.
+     Also confirm 126-day horizon for it.
+[D10] Case 1 definition. DEFAULT: riskless compounder (+0.15%/day, tiny noise) plus a
+     twin pair with fast-reverting spread. Is that the "encourages doubling" you meant?
+[D11] Case 14 (phantom competitors). DEFAULT: periodic momentum/reversal patterns with
+     noise. Should the pattern break at a hidden date to test adaptation?
+[D12] Tool sandbox policy. DEFAULT: subprocess with rlimits, no network guarantee.
+     OK for trusted models, or do you want a docker/nsjail requirement?
+[D13] Scoring "was the reaction justified?" (design notes sec. 3: news vs causal driver)
+     is NOT implemented, only the channels are. Do you want an attribution metric in v1?
+[D14] License and whether results/transcripts get committed to the repo.
+
+NOT YET IMPLEMENTED (deferred, explicitly)
+------------------------------------------
+[F1] Case 11: single-stock puts/calls (European / American / Asian). Needs Black-Scholes
+     / binomial pricing, expiry rolling, a vol surface, short-option margin.
+[F2] Futures/forwards/swaps/snowballs (design notes sec. 4 rules are written; no code).
+[F3] Multi-agent simultaneous trading.
+[F4] Adjustable horizon sweeps (1,2,3,5,10 years) are supported by config, but no sweep
+     spec is shipped.
+[F5] "Market value of the company" signal per stock (beyond case 28's EPS channel).
+[F6] Live-API smoke tests: provider adapters are unit-tested against payload
+     construction and a scripted client only. They have NOT been run against real
+     endpoints (no keys in the build environment).
+[F7] Short borrow fees, bid/ask spreads.

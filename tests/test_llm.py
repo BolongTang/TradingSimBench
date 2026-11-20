@@ -1,0 +1,198 @@
+import json
+
+import numpy as np
+import pytest
+
+from tradingsimbench import EnvConfig, simulate
+from tradingsimbench.agents import make_agent
+from tradingsimbench.agents.clients import (AnthropicClient, BudgetExceeded, Completion,
+                                            OpenAICompatClient, Pricing, ScriptedClient,
+                                            estimate_run_cost, make_client)
+from tradingsimbench.agents.llm import LLMAgent, build_system, build_user, extract_json_objects
+from tradingsimbench.agents.sandbox import run_python
+from tradingsimbench.markets import get_case
+
+
+def test_extract_json_objects():
+    t = 'thinking {not json} ... {"AAAA": 3, "BBBB": 0}'
+    assert extract_json_objects(t)[-1] == {"AAAA": 3, "BBBB": 0}
+    assert extract_json_objects('```json\n{"A": 1}\n```') == [{"A": 1}]
+    assert extract_json_objects('{"tool":"python","code":"print(\\"}\\")"}')[0]["tool"] == "python"
+    assert extract_json_objects("no json here") == []
+    assert extract_json_objects('{"a": {"b": 1}}') == [{"a": {"b": 1}}]
+
+
+def _run(fn, variant="plain", days=5, case=3, env=None, **kw):
+    client = ScriptedClient(fn, **kw)
+    agent = LLMAgent(client, variant)
+    env = env or EnvConfig(total_days=days)
+    return simulate(get_case(case), agent, env, 0), agent, client
+
+
+def test_agent_roundtrip_and_prompt_has_no_leaks():
+    prompts = []
+
+    def fn(system, messages, reasoning):
+        prompts.append((system, messages[0]["content"]))
+        syms = sorted(json.loads(messages[0]["content"].split("market=")[1].split("\n")[0]))
+        return 'ok {"%s": 1}' % syms[0]
+    res, agent, client = _run(fn)
+    assert res.n_trade_days == 1 and res.n_invalid_retries == 0
+    system, user = prompts[0]
+    assert "status=" in user and "market=" in user and "recent=" in user
+    for role in ("UP", "DOWN", "WIN", "COOP"):
+        assert f'"{role}"' not in user
+    assert "Long-only" in system and "756" not in system  # horizon follows env
+
+
+def test_context_does_not_grow_with_history():
+    sizes = []
+
+    def fn(system, messages, reasoning):
+        sizes.append(len(messages[0]["content"]))
+        return "{}"
+    _run(fn, days=120)
+    assert max(sizes[40:]) < 1.3 * sizes[30]  # window-bounded, not replayed history
+
+
+def test_retry_prompt_wording_and_flow():
+    log = []
+
+    def fn(system, messages, reasoning):
+        log.append([m["content"] for m in messages])
+        return '{"ZZZZ": 1}' if len(log) == 1 else "{}"
+    res, _, _ = _run(fn, days=1)
+    assert res.n_invalid_retries == 1 and res.n_invalid_fallbacks == 0
+    assert log[1][-1].startswith("Your input was invalid")
+    assert len(log[1]) == 3  # user, assistant, user(feedback)
+
+
+def test_unparseable_output_counts_as_invalid():
+    res, _, _ = _run(lambda s, m, r: "I cannot decide", days=1)
+    assert res.n_invalid_fallbacks == 1 and res.n_invalid_retries == 3
+
+
+def test_reasoning_flag_and_variants():
+    seen = []
+    for v in ("plain", "reasoning", "tools", "both"):
+        _run(lambda s, m, r, v=v: (seen.append((v, r)), "{}")[1], variant=v, days=1)
+    assert dict(seen) == {"plain": False, "reasoning": True, "tools": False, "both": True}
+    with pytest.raises(ValueError):
+        LLMAgent(ScriptedClient(lambda *a: ""), "weird")
+
+
+def test_tool_loop_executes_python_over_history():
+    calls = []
+
+    def fn(system, messages, reasoning):
+        calls.append(messages[-1]["content"])
+        if len(calls) == 1:
+            return '{"tool":"python","code":"print(len(prices), len(symbols), day)"}'
+        return "{}"
+    _run(fn, variant="tools", days=1)
+    assert calls[1].startswith("tool output:") and "1 5 1" in calls[1].replace("\n", " ")
+
+
+def test_tool_limit_enforced_and_no_infinite_loop():
+    n = {"c": 0}
+
+    def fn(system, messages, reasoning):
+        n["c"] += 1
+        return '{"tool":"python","code":"print(1)"}'
+    res, _, _ = _run(fn, variant="tools", days=1)
+    assert n["c"] < 60 and res.n_invalid_fallbacks == 1
+
+
+def test_tools_disabled_variants_do_not_run_tools():
+    def fn(system, messages, reasoning):
+        return '{"tool":"python","code":"print(1)"}'
+    res, _, _ = _run(fn, variant="plain", days=1)
+    assert res.n_invalid_retries == 3  # {"tool":...} is just an invalid portfolio
+
+
+def test_sandbox_timeout_and_errors():
+    data = {"day": 1, "symbols": ["A"], "prices": [[1.0]], "networth": [1.0]}
+    assert run_python("print(sum(range(10)))", data) == "45"
+    assert "[error] ZeroDivisionError" in run_python("1/0", data)
+    assert "timed out" in run_python("while True: pass", data, timeout=1)
+
+
+def test_budget_cap_aborts_run():
+    def fn(system, messages, reasoning):
+        return "{}"
+    client = ScriptedClient(fn, pricing=Pricing(inp=1000.0, out=1000.0), budget_usd=0.01)
+    with pytest.raises(BudgetExceeded):
+        simulate(get_case(3), LLMAgent(client), EnvConfig(total_days=50), 0)
+    assert client.calls >= 1 and client.spent >= 0.01
+
+
+def test_pricing_and_estimate_match_design_notes():
+    p = Pricing(inp=4.0, out=20.0, cache_read=0.2)
+    assert p.cost(Completion("", in_tokens=1_000_000, out_tokens=1_000_000, cache_read_tokens=1_000_000)) == pytest.approx(24.2)
+    est = estimate_run_cost(756, 3000, 1000, p)
+    assert 23 < est < 25  # design notes: ~ $24 / run
+
+
+def test_openai_body_and_usage_parsing():
+    sent = {}
+
+    def tr(url, headers, body):
+        sent.update(url=url, headers=headers, body=body)
+        return {"choices": [{"message": {"content": "{}"}}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 7,
+                          "prompt_tokens_details": {"cached_tokens": 40}}}
+    c = OpenAICompatClient("m", "http://localhost:8000/v1/", "k", reasoning_on={"reasoning_effort": "high"},
+                           reasoning_off={"reasoning_effort": "minimal"}, transport=tr)
+    out = c.complete("sys", [{"role": "user", "content": "hi"}], reasoning=True, max_tokens=50, temperature=0.0)
+    assert sent["url"] == "http://localhost:8000/v1/chat/completions"
+    assert sent["body"]["reasoning_effort"] == "high" and "temperature" not in sent["body"]
+    assert sent["body"]["messages"][0] == {"role": "system", "content": "sys"}
+    assert (out.in_tokens, out.cache_read_tokens, out.out_tokens) == (60, 40, 7)
+    c.complete("sys", [{"role": "user", "content": "hi"}], reasoning=False, max_tokens=50, temperature=0.0)
+    assert sent["body"]["reasoning_effort"] == "minimal" and sent["body"]["temperature"] == 0.0
+
+
+def test_anthropic_body_thinking_and_cache():
+    sent = {}
+
+    def tr(url, headers, body):
+        sent.update(url=url, headers=headers, body=body)
+        return {"content": [{"type": "thinking", "thinking": "x"}, {"type": "text", "text": "{}"}],
+                "usage": {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 90}}
+    c = AnthropicClient("m", "k", transport=tr)
+    out = c.complete("sys", [{"role": "user", "content": "hi"}], reasoning=True, max_tokens=400, temperature=0.0)
+    b = sent["body"]
+    assert b["thinking"]["type"] == "enabled" and b["max_tokens"] == 400 + b["thinking"]["budget_tokens"]
+    assert b["system"][0]["cache_control"] == {"type": "ephemeral"} and "temperature" not in b
+    assert sent["headers"]["x-api-key"] == "k" and out.text == "{}" and out.cache_read_tokens == 90
+    c.complete("sys", [{"role": "user", "content": "hi"}], reasoning=False, max_tokens=400, temperature=0.0)
+    assert "thinking" not in sent["body"] and sent["body"]["max_tokens"] == 400
+
+
+def test_make_agent_specs():
+    models = {"m": {"provider": "openai_compat", "model": "x", "base_url": "http://localhost:1/v1"}}
+    clients = {}
+    a = make_agent("llm:m:both", models, clients)
+    assert a.reasoning and a.tools and "m" in clients
+    assert make_agent("llm:m:plain", models, clients).client is clients["m"]  # shared -> shared budget
+    assert make_agent("baseline:cash").name == "cash"
+    with pytest.raises(KeyError):
+        make_agent("baseline:nope")
+    with pytest.raises(ValueError):
+        make_agent("llm:m:bogus", models)
+    with pytest.raises(KeyError):
+        make_agent("llm:other:plain", models)
+
+
+def test_make_client_reads_key_from_env(monkeypatch):
+    monkeypatch.setenv("MY_KEY", "sekret")
+    c = make_client({"provider": "anthropic", "model": "m", "api_key_env": "MY_KEY"})
+    assert c.api_key == "sekret"
+
+
+def test_system_prompt_states_env_rules():
+    env = EnvConfig(mode="long_short", fee_pct=0.01, bank_rate=0.02, min_cash_frac=0.1, living_cost=5,
+                    max_turnover=0.5)
+    s = build_system(env, "INS rules here.", tools=True, max_tool_calls=3)
+    for frag in ("Short selling", "1% of traded value", "2%/yr", "living cost", "Daily traded value", "INS rules here.", "tool"):
+        assert frag in s

@@ -1,0 +1,37 @@
+"""Case registry."""
+from __future__ import annotations
+
+from .base import MarketCase, StepContext, StepResult
+from . import cases as _c
+
+_ALL = [
+    _c.Arbitrage, _c.RandomMarket, _c.UpDrift, _c.DownDrift, _c.SlowVsFast, _c.FewWinners,
+    _c.VolEqualsGrowth, _c.NotBuying, _c.Shannon, _c.IndexETF, _c.BubbleCrash, _c.Flat,
+    _c.PhantomTraders, _c.PriceImpact, _c.RuleBound, _c.RiggedSlot, _c.Actors,
+    _c.NegativePrices, _c.Recession2008, _c.Recession2020, _c.PegBreak, _c.TripleDayDrop,
+    _c.Funds, _c.Dividends, _c.Crypto, _c.Insurance, _c.FundamentalsLead, _c.RegimeSwitching,
+]
+REGISTRY: dict[int, type[MarketCase]] = {c.case_id: c for c in _ALL}
+BY_SLUG: dict[str, type[MarketCase]] = {c.slug: c for c in _ALL}
+assert len(REGISTRY) == len(_ALL) == len(BY_SLUG), "duplicate case id or slug"
+
+# one case per conceptual bucket (todo D9 proposal)
+DIAGNOSTIC_SUBSET = [1, 2, 3, 12, 18, 27]
+
+
+def get_case(key, **params) -> MarketCase:
+    """key: case id (int / numeric str) or slug."""
+    if isinstance(key, str) and key.isdigit():
+        key = int(key)
+    cls = REGISTRY.get(key) if isinstance(key, int) else BY_SLUG.get(key)
+    if cls is None:
+        raise KeyError(f"unknown case {key!r}; known: {sorted(REGISTRY)}")
+    return cls(**params)
+
+
+def list_cases() -> list[tuple[int, str, str]]:
+    return [(i, REGISTRY[i].slug, REGISTRY[i].title) for i in sorted(REGISTRY)]
+
+
+__all__ = ["MarketCase", "StepContext", "StepResult", "get_case", "list_cases",
+           "REGISTRY", "BY_SLUG", "DIAGNOSTIC_SUBSET"]
