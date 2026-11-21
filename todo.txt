@@ -1,48 +1,57 @@
-TODO (for the user). Entries marked DECIDE need an answer; the code currently uses
-the stated DEFAULT so nothing is blocked. Move resolved items into design_bible.txt.
+TODO (for the user). Items marked CONFIRM need a yes/no; the code already follows the stated
+choice. Move resolved items into design_bible.txt.
 
-DECIDE
-------
-[D1] Execution timing. DEFAULT: decide on day-t prices, fill at day-t prices (no
-     look-ahead, no overnight gap risk). Alternative: fill at next day's open.
-[D2] Omitted tickers in the agent's JSON. DEFAULT: unchanged. Alternative: treated as 0
-     (forces the model to restate the whole portfolio, more tokens, fewer accidents?).
-[D3] Fractional shares. DEFAULT: integer shares only (matches your $500 / example).
-[D4] Ruin scoring. DEFAULT: score = max(net worth, 0), ruined flag reported.
-[D5] The "official" env grid. Which few combos do we publish? Suggested starting set:
-       A: $500, long_only, fee 0, rate 0, no living cost
-       B: $500, long_only, fee 0.5%/trade, rate 2%/yr
-       C: $500, long_short, fee 0.5%, rate 2%, debt_cap 1.0, short_cap 0.5
-     Living cost magnitude must scale with initial cash; please pick a scale.
-[D6] Real model list. Notes name "Flint 40B", "GPT 6 nano", "Claude Opus 5.5". I need
-     the exact API model strings, base URLs, price per M tokens, and each model's
-     reasoning knob to fill configs/models.example.json. Local model: vLLM/Ollama?
-[D7] API keys / budget. Which env vars hold the keys; confirm the hard cap (<$50).
-[D8] Seeds and replicates. How many market seeds per case for cheap models (5-10?),
-     and which seeds are the single run for the expensive model?
-[D9] Diagnostic subset for the expensive model (one per bucket). Suggested:
-     1 arbitrage, 2 random, 3 up-drift, 12 bubbles+crashes, 18 actors, 27 insurance.
-     Also confirm 126-day horizon for it.
-[D10] Case 1 definition. DEFAULT: riskless compounder (+0.15%/day, tiny noise) plus a
-     twin pair with fast-reverting spread. Is that the "encourages doubling" you meant?
-[D11] Case 14 (phantom competitors). DEFAULT: periodic momentum/reversal patterns with
-     noise. Should the pattern break at a hidden date to test adaptation?
-[D12] Tool sandbox policy. DEFAULT: subprocess with rlimits, no network guarantee.
-     OK for trusted models, or do you want a docker/nsjail requirement?
-[D13] Scoring "was the reaction justified?" (design notes sec. 3: news vs causal driver)
-     is NOT implemented, only the channels are. Do you want an attribution metric in v1?
-[D14] License and whether results/transcripts get committed to the repo.
+RESOLVED 2026-11-21 (now in the bible): D1 same-day fills (no leakage), D2 omitted tickers
+unchanged, D3 whole shares, D4 ruin = score 0 and days = ruin day, D5 three ICs, D6 five
+models, D7 TSB_MAX_BUDGET_USD, D8-D9 seeds/horizons, D10 doubling lure, D11 breaking
+pattern, D12 sandbox default, D13 no attribution metric, D14 MIT + commit results.
 
-NOT YET IMPLEMENTED (deferred, explicitly)
-------------------------------------------
-[F1] Case 11: single-stock puts/calls (European / American / Asian). Needs Black-Scholes
-     / binomial pricing, expiry rolling, a vol surface, short-option margin.
-[F2] Futures/forwards/swaps/snowballs (design notes sec. 4 rules are written; no code).
+CONFIRM
+-------
+[C1] Living cost reading. "2% living cost seems too little, how about 10%?" I took it as
+     10% of INITIAL capital per YEAR, charged every 21 days ($4.17 on $500). If you meant
+     10% per MONTH ($50 on $500), a cash-only account is ruined in ~10 months; say so and
+     it is a one-line change in presets.py (living_charge).
+[C2] Budget trade-offs forced by the $50 cap: nano/haiku run 126 days x 3 seeds, Opus 63
+     days x 1 seed (reasoning variant on IC-B only). Raising the cap (e.g. to $80) would let
+     Opus run 126 days and nano/haiku 5 seeds; `tsb budget` shows the cost.
+[C3] gpt-5-nano price ($0.05/$0.40) comes from public trackers, not OpenAI's own table, and
+     one search result says an older nano is being retired. Please check the model string
+     and price on OpenAI's pricing page before the paid run (configs/models.json).
+[C4] Opus 5.5 cannot disable thinking, so "plain" = lowest effort (output_config effort low).
+     Acceptable as the reference run, or do you want Haiku-style hard "no reasoning" only?
+
+TO RUN (I could not do these here: no API keys, no Ollama)
+-----------------------------------------------------------
+[R1] export OPENAI_API_KEY=... ANTHROPIC_API_KEY=...; optionally TSB_MAX_BUDGET_USD=50.
+[R2] ollama pull qwen2.5:0.5b && ollama pull deepseek-r1:1.5b  (server on localhost:11434).
+[R3] python -m tradingsimbench budget configs/official.json --models configs/models.json
+[R4] python -m tradingsimbench run configs/official.json --models configs/models.json
+     (resumable; paid stages are ordered references-first). Stage 0 is ~300k local calls
+     (see the budget table); runtime depends on your hardware, shrink seeds/markets if slow.
+[R5] python -m tradingsimbench report results/official/official.jsonl > results/official/REPORT.md
+     then commit results/ (JSONL + gzipped transcripts).
+
+UNVERIFIED / RISKS
+------------------
+[V1] Provider adapters have never run against live endpoints (unit-tested payloads only).
+     Do a 1-day smoke run per model first: spec with total_days=3, one market, one seed.
+[V2] Ollama: deepseek-r1 on /v1 may return empty `content` with text in a `reasoning` field
+     (handled) and may ignore reasoning_effort "none" (then its plain/tools variants are not
+     truly non-reasoning; drop them from the spec). qwen2.5:0.5b will likely produce many
+     invalid answers; that is data (invalid counts are reported), not a bug.
+[V3] Reasoning-token cost is an assumption (800/call). If real spend runs hot the ledger
+     stops paid runs; the stage order keeps references safe.
+[V4] If Opus replies with stop_reason "refusal" the content is empty and counts as invalid.
+     No server-side fallback is configured.
+
+DEFERRED (explicit)
+-------------------
+[F1] Case 11: single-stock puts/calls (European/American/Asian): pricing, expiry, vol
+     surface, short-option margin.
+[F2] Futures/forwards/swaps/snowballs (rules written in the design notes; no code).
 [F3] Multi-agent simultaneous trading.
-[F4] Adjustable horizon sweeps (1,2,3,5,10 years) are supported by config, but no sweep
-     spec is shipped.
-[F5] "Market value of the company" signal per stock (beyond case 28's EPS channel).
-[F6] Live-API smoke tests: provider adapters are unit-tested against payload
-     construction and a scripted client only. They have NOT been run against real
-     endpoints (no keys in the build environment).
-[F7] Short borrow fees, bid/ask spreads.
+[F4] Horizon sweeps (1,2,3,5,10 years): config supports it, no sweep spec shipped.
+[F5] "Market value of the company" signal beyond case 28's EPS channel.
+[F6] Short borrow fees, bid/ask spreads, proper margin for negative-price assets.
+[F7] Sonnet 5.5 as a sixth model if the budget is raised.

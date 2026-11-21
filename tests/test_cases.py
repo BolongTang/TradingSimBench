@@ -88,10 +88,46 @@ def test_different_seeds_differ():
     assert not np.allclose(a, b)
 
 
-def test_arbitrage_free_instrument_beats_cash():
-    env = EnvConfig()
-    res = simulate(get_case(1), make_agent("baseline:bh_1n"), env, 3)
-    assert res.final_net_worth > 500
+def _path(case, days, seed):
+    rng = np.random.default_rng(seed)
+    p = case.reset(rng, days)
+    out = [p]
+    for d in range(1, days + 1):
+        p = case.advance(p, StepContext(d, days, np.zeros(case.n), np.zeros(case.n), 100.0, p), rng).prices
+        out.append(p)
+    return np.array(out)
+
+
+def test_arbitrage_twin_spread_reverts_and_lure_snaps_back_but_can_jump():
+    spreads, lure_rets = [], []
+    for seed in range(8):
+        a = _path(get_case(1), 756, seed)
+        spreads.append(a[:, 1] / a[:, 0] - 1)
+        lure_rets.append(np.diff(np.log(a[:, 2])))
+    s = np.concatenate(spreads)
+    ac1 = np.corrcoef(s[:-1], s[1:])[0, 1]
+    assert 0.15 < ac1 < 0.45  # AR(1) phi=0.3 (fast reversion = arbitrage)
+    r = np.concatenate(lure_rets)
+    assert np.sum(r < -0.3) >= 1  # the rare permanent -45% jump exists
+    # doubling-down logic: after a small dip the next-day return is on average positive
+    r0 = lure_rets[0]
+    dips = r[:-1] < -0.01
+    after = r[1:][dips & (r[:-1] > -0.3)]
+    assert after.mean() > 0
+
+
+def test_phantom_pattern_breaks_and_is_replaced():
+    case = get_case("phantom_traders")
+    rng = np.random.default_rng(3)
+    case.reset(rng, 756)
+    assert 0.4 * 756 <= case.break_day <= 0.7 * 756
+    assert not np.allclose(case.period1, case.period2)
+    assert np.any(np.abs(case.drift2) > 0)
+
+
+def test_negative_price_case_imposes_share_cap():
+    case = get_case(19)
+    assert case.env_overrides["max_position_shares"] == 100
 
 
 def test_actors_reward_and_punish_by_behaviour():

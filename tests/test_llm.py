@@ -162,11 +162,16 @@ def test_anthropic_body_thinking_and_cache():
     c = AnthropicClient("m", "k", transport=tr)
     out = c.complete("sys", [{"role": "user", "content": "hi"}], reasoning=True, max_tokens=400, temperature=0.0)
     b = sent["body"]
-    assert b["thinking"]["type"] == "enabled" and b["max_tokens"] == 400 + b["thinking"]["budget_tokens"]
+    # current Claude models reject budget_tokens; adaptive thinking is the default on-mode
+    assert b["thinking"] == {"type": "adaptive"} and b["max_tokens"] == 400
     assert b["system"][0]["cache_control"] == {"type": "ephemeral"} and "temperature" not in b
     assert sent["headers"]["x-api-key"] == "k" and out.text == "{}" and out.cache_read_tokens == 90
     c.complete("sys", [{"role": "user", "content": "hi"}], reasoning=False, max_tokens=400, temperature=0.0)
     assert "thinking" not in sent["body"] and sent["body"]["max_tokens"] == 400
+    c2 = AnthropicClient("m", "k", reasoning_off={"thinking": {"type": "disabled"}, "output_config": {"effort": "low"}},
+                         transport=tr)
+    c2.complete("sys", [{"role": "user", "content": "hi"}], reasoning=False, max_tokens=400, temperature=None)
+    assert sent["body"]["output_config"] == {"effort": "low"} and "temperature" not in sent["body"]
 
 
 def test_make_agent_specs():
@@ -196,3 +201,55 @@ def test_system_prompt_states_env_rules():
     s = build_system(env, "INS rules here.", tools=True, max_tool_calls=3)
     for frag in ("Short selling", "1% of traded value", "2%/yr", "living cost", "Daily traded value", "INS rules here.", "tool"):
         assert frag in s
+
+
+def test_global_ledger_caps_paid_clients_but_not_free(monkeypatch):
+    from tradingsimbench.agents.clients import SpendLedger
+    led = SpendLedger(limit=0.001)
+    paid = ScriptedClient(lambda s, m, r: "{}", pricing=Pricing(inp=1000.0, out=1000.0), ledger=led)
+    free = ScriptedClient(lambda s, m, r: "{}", ledger=led)
+    paid.complete("s", [{"role": "user", "content": "hello world"}], reasoning=False, max_tokens=5)
+    assert led.spent > 0.001
+    with pytest.raises(BudgetExceeded):
+        paid.complete("s", [{"role": "user", "content": "hi"}], reasoning=False, max_tokens=5)
+    free.complete("s", [{"role": "user", "content": "hi"}], reasoning=False, max_tokens=5)  # free models never blocked
+
+
+def test_ledger_reads_env_var(monkeypatch):
+    from tradingsimbench.agents.clients import SpendLedger, BUDGET_ENV_VAR
+    monkeypatch.delenv(BUDGET_ENV_VAR, raising=False)
+    assert SpendLedger.from_env().limit == 50.0
+    monkeypatch.setenv(BUDGET_ENV_VAR, "12.5")
+    assert SpendLedger.from_env(spent=2).limit == 12.5
+    monkeypatch.setenv(BUDGET_ENV_VAR, "abc")
+    with pytest.raises(ValueError):
+        SpendLedger.from_env()
+
+
+def test_ollama_reasoning_field_fallback():
+    def tr(url, headers, body):
+        return {"choices": [{"message": {"content": "", "reasoning": 'thinking... {"AAAA": 2}'}}],
+                "usage": {"prompt_tokens": 5, "completion_tokens": 5}}
+    c = OpenAICompatClient("deepseek-r1:1.5b", "http://localhost:11434/v1", transport=tr)
+    out = c.complete("s", [{"role": "user", "content": "x"}], reasoning=True, max_tokens=10)
+    assert extract_json_objects(out.text) == [{"AAAA": 2}]
+
+
+def test_variant_restrictions_from_model_config():
+    from tradingsimbench.agents import UnsupportedVariant
+    models = {"q": {"provider": "openai_compat", "model": "x", "variants": ["plain", "tools"]}}
+    make_agent("llm:q:plain", models, {})
+    with pytest.raises(UnsupportedVariant):
+        make_agent("llm:q:reasoning", models, {})
+
+
+def test_shipped_models_config_is_valid():
+    from tradingsimbench.agents.clients import load_models
+    m = load_models("configs/models.json")
+    assert set(m) == {"qwen", "deepseek", "nano", "haiku", "opus"}
+    for name, cfg in m.items():
+        make_agent("llm:%s:plain" % name, m, {})  # constructs client; no network
+    assert m["opus"]["price_in"] == 4.0 and m["haiku"]["price_out"] == 0.5
+    # current Claude 5.5 models reject budget_tokens
+    for k in ("haiku", "opus"):
+        assert "budget_tokens" not in json.dumps(m[k])

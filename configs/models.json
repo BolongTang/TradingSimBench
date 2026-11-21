@@ -1,0 +1,102 @@
+{
+  "_comment": "The five published models (design_bible sec. 9). Prices are USD per million tokens. Anthropic prices/IDs from the Claude API model table (2026-11-03); gpt-5-nano price from public trackers, VERIFY before the paid run. Ollama models are free. Keys come from OPENAI_API_KEY / ANTHROPIC_API_KEY; the global spend cap is TSB_MAX_BUDGET_USD (default 50).",
+  "qwen": {
+    "provider": "openai_compat",
+    "model": "qwen2.5:0.5b",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "variants": [
+      "plain",
+      "tools"
+    ],
+    "reasoning_on": {},
+    "reasoning_off": {},
+    "token_param": "max_tokens",
+    "agent": {
+      "temperature": 0.0
+    }
+  },
+  "deepseek": {
+    "provider": "openai_compat",
+    "model": "deepseek-r1:1.5b",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "token_param": "max_tokens",
+    "agent": {
+      "temperature": 0.0,
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "nano": {
+    "provider": "openai_compat",
+    "model": "gpt-5-nano",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "price_in": 0.05,
+    "price_out": 0.4,
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "minimal"
+    },
+    "budget_usd": 11,
+    "agent": {
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "haiku": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "price_in": 0.1,
+    "price_out": 0.5,
+    "reasoning_on": {
+      "thinking": {
+        "type": "adaptive"
+      }
+    },
+    "reasoning_off": {
+      "thinking": {
+        "type": "disabled"
+      },
+      "output_config": {
+        "effort": "low"
+      }
+    },
+    "budget_usd": 15,
+    "agent": {
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "opus": {
+    "provider": "anthropic",
+    "model": "claude-opus-5-5",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "price_in": 4.0,
+    "price_out": 20.0,
+    "price_cache_read": 0.2,
+    "reasoning_on": {
+      "thinking": {
+        "type": "adaptive"
+      }
+    },
+    "reasoning_off": {
+      "output_config": {
+        "effort": "low"
+      }
+    },
+    "budget_usd": 22,
+    "agent": {
+      "reasoning_extra_tokens": 6000
+    }
+  }
+}

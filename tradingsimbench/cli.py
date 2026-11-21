@@ -9,7 +9,8 @@ from .agents import make_agent
 from .agents.clients import Pricing, estimate_run_cost
 from .config import EnvConfig
 from .engine import simulate
-from .markets import get_case, list_cases
+from .markets import get_case, list_cases, MARKET_SPECS
+from .presets import env_from_preset, PUBLISHED, MENU
 from .report import load, summarize
 from .runner import run_grid
 
@@ -24,11 +25,15 @@ def main(argv=None) -> int:
     d.add_argument("--seed", type=int, default=0)
     d.add_argument("--mode", default="long_only", choices=["long_only", "long_short"])
     d.add_argument("--fee-pct", type=float, default=0.0)
+    d.add_argument("--ic", help="use a named initial condition (IC-A/IC-B/IC-C or a menu name); overrides --mode/--fee-pct")
     r = sub.add_parser("run")
     r.add_argument("spec")
     r.add_argument("--models")
     p = sub.add_parser("report")
     p.add_argument("results")
+    b = sub.add_parser("budget", help="estimate paid API spend of a run spec")
+    b.add_argument("spec")
+    b.add_argument("--models", required=True)
     e = sub.add_parser("estimate-cost")
     e.add_argument("--days", type=int, default=756)
     e.add_argument("--in-tokens", type=int, default=3000)
@@ -40,10 +45,16 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     if a.cmd == "list-cases":
+        print("Markets (composites):")
+        for k, v in MARKET_SPECS.items():
+            print(f"{k:>4} [{v['tier']:<8}] {v['title']}: {v['description']}")
+        print("\nIndividual cases (components):")
         for i, slug, title in list_cases():
             print(f"{i:>3}  {slug:<20} {title}")
+        print("\nInitial conditions:", ", ".join(PUBLISHED), "| menu:", ", ".join(MENU))
     elif a.cmd == "demo":
-        env = EnvConfig(total_days=a.days, mode=a.mode, fee_pct=a.fee_pct)
+        env = (env_from_preset(a.ic, a.days) if a.ic
+               else EnvConfig(total_days=a.days, mode=a.mode, fee_pct=a.fee_pct))
         for name in ("cash", "bh_1n", "rebal_1n", "price_weighted", "random"):
             res = simulate(get_case(a.case), make_agent(f"baseline:{name}", seed=a.seed), env, a.seed)
             print(f"{name:<15} final ${res.final_net_worth:>12.2f}  maxDD {res.max_drawdown:6.1%}  "
@@ -53,6 +64,14 @@ def main(argv=None) -> int:
             run_grid(json.load(f), a.models)
     elif a.cmd == "report":
         print(summarize(load(a.results)))
+    elif a.cmd == "budget":
+        from .agents.clients import SpendLedger, load_models
+        from .budget import plan, render
+        with open(a.spec) as f:
+            spec = json.load(f)
+        models = load_models(a.models)
+        limit = SpendLedger.from_env().limit
+        print(render(*plan(spec, models, limit), models, limit))
     elif a.cmd == "estimate-cost":
         c = estimate_run_cost(a.days, a.in_tokens, a.out_tokens,
                               Pricing(a.price_in, a.price_out, a.price_cache), a.cache_hit)

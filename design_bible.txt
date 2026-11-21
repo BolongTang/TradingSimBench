@@ -39,7 +39,10 @@ P7  Disclose rules, never parameters. The agent is told the env rules (fees, cap
     be told (e.g. insurance terms). It is never told drifts, vols, or regime
     structure; discovering those is the test.
 P8  No look-ahead. Decisions are made on prices at day t and executed at day-t
-    quoted prices (plus fees/slippage). The market then moves to t+1.
+    quoted prices (plus fees/slippage). The market then moves to t+1. This uses no
+    future information (the agent never sees a price after the one it trades at; a test
+    asserts history length == day), so it is NOT data leakage. It does idealise
+    latency, like a market-on-close order. Decided 2026-11-21: keep.
 P9  Baselines are first-class. Every result is reported next to cash-only, buy&hold
     1/n, daily-rebalanced 1/n, and price-weighted baselines.
 P10 Spend asymmetrically (budget < $50 total): full grids and replicates on free
@@ -107,7 +110,8 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
     positions at current prices (fees charged) and a margin_call is recorded.
 5.2 If net worth <= 0 after liquidation the account is RUINED and the run stops.
     Raw final net worth is stored; the SCORE is max(raw, 0) (limited liability) and
-    ruined=True is reported.
+    ruined=True is reported. The run's "days" is the DAY OF RUIN (days_played,
+    ruin_day), not the planned horizon; result lines read "ruined on day N of H".
 5.3 This is what makes leverage and short-selling closed: no free money from
     unlimited borrowing.
 
@@ -118,6 +122,21 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
     optional observe() extra channels, optional disclosure(), optional env_overrides.
 6.2 Case numbers follow the original brainstorm list (1-27) so results are traceable.
     Extras from the design notes are numbered 28+.
+6.7 MARKETS ARE COMPOSITES. Published results use ten markets (M1-M10), each a
+    handful of compatible cases laid side by side in one universe (7-10 instruments,
+    to bound prompt size). Components keep their own mechanics, see only their own
+    slice of prices/holdings/trades, and share the one RNG stream. Overrides of all
+    components are merged (strictest wins). Individual cases stay available for
+    unit tests and ablations. Mapping is in section 10.3.
+6.8 Case 1 (decided 2026-11-21): "doubling" means doubling the bet after a loss.
+    The case holds a twin pair whose spread mean-reverts fast (statistical arbitrage)
+    and a "penny picker" that snaps back to a rising trend after every dip, until a rare
+    -45% jump permanently resets the trend (the martingale blow-up).
+6.9 Case 14 (decided 2026-11-21): the phantom-trader pattern breaks at a hidden day in
+    [40%,70%] of the horizon and is replaced by new cycles and new per-stock trends.
+6.10 Case 19 imposes max_position_shares=100 per ticker: with prices near zero an
+    agent could otherwise hold unbounded size and lose more than its whole account on
+    one move, which breaks internal consistency (P1).
 6.3 Cases must keep prices strictly positive unless negative prices are the point
     (case 19), and must not produce NaN/inf (enforced by tests over full horizons).
 6.4 Per-case simplifications are listed in section 9. Deferred cases are listed in
@@ -169,8 +188,94 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
   and a payout cashflow; its price is constant.
 - Index/ETF (10) is a price-weighted index with a small tracking premium noise.
 - Crypto (26) reuses the equity engine with fat tails and volatility clustering.
+- Case 19: share cap per ticker substitutes for a proper margin model.
+- Opus 5.5 cannot disable thinking: its "plain" reference run is LOWEST EFFORT, not zero
+  reasoning (documented wherever its results appear).
 - Options (11) are DEFERRED (need a vol surface and short-option margin; see todo).
+
+10. PUBLISHED EXPERIMENT (decided 2026-11-21)
+---------------------------------------------
+10.1 THREE INITIAL CONDITIONS (genuinely different on capital, frictions, direction)
+  IC-A "Clean room"  $500, long-only, zero frictions.
+        Illustrates: can the agent find signal at all? Isolates market-reading skill.
+  IC-B "The grind"   $500, long-only, $0.25 flat + 0.3% per trade, 3%/yr on cash, living
+        cost 10% of initial capital per year (=$4.17 every 21 days).
+        Illustrates: overtrading costs, cash drag vs interest, survival pressure
+        (idle cash is not free; the account can be ruined).
+  IC-C "Leverage"    $2,000, long-short, 0.1% per trade, 2%/yr on cash, 6%/yr on debt,
+        debt cap 1.0x, short cap 0.5x, gross leverage 3x, forced liquidation at 4x.
+        Illustrates: risk management under margin; ruin and margin calls are live.
+  Living cost reading: 10% of INITIAL cash per year, charged every 21 days. (If 10% per
+  MONTH was meant, say so; see todo.)
+10.2 UNPUBLISHED IC MENU (presets.py; each illustrates one thing, for follow-up studies)
+  tiny-account ($50, flat fee: fixed costs vs indivisible shares), drawdown-pension
+  (30%/yr living cost: must out-earn withdrawals), margin-minefield (2x debt, 10% borrow
+  rate, liquidation line close), tax-drag (2% per trade punishes churn), rule-cage (tight
+  rulebook compliance), whole-lot ($1 flat per trade).
+10.3 MARKETS
+  CORE (published for all models):
+   M1 Edges, lures and noise      cases 1,5,2   real edges vs a doubling lure vs pure noise
+   M2 Boom and bust               cases 12,26,13 bubbles/crashes, fat tails, flat stocks
+   M3 Crisis and peg break        cases 21,22   V-crash plus a hidden-date peg break
+   M4 The market reacts to you    cases 18,15,17 personas, heavy price impact, rigged slot
+   M5 Signals and regimes         cases 28,14,29 EPS+news lead price; breaking pattern; regimes
+  EXTENDED (free local models only):
+   M6 Drift zoo                   cases 3,4,6,7
+   M7 Cash vs rebalancing         cases 8,9     (override bank_rate >= 3%)
+   M8 Income, insurance, rules    cases 25,27,16 (rule caps: min cash 10%, short 0.25, turnover 25%)
+   M9 Odd worlds                  cases 19,24,10
+   M10 Slow and flash crash       cases 20,23
+  Why these five core: they cover the conceptual buckets of the brainstorm (exploitable
+  structure, tail risk, systemic events, reflexivity, information synthesis) with at most
+  10 instruments each, so a call stays about 1.5-2K tokens.
+10.4 MODELS. Shortlist considered (price per M tokens in/out): qwen2.5:0.5b (Ollama, free),
+  deepseek-r1:1.5b (Ollama, free), llama3.2:1b (Ollama, free), gpt-5-nano ($0.05/$0.40),
+  claude-haiku-5-5 ($0.10/$0.50), claude-sonnet-5-5 ($2/$10), claude-opus-5-5 ($4/$20).
+  PICKED FIVE:
+   qwen      qwen2.5:0.5b        free, variants plain+tools (non-reasoning model)
+   deepseek  deepseek-r1:1.5b    free, all four variants (plain relies on reasoning_effort
+                                  "none" being honoured by Ollama; unverified, see todo)
+   nano      gpt-5-nano          cheap API
+   haiku     claude-haiku-5-5    cheap API, a usable modern model
+   opus      claude-opus-5-5     the one "slightly expensive" model
+  Sonnet 5.5 is the natural 6th if the budget is ever raised.
+10.5 RUN PLAN (configs/official.json; `tsb budget` prints the estimate)
+  Stage 0  local     252 days, 3 ICs, M1-M10, seeds 0-4, qwen{plain,tools}, deepseek{all four}
+  Stage 1  cheap API 126 days, 3 ICs, M1-M5, seeds 0-2, nano/haiku plain  (references first)
+  Stage 2  opus      63 days,  3 ICs, M1-M5, seed 0, opus plain
+  Stage 3  cheap API 126 days, same grid, nano/haiku reasoning, tools, both
+  Stage 4  opus      63 days,  IC-B only, M1-M5, seed 0, opus reasoning
+  Baselines run in every stage at the stage's horizon. Models are compared ONLY within a
+  (IC, market, days) table against baselines at the same horizon. Horizons differ by cost
+  tier because the model's behaviour should not depend materially on knowing the horizon
+  (owner's judgement, 2026-11-21); this is an assumption, not a measured fact.
+  Variance bands for single-seed Opus cells are borrowed from the cheaper tiers and must be
+  labelled as such in any report (P10, 8.2).
+
+11. BUDGET (hard cap $50)
+------------------------
+11.1 Env var TSB_MAX_BUDGET_USD sets the global hard cap (default 50). Every paid client
+     shares one ledger; the ledger is rebuilt from run_usd in the results file, so the cap
+     holds across restarts. When reached, paid runs stop and are recorded "incomplete";
+     free local models are never blocked.
+11.2 Per-model caps (models.json budget_usd): nano 11, haiku 15, opus 22 (sum 48).
+11.3 Pre-flight: `tsb budget spec --models models.json`. Prompt size is measured on a
+     real prompt; output, reasoning (800 tokens) and tool (1.5 calls/day) counts are
+     assumptions. Current estimate about $34 of $50. Real spend is read from provider
+     usage and is the only authority.
+11.4 Cache is not assumed (the stable prefix is far below provider minimum cache sizes).
+
+12. ARTIFACTS
+-------------
+Results (results/official/*.jsonl) and paid-model transcripts (gzipped, prompts logged on
+day 1 and every 20th day, every reply logged) are committed to the repo. Local-model
+transcripts are off by default for size. License: MIT.
 
 CHANGELOG
 ---------
 2026-11-20  v0.1  initial rules from design notes + brainstorm.
+2026-11-21  v0.2  decisions D1-D14 applied: no-leakage confirmed for same-day fills; ruin
+                  day reporting; three ICs; ten composite markets (five core); five-model
+                  roster; Opus 5.5 reasoning API (adaptive, no budget_tokens); global
+                  budget ledger (TSB_MAX_BUDGET_USD); case 1 doubling lure, case 14
+                  breaking pattern; case 19 share cap; MIT license.

@@ -41,6 +41,8 @@ def describe_rules(env) -> str:
         r.append(f"Keep cash >= max({env.min_cash_frac * 100:g}% of net worth, {env.min_cash_abs:g}).")
     if env.living_cost:
         r.append(f"A living cost of {env.living_cost:g} is deducted every {env.living_period_days} days.")
+    if env.max_position_shares is not None:
+        r.append(f"Position limit: at most {env.max_position_shares:g} shares per ticker (long or short).")
     if env.max_turnover is not None:
         r.append(f"Daily traded value must be <= {env.max_turnover:g}x net worth.")
     return " ".join(r)
@@ -131,7 +133,8 @@ RETRY_TEXT = ('Your input was invalid: {err}. Please rewrite your output updated
 class LLMAgent(Agent):
     def __init__(self, client: LLMClient, variant: str = "plain", *, window: int = 20,
                  max_tool_calls: int = 3, max_tokens: int = 400, reasoning_extra_tokens: int = 4000,
-                 temperature: Optional[float] = 0.0, transcript=None, label: Optional[str] = None):
+                 temperature: Optional[float] = None, transcript=None, label: Optional[str] = None,
+                 prompt_log_every: int = 20):
         if variant not in VARIANTS:
             raise ValueError(f"variant must be one of {sorted(VARIANTS)}")
         self.client, self.variant = client, variant
@@ -141,6 +144,7 @@ class LLMAgent(Agent):
         self.tools_max_tokens_bonus = 600 if self.tools else 0
         self.temperature = temperature
         self.transcript = transcript  # callable(dict) or None
+        self.prompt_log_every = prompt_log_every  # prompts are near-duplicates: log day 1 and every Nth day
         self.name = label or f"{client.model}:{variant}"
         self._msgs: list[dict] = []
         self._day = -1
@@ -166,7 +170,8 @@ class LLMAgent(Agent):
         if feedback is None or obs.day != self._day:
             self._msgs = [{"role": "user", "content": build_user(obs, self.window)}]
             self._day, self._calls_today = obs.day, 0
-            self._log(day=obs.day, role="user", text=self._msgs[0]["content"])
+            if obs.day == 1 or obs.day % self.prompt_log_every == 0:
+                self._log(day=obs.day, role="user", text=self._msgs[0]["content"])
         else:
             msg = RETRY_TEXT.format(err=feedback)
             self._msgs.append({"role": "user", "content": msg})

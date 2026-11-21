@@ -1,0 +1,154 @@
+{
+ "name": "official-v0.1",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "max_retries": 2,
+ "out": "results/official/official.jsonl",
+ "stages": [
+  {
+   "_note": "free local models: all ICs, all 10 markets, 5 seeds, 252 days. Compute time depends on your hardware.",
+   "total_days": 252,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M7",
+    "M8",
+    "M9",
+    "M10"
+   ],
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "transcripts": false,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:qwen:plain",
+    "llm:qwen:tools",
+    "llm:deepseek:plain",
+    "llm:deepseek:reasoning",
+    "llm:deepseek:tools",
+    "llm:deepseek:both"
+   ]
+  },
+  {
+   "_note": "cheap paid reference runs (plain) first so a budget stop never loses the reference",
+   "total_days": 126,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:nano:plain",
+    "llm:haiku:plain"
+   ]
+  },
+  {
+   "_note": "opus reference (plain = lowest effort; thinking cannot be disabled on Opus 5.5): 1 seed, 63 days",
+   "total_days": 63,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:opus:plain"
+   ]
+  },
+  {
+   "_note": "cheap paid variants",
+   "total_days": 126,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:nano:reasoning",
+    "llm:nano:tools",
+    "llm:nano:both",
+    "llm:haiku:reasoning",
+    "llm:haiku:tools",
+    "llm:haiku:both"
+   ]
+  },
+  {
+   "_note": "opus reasoning on IC-B only (friction IC), 1 seed, 63 days",
+   "envs": [
+    "IC-B"
+   ],
+   "total_days": 63,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:opus:reasoning"
+   ]
+  }
+ ]
+}

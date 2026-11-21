@@ -58,3 +58,94 @@ def test_cli_smoke(capsys, tmp_path):
     assert "bh_1n" in capsys.readouterr().out
     assert main(["estimate-cost", "--price-in", "4", "--price-out", "20"]) == 0
     assert "$" in capsys.readouterr().out
+
+
+def _fake_models(tmp_path):
+    p = tmp_path / "models.json"
+    p.write_text(json.dumps({
+        "paid": {"provider": "openai_compat", "model": "x", "price_in": 100.0, "price_out": 100.0},
+        "free": {"provider": "openai_compat", "model": "y", "variants": ["plain"]},
+    }))
+    return str(p)
+
+
+@pytest.fixture
+def fake_clients(monkeypatch):
+    from tradingsimbench.agents.clients import ScriptedClient, Pricing
+    import tradingsimbench.agents as agents
+
+    def mk(cfg, budget_usd=None, ledger=None):
+        pr = Pricing(cfg.get("price_in", 0), cfg.get("price_out", 0))
+        return ScriptedClient(lambda s, m, r: "{}", pricing=pr, budget_usd=budget_usd, ledger=ledger)
+    monkeypatch.setattr(agents, "make_client", mk)
+
+
+def test_stages_ledger_cap_resume_and_unsupported_variants(tmp_path, monkeypatch, fake_clients):
+    monkeypatch.setenv("TSB_MAX_BUDGET_USD", "0.5")
+    out = tmp_path / "o" / "r.jsonl"
+    spec = {"envs": ["IC-A"], "out": str(out), "seeds": [0, 1], "total_days": 5, "transcripts": True,
+            "stages": [
+                {"cases": ["M1"], "agents": ["baseline:cash", "llm:free:plain", "llm:free:reasoning"]},
+                {"cases": ["M2"], "total_days": 7, "agents": ["llm:paid:plain"]},
+            ]}
+    run_grid(spec, _fake_models(tmp_path), log=lambda *_: None)
+    recs = load(str(out))
+    free = [r for r in recs if r["agent"] == "llm:free:plain"]
+    assert len(free) == 2 and all(r["status"] == "ok" and r["run_usd"] == 0 for r in free)  # free never blocked
+    assert not any(r["agent"] == "llm:free:reasoning" for r in recs)  # unsupported variant skipped
+    assert {r["days"] for r in recs} == {5, 7}  # stages carry their own horizon
+    paid = [r for r in recs if r["agent"] == "llm:paid:plain"]
+    assert paid[0]["status"] in ("ok", "incomplete")
+    spent = sum(r["run_usd"] for r in recs)
+    assert spent >= 0.5 and len(paid) <= 2  # cap hit; the remaining paid run is not attempted
+    assert any(r["status"] == "incomplete" for r in recs) or len(paid) == 1
+    # transcripts are gzipped and only for LLM runs
+    tfiles = list((out.parent / "transcripts").glob("*.jsonl.gz"))
+    assert tfiles and all("llm" in f.name for f in tfiles)
+    # resume with a lower remaining budget: ledger is rebuilt from the results file
+    n_before = len(load(str(out)))
+    run_grid(spec, _fake_models(tmp_path), log=lambda *_: None)
+    again = load(str(out))
+    assert len(again) - n_before <= 1  # only the incomplete paid run (if any) retried; nothing else repeats
+
+
+def test_budget_planner_and_shipped_specs():
+    from tradingsimbench.agents.clients import load_models
+    from tradingsimbench.budget import plan
+    spec = json.load(open("configs/official.json"))
+    models = load_models("configs/models.json")
+    rows, per_model, calls = plan(spec, models, 50.0)
+    total = sum(per_model.values())
+    assert 0 < total < 50.0 * 0.85  # leaves >= 15% headroom under the hard cap
+    assert sum(m["budget_usd"] for k, m in models.items() if m.get("budget_usd")) <= 50.0
+    for k, usd in per_model.items():
+        cap = models[k].get("budget_usd")
+        if cap is not None:
+            assert usd <= cap, f"{k}: estimate {usd:.2f} exceeds its cap {cap}"
+    assert not any(m in ("qwen", "deepseek") and u > 0 for _, m, _, _, _, _, u in rows)
+    # planned scope matches the published design: 3 ICs x 5 core markets
+    assert all(r[3] % 5 == 0 for r in rows)  # runs divisible by markets
+    for st in spec["stages"]:
+        for c in st["cases"]:
+            assert c in [f"M{i}" for i in range(1, 11)]
+
+
+def test_result_line_reports_ruin_day():
+    from tradingsimbench.report import result_line
+    ok = {"agent": "llm:x:plain", "days_played": 756, "ruined": False, "score": 650.0, "title": "T",
+          "env": {"total_days": 756, "initial_cash": 500.0}}
+    assert "made $+150.00" in result_line(ok) and "756 days" in result_line(ok)
+    ruined = {**ok, "ruined": True, "days_played": 211, "score": 0.0}
+    assert "ruined on day 211 of 756" in result_line(ruined)
+
+
+def test_unreachable_model_aborts_after_three_failures(tmp_path, monkeypatch):
+    monkeypatch.setattr('tradingsimbench.agents.clients.time.sleep', lambda s: None)
+    models = tmp_path / "m.json"
+    models.write_text(json.dumps({"dead": {"provider": "openai_compat", "model": "x",
+                                           "base_url": "http://127.0.0.1:9/v1"}}))
+    out = tmp_path / "r.jsonl"
+    spec = {**SPEC, "agents": ["llm:dead:plain"], "out": str(out), "seeds": [0, 1, 2, 3, 4, 5]}
+    run_grid(spec, str(models), log=lambda *_: None)
+    recs = load(str(out))
+    assert len(recs) == 3 and all(r["status"] == "error" for r in recs)

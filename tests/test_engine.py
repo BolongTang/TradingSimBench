@@ -162,3 +162,13 @@ def test_env_validation_and_roundtrip():
     assert EnvConfig.from_dict(e.to_dict()) == e
     with pytest.raises(ValueError):
         EnvConfig.from_dict({"bogus": 1})
+
+
+def test_position_cap_and_ruin_day():
+    env = EnvConfig(initial_cash=1000, max_position_shares=10)
+    p = np.array([10.0])
+    assert "limit" in evaluate_target(env, 1000.0, np.zeros(1), np.array([11.0]), p, p)
+    assert evaluate_target(env, 1000.0, np.zeros(1), np.array([10.0]), p, p) is None
+    env = EnvConfig(total_days=10, initial_cash=10, living_cost=4, living_period_days=2)
+    res = simulate(ScriptedMarket(flat_table(10, [10])), hold_agent(), env, 0)
+    assert res.ruined and res.ruin_day == res.days_played == 6

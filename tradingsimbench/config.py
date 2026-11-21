@@ -26,6 +26,7 @@ class EnvConfig:
     max_gross_leverage: float = 3.0
     maint_leverage: float = 4.0
     max_turnover: Optional[float] = None  # daily traded value / net worth
+    max_position_shares: Optional[float] = None  # |shares| per ticker
     fractional_shares: bool = False
 
     def __post_init__(self):

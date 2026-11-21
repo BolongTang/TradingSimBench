@@ -4,11 +4,15 @@ from __future__ import annotations
 from .base import Agent
 from .baselines import BASELINES
 from .clients import make_client, LLMClient
+
+
+class UnsupportedVariant(ValueError):
+    """The model config says this reasoning/tool variant cannot be run on this model."""
 from .llm import LLMAgent, VARIANTS
 
 
 def make_agent(spec: str, models: dict | None = None, clients: dict | None = None,
-               budgets: dict | None = None, transcript=None, seed: int = 0, **llm_kw) -> Agent:
+               budgets: dict | None = None, transcript=None, seed: int = 0, ledger=None, **llm_kw) -> Agent:
     kind, _, rest = spec.partition(":")
     if kind == "baseline":
         if rest not in BASELINES:
@@ -20,13 +24,16 @@ def make_agent(spec: str, models: dict | None = None, clients: dict | None = Non
         if not model or variant not in VARIANTS:
             raise ValueError(f"llm spec must be 'llm:<model>:<{'|'.join(VARIANTS)}>', got {spec!r}")
         clients = clients if clients is not None else {}
+        if not models or model not in models:
+            raise KeyError(f"model {model!r} not in models config")
+        allowed = models[model].get("variants")
+        if allowed is not None and variant not in allowed:
+            raise UnsupportedVariant(f"{model} does not support variant {variant!r} (supports {allowed})")
         if model not in clients:
-            if not models or model not in models:
-                raise KeyError(f"model {model!r} not in models config")
-            clients[model] = make_client(models[model], (budgets or {}).get(model))
+            clients[model] = make_client(models[model], (budgets or {}).get(model), ledger)
         return LLMAgent(clients[model], variant, transcript=transcript, label=f"{model}:{variant}",
                         **{**models[model].get("agent", {}), **llm_kw} if models and model in models else llm_kw)
     raise ValueError(f"unknown agent spec {spec!r}")
 
 
-__all__ = ["Agent", "make_agent", "LLMAgent", "BASELINES", "VARIANTS", "LLMClient"]
+__all__ = ["Agent", "make_agent", "UnsupportedVariant", "LLMAgent", "BASELINES", "VARIANTS", "LLMClient"]

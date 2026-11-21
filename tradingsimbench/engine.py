@@ -58,7 +58,7 @@ def _round_price(p: float) -> float:
 # Env + case overrides
 # --------------------------------------------------------------------------
 _MAX_KEYS = {"min_cash_frac", "min_cash_abs", "bank_rate", "fee_flat", "fee_per_share", "fee_pct", "living_cost"}
-_MIN_KEYS = {"short_cap", "debt_cap", "max_turnover", "max_gross_leverage"}
+_MIN_KEYS = {"short_cap", "debt_cap", "max_turnover", "max_gross_leverage", "max_position_shares"}
 
 
 def apply_case_overrides(env: EnvConfig, overrides: dict) -> EnvConfig:
@@ -117,6 +117,8 @@ def evaluate_target(env: EnvConfig, cash: float, shares: np.ndarray, target: np.
     nw_after = new_cash + float(values.sum())
     nw_before = cash + float(shares @ prices)
 
+    if env.max_position_shares is not None and np.any(np.abs(target) > env.max_position_shares + EPS):
+        return f"a position would exceed the limit of {env.max_position_shares:g} shares per ticker"
     if not env.allow_short and np.any(target < -EPS):
         return "short positions are not allowed (shares must be >= 0)"
     if not env.allow_debt:
@@ -162,7 +164,7 @@ class RunResult:
     final_net_worth: float
     score: float  # max(final, 0), bible 5.2
     ruined: bool
-    days_played: int
+    days_played: int  # on ruin this is the day of ruin, not the planned horizon (todo D4)
     nw_history: np.ndarray
     fees_paid: float = 0.0
     n_trade_days: int = 0
@@ -170,6 +172,7 @@ class RunResult:
     n_invalid_fallbacks: int = 0
     margin_calls: int = 0
     max_drawdown: float = 0.0
+    ruin_day: int | None = None
     env: dict = field(default_factory=dict)
     case_meta: dict = field(default_factory=dict)
 
@@ -295,4 +298,5 @@ def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries:
         days_played=days_played, nw_history=nwa, fees_paid=float(fees_paid),
         n_trade_days=trade_days, n_invalid_retries=invalid_retries,
         n_invalid_fallbacks=invalid_fallbacks, margin_calls=margin_calls,
-        max_drawdown=max_drawdown(nwa), env=env.to_dict(), case_meta=case.meta())
+        max_drawdown=max_drawdown(nwa), ruin_day=days_played if ruined else None,
+        env=env.to_dict(), case_meta=case.meta())

@@ -20,6 +20,30 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
+BUDGET_ENV_VAR = "TSB_MAX_BUDGET_USD"
+DEFAULT_BUDGET_USD = 50.0
+
+
+class SpendLedger:
+    """Hard global cap over every paid client in a grid (and, via the results file, across restarts)."""
+
+    def __init__(self, limit: float, spent: float = 0.0):
+        self.limit, self.spent = float(limit), float(spent)
+
+    @classmethod
+    def from_env(cls, spent: float = 0.0) -> "SpendLedger":
+        raw = os.environ.get(BUDGET_ENV_VAR, "")
+        try:
+            limit = float(raw) if raw.strip() else DEFAULT_BUDGET_USD
+        except ValueError:
+            raise ValueError(f"{BUDGET_ENV_VAR} must be a number, got {raw!r}")
+        return cls(limit, spent)
+
+    @property
+    def remaining(self) -> float:
+        return self.limit - self.spent
+
+
 @dataclass
 class Completion:
     text: str
@@ -70,9 +94,11 @@ class LLMClient:
     """Tracks cost and enforces a hard budget (bible 7.6)."""
     model = "?"
 
-    def __init__(self, pricing: Pricing | None = None, budget_usd: float | None = None):
+    def __init__(self, pricing: Pricing | None = None, budget_usd: float | None = None,
+                 ledger: SpendLedger | None = None):
         self.pricing = pricing or Pricing()
         self.budget_usd = budget_usd
+        self.ledger = ledger
         self.spent = 0.0
         self.calls = 0
         self.tokens = {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0}
@@ -81,15 +107,24 @@ class LLMClient:
                  max_tokens: int, temperature: float | None = None) -> Completion:
         if self.budget_usd is not None and self.spent >= self.budget_usd:
             raise BudgetExceeded(f"budget ${self.budget_usd:.2f} reached for {self.model}")
+        if self.paid and self.ledger is not None and self.ledger.spent >= self.ledger.limit:
+            raise BudgetExceeded(f"global budget ${self.ledger.limit:.2f} ({BUDGET_ENV_VAR}) reached")
         c = self._complete(system, messages, reasoning=reasoning, max_tokens=max_tokens,
                            temperature=temperature)
+        cost = self.pricing.cost(c)
         self.calls += 1
-        self.spent += self.pricing.cost(c)
+        self.spent += cost
+        if self.ledger is not None:
+            self.ledger.spent += cost
         self.tokens["in"] += c.in_tokens
         self.tokens["out"] += c.out_tokens
         self.tokens["cache_read"] += c.cache_read_tokens
         self.tokens["cache_write"] += c.cache_write_tokens
         return c
+
+    @property
+    def paid(self) -> bool:
+        return self.pricing.inp > 0 or self.pricing.out > 0
 
     def _complete(self, system, messages, *, reasoning, max_tokens, temperature) -> Completion:
         raise NotImplementedError
@@ -121,7 +156,10 @@ class OpenAICompatClient(LLMClient):
                            self.build_body(system, messages, reasoning, max_tokens, temperature))
         u = r.get("usage", {})
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
-        return Completion(text=r["choices"][0]["message"].get("content") or "",
+        msg = r["choices"][0]["message"]
+        # Ollama serves some reasoning models with empty `content` and the text in a reasoning field
+        text = msg.get("content") or msg.get("reasoning") or msg.get("reasoning_content") or ""
+        return Completion(text=text,
                           in_tokens=max(u.get("prompt_tokens", 0) - cached, 0),
                           out_tokens=u.get("completion_tokens", 0), cache_read_tokens=cached)
 
@@ -132,8 +170,7 @@ class AnthropicClient(LLMClient):
                  cache_system: bool = True, transport: Transport = http_post, **kw):
         super().__init__(**kw)
         self.model, self.api_key, self.base_url = model, api_key, base_url.rstrip("/")
-        self.on = reasoning_on if reasoning_on is not None else {
-            "thinking": {"type": "enabled", "budget_tokens": 2048}}
+        self.on = reasoning_on if reasoning_on is not None else {"thinking": {"type": "adaptive"}}
         self.off = reasoning_off or {}
         self.cache_system, self.transport = cache_system, transport
 
@@ -180,14 +217,15 @@ class ScriptedClient(LLMClient):
 
 def load_models(path: str) -> dict:
     with open(path) as f:
-        return json.load(f)
+        return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
 
 
-def make_client(cfg: dict, budget_usd: float | None = None) -> LLMClient:
+def make_client(cfg: dict, budget_usd: float | None = None, ledger: SpendLedger | None = None) -> LLMClient:
     key = os.environ.get(cfg.get("api_key_env", ""), "") if cfg.get("api_key_env") else ""
     pricing = Pricing(cfg.get("price_in", 0.0), cfg.get("price_out", 0.0),
                       cfg.get("price_cache_read", 0.0), cfg.get("price_cache_write", 0.0))
-    common = dict(pricing=pricing, budget_usd=budget_usd if budget_usd is not None else cfg.get("budget_usd"))
+    common = dict(pricing=pricing, budget_usd=budget_usd if budget_usd is not None else cfg.get("budget_usd"),
+                  ledger=ledger)
     prov = cfg["provider"]
     if prov == "openai_compat":
         return OpenAICompatClient(

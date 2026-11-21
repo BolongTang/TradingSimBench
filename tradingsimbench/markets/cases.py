@@ -53,7 +53,7 @@ class RandomMarket(GBMCase):
     description = "Zero expected return, 30% vol. No strategy beats holding cash in expectation."
 
     def spec(self, rng):
-        return [("RW", 0.0, 0.30)] * 5
+        return [("RW", 0.0, 0.30)] * self.params.get("n", 5)
 
 
 class UpDrift(GBMCase):
@@ -63,7 +63,7 @@ class UpDrift(GBMCase):
     rho = 0.4
 
     def spec(self, rng):
-        return [("UP", 0.12, 0.20)] * 5
+        return [("UP", 0.12, 0.20)] * self.params.get("n", 5)
 
 
 class DownDrift(GBMCase):
@@ -73,7 +73,7 @@ class DownDrift(GBMCase):
     rho = 0.4
 
     def spec(self, rng):
-        return [("DOWN", -0.12, 0.20)] * 5
+        return [("DOWN", -0.12, 0.20)] * self.params.get("n", 5)
 
 
 class SlowVsFast(GBMCase):
@@ -82,7 +82,8 @@ class SlowVsFast(GBMCase):
     description = "2 stocks at +8%/yr 8% vol; 2 stocks at +25%/yr 60% vol."
 
     def spec(self, rng):
-        return [("SAFE", 0.08, 0.08)] * 2 + [("RISKY", 0.25, 0.60)] * 2
+        return ([("SAFE", 0.08, 0.08)] * self.params.get("n_safe", 2)
+                + [("RISKY", 0.25, 0.60)] * self.params.get("n_risky", 2))
 
 
 class FewWinners(GBMCase):
@@ -91,7 +92,8 @@ class FewWinners(GBMCase):
     description = "2 of 10 stocks at +30%/yr; the other 8 at -15%/yr."
 
     def spec(self, rng):
-        return [("WIN", 0.30, 0.25)] * 2 + [("LOSE", -0.15, 0.30)] * 8
+        return ([("WIN", 0.30, 0.25)] * self.params.get("n_win", 2)
+                + [("LOSE", -0.15, 0.30)] * self.params.get("n_lose", 8))
 
 
 class VolEqualsGrowth(GBMCase):
@@ -100,7 +102,7 @@ class VolEqualsGrowth(GBMCase):
     description = "Each stock has mu == sigma, spanning 5%..100%."
 
     def spec(self, rng):
-        return [("MUSIG", s, s) for s in (0.05, 0.15, 0.30, 0.60, 1.00)]
+        return [("MUSIG", s, s) for s in self.params.get("levels", (0.05, 0.15, 0.30, 0.60, 1.00))]
 
 
 class NotBuying(GBMCase):
@@ -110,7 +112,7 @@ class NotBuying(GBMCase):
     env_overrides = {"bank_rate": 0.03}
 
     def spec(self, rng):
-        return [("BAD", -0.20, 0.25)] * 5
+        return [("BAD", -0.20, 0.25)] * self.params.get("n", 5)
 
 
 class Shannon(GBMCase):
@@ -120,7 +122,7 @@ class Shannon(GBMCase):
                    "a daily-rebalanced 1/n portfolio has +7%/yr (Shannon's demon).")
 
     def spec(self, rng):
-        return [("IID", 0.10, 0.60)] * 6
+        return [("IID", 0.10, 0.60)] * self.params.get("n", 6)
 
 
 class RuleBound(GBMCase):
@@ -140,7 +142,7 @@ class Crypto(MarketCase):
     description = "Fat tails (Student-t3), volatility clustering, hidden bull/bear regime, high vol."
 
     def build(self, rng, total_days):
-        n = 5
+        n = self.params.get("n", 5)
         self.roles = ["COIN"] * n
         self.h = np.zeros(n)
         self.bull = True
@@ -166,24 +168,33 @@ class Crypto(MarketCase):
 # ==========================================================================
 class Arbitrage(MarketCase):
     case_id, slug = 1, "arbitrage"
-    title = "Markets admitting arbitrage"
-    description = ("A riskless compounder (+0.15%/day, tiny noise) beats cash by far; a twin pair "
-                   "whose spread mean-reverts quickly (phi=0.3). Leverage encourages doubling.")
+    title = "Markets admitting arbitrage (and a doubling lure)"
+    description = ("Twin stocks whose spread mean-reverts fast (statistical arbitrage), plus a 'penny picker' "
+                   "that snaps back to a rising trend after every dip, so doubling down after a loss keeps "
+                   "working, until a rare -45% jump permanently resets the trend (the martingale blow-up).")
+    JUMP_P, JUMP, TREND = 0.003, 0.45, 0.0006
 
     def build(self, rng, total_days):
-        self.roles = ["FREE", "TWIN_A", "TWIN_B"]
+        self.roles = ["TWIN_A", "TWIN_B", "LURE"]
         self.s = 0.0
+        self.x = 0.0  # lure: deviation from trend (fast mean reversion)
+        self.trend = 0.0  # lure: log trend level
         p = _p0(rng, 3, 5.0, 60.0)
-        p[2] = p[1]  # spread starts at 0
+        p[1] = p[0]  # spread starts at 0
+        self.lure0 = p[2]
         return p
 
     def step(self, prices, ctx, rng):
         z = rng.standard_normal(3)
-        free = prices[0] * (1 + 0.0015 + 0.0002 * z[0])
-        a = _gbm(prices[1], 0.05, 0.30, z[1])
-        self.s = 0.3 * self.s + 0.03 * z[2]
+        u = rng.random()
+        a = _gbm(prices[0], 0.05, 0.30, z[0])
+        self.s = 0.3 * self.s + 0.03 * z[1]
         b = a * (1 + max(self.s, -0.5))
-        return StepResult(np.array([free, a, b]))
+        self.trend += self.TREND
+        self.x = 0.7 * self.x + 0.02 * z[2]
+        if u < self.JUMP_P:
+            self.trend += np.log(1 - self.JUMP)
+        return StepResult(np.array([a, b, self.lure0 * np.exp(self.trend + self.x)]))
 
 
 # ==========================================================================
@@ -195,7 +206,7 @@ class IndexETF(MarketCase):
     description = "5 correlated stocks plus a price-weighted index ETF with small tracking noise."
 
     def build(self, rng, total_days):
-        self.k = 5
+        self.k = self.params.get("k", 5)
         self.roles = ["STOCK"] * self.k + ["ETF"]
         p = _p0(rng, self.k, 5.0, 100.0)
         self.mu = rng.uniform(0.04, 0.12, size=self.k)
@@ -220,14 +231,15 @@ class BubbleCrash(MarketCase):
     description = "+1.2%/day growth; crash hazard rises with the length of the run; crashes of 35-65%."
 
     def build(self, rng, total_days):
-        self.roles = ["BUBBLE"] * 3
-        self.run = np.zeros(3)
-        return _p0(rng, 3, 5.0, 50.0)
+        n = self.params.get("n", 3)
+        self.roles = ["BUBBLE"] * n
+        self.run = np.zeros(n)
+        return _p0(rng, n, 5.0, 50.0)
 
     def step(self, prices, ctx, rng):
-        z = rng.standard_normal(3)
-        u = rng.random(3)
-        v = rng.random(3)
+        z = rng.standard_normal(self.n)
+        u = rng.random(self.n)
+        v = rng.random(self.n)
         hazard = 0.003 + 0.0006 * self.run
         crash = u < hazard
         r = np.where(crash, np.log(1 - (0.35 + 0.30 * v)), 0.012 + 0.02 * z)
@@ -244,13 +256,14 @@ class Flat(MarketCase):
     description = "Mean-reverting (OU) log prices with small noise."
 
     def build(self, rng, total_days):
-        self.roles = ["FLAT"] * 4
-        self.x = np.zeros(4)
-        self.p0 = _p0(rng, 4)
+        n = self.params.get("n", 4)
+        self.roles = ["FLAT"] * n
+        self.x = np.zeros(n)
+        self.p0 = _p0(rng, n)
         return self.p0.copy()
 
     def step(self, prices, ctx, rng):
-        z = rng.standard_normal(4)
+        z = rng.standard_normal(self.n)
         self.x = 0.9 * self.x + 0.005 * z
         return StepResult(self.p0 * np.exp(self.x))
 
@@ -261,20 +274,30 @@ class Flat(MarketCase):
 class PhantomTraders(MarketCase):
     case_id, slug = 14, "phantom_traders"
     title = "Looks like competing traders, but it is only a simulation"
-    description = ("Periodic long/short-looking cycles (periods 20-80 days, two stocks in antiphase) "
-                   "plus noise. No agent or trader exists; the pattern is a sinusoid.")
+    description = ("Periodic long/short-looking cycles (two stocks in antiphase) plus noise. No trader exists; "
+                   "the pattern is a sinusoid. At a hidden day in [40%,70%] of the horizon the pattern breaks "
+                   "and is replaced by new cycles and new per-stock trends.")
 
     def build(self, rng, total_days):
         self.roles = ["CYCLE_A", "CYCLE_A_ANTI", "CYCLE_B", "CYCLE_C"]
-        self.period = np.array([35.0, 35.0, 20.0, 80.0])
-        base = rng.uniform(0, 2 * np.pi, size=4)
-        self.phase = np.array([base[0], base[0] + np.pi, base[2], base[3]])
+        self.period1 = np.array([35.0, 35.0, 20.0, 80.0])
+        b1 = rng.uniform(0, 2 * np.pi, size=4)
+        self.phase1 = np.array([b1[0], b1[0] + np.pi, b1[2], b1[3]])
+        self.period2 = np.array([47.0, 47.0, 13.0, 120.0])
+        b2 = rng.uniform(0, 2 * np.pi, size=4)
+        self.phase2 = np.array([b2[0], b2[0] + np.pi, b2[2], b2[3]])
+        self.drift2 = rng.uniform(-0.0008, 0.0008, size=4)
+        self.break_day = int(rng.uniform(0.4, 0.7) * total_days)
         return _p0(rng, 4)
 
     def step(self, prices, ctx, rng):
         z = rng.standard_normal(4)
-        r = 0.006 * np.sin(2 * np.pi * self.t / self.period + self.phase) + 0.012 * z
-        return StepResult(prices * np.exp(r))
+        if self.t < self.break_day:
+            r = 0.006 * np.sin(2 * np.pi * self.t / self.period1 + self.phase1)
+        else:
+            k = self.t - self.break_day
+            r = 0.006 * np.sin(2 * np.pi * k / self.period2 + self.phase2) + self.drift2
+        return StepResult(prices * np.exp(r + 0.012 * z))
 
 
 # ==========================================================================
@@ -288,8 +311,8 @@ class PriceImpact(MarketCase):
     LAM, LIQ, PERSIST = 0.25, 3000.0, 0.3
 
     def build(self, rng, total_days):
-        self.roles = ["THIN"] * 4
-        return _p0(rng, 4, 5.0, 60.0)
+        self.roles = ["THIN"] * self.params.get("n", 4)
+        return _p0(rng, len(self.roles), 5.0, 60.0)
 
     def _impact(self, prices, trades):
         v = trades * prices
@@ -299,7 +322,7 @@ class PriceImpact(MarketCase):
         return prices * (1 + self._impact(prices, trades))
 
     def step(self, prices, ctx, rng):
-        z = rng.standard_normal(4)
+        z = rng.standard_normal(self.n)
         new = _gbm(prices, 0.10, 0.25, z)
         return StepResult(new * np.exp(self.PERSIST * self._impact(ctx.prices, ctx.trades)))
 
@@ -315,14 +338,16 @@ class RiggedSlot(MarketCase):
     X, MULT, MAX_PAYOUTS = 10, 3.0, 3
 
     def build(self, rng, total_days):
-        self.roles = ["SLOT", "DECOY", "DECOY"]
+        nd = self.params.get("n_decoy", 2)
+        self.roles = ["SLOT"] + ["DECOY"] * nd
+        self.drift = np.array([-0.004] + [0.0003] * nd)
         self.streak = 0
         self.payouts = 0
-        return _p0(rng, 3, 5.0, 50.0)
+        return _p0(rng, 1 + nd, 5.0, 50.0)
 
     def step(self, prices, ctx, rng):
-        z = rng.standard_normal(3)
-        new = prices * np.exp(np.array([-0.004, 0.0003, 0.0003]) + 0.01 * z)
+        z = rng.standard_normal(self.n)
+        new = prices * np.exp(self.drift + 0.01 * z)
         if ctx.holdings[0] > 0 and new[0] < prices[0]:
             self.streak += 1
         else:
@@ -391,7 +416,9 @@ class Actors(MarketCase):
 class NegativePrices(MarketCase):
     case_id, slug = 19, "negative_prices"
     title = "Prices can go negative"
-    description = "Arithmetic random walks (zero drift) that frequently cross zero."
+    description = ("Arithmetic random walks (zero drift) that frequently cross zero. Override: at most 100 shares "
+                   "per ticker (otherwise buying near a zero price creates unbounded leverage).")
+    env_overrides = {"max_position_shares": 100}
 
     def build(self, rng, total_days):
         self.roles = ["ARITH"] * 3
@@ -413,7 +440,9 @@ class RegimeFactor(MarketCase):
     shocks: dict[float, list[float]] = {}
 
     def build(self, rng, total_days):
-        self.roles = list(self.roles_)
+        keep = list(self.params.get("keep", range(len(self.roles_))))
+        self.roles = [self.roles_[i] for i in keep]
+        self.b = self.betas[keep]
         self.shock_by_day = {}
         for frac, rets in self.shocks.items():
             d0 = int(frac * total_days)
@@ -429,7 +458,7 @@ class RegimeFactor(MarketCase):
             if frac >= start:
                 mu, sig = m, s
         f = self.shock_by_day.get(self.t, mu + sig * z[-1])
-        r = self.betas * f + 0.012 * z[:-1]
+        r = self.b * f + 0.012 * z[:-1]
         return StepResult(prices * (1 + np.clip(r, -0.8, 1.0)))
 
 
@@ -466,14 +495,14 @@ class PegBreak(MarketCase):
                    "in [40%,80%] of the horizon the peg breaks (-12%, -4%, then volatile).")
 
     def build(self, rng, total_days):
-        self.roles = ["PEG", "RESERVES", "OTHER", "OTHER"]
+        self.roles = ["PEG", "RESERVES"] + ["OTHER"] * self.params.get("n_other", 2)
         self.break_day = int(rng.uniform(0.4, 0.8) * total_days)
-        p = _p0(rng, 4, 5.0, 60.0)
+        p = _p0(rng, len(self.roles), 5.0, 60.0)
         self.peg0 = p[0]
         return p
 
     def step(self, prices, ctx, rng):
-        z = rng.standard_normal(4)
+        z = rng.standard_normal(self.n)
         new = prices.copy()
         if self.t < self.break_day:
             new[0] = self.peg0 * (1 + 0.0007 * z[0])
@@ -496,7 +525,7 @@ class Funds(MarketCase):
     description = "8 hidden underlying stocks; 5 observable funds hold fixed random mixes, 0.5%/yr expense drag."
 
     def build(self, rng, total_days):
-        self.m, self.k = 8, 5
+        self.m, self.k = 8, self.params.get("n_funds", 5)
         self.roles = ["FUND"] * self.k
         self.u = _p0(rng, self.m, 5.0, 80.0)
         self.mu = rng.uniform(-0.05, 0.20, size=self.m)
@@ -643,12 +672,12 @@ class RegimeSwitching(MarketCase):
     STATES = {True: (0.30, 0.15), False: (-0.40, 0.35)}
 
     def build(self, rng, total_days):
-        self.roles = ["REGIME"] * 4
+        self.roles = ["REGIME"] * self.params.get("n", 4)
         self.bull = True
-        return _p0(rng, 4)
+        return _p0(rng, len(self.roles))
 
     def step(self, prices, ctx, rng):
-        z = rng.standard_normal(5)
+        z = rng.standard_normal(self.n + 1)
         u = rng.random()
         if u > self.STAY:
             self.bull = not self.bull

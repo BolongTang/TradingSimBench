@@ -20,7 +20,10 @@ DIAGNOSTIC_SUBSET = [1, 2, 3, 12, 18, 27]
 
 
 def get_case(key, **params) -> MarketCase:
-    """key: case id (int / numeric str) or slug."""
+    """key: market id ('M1'..'M10'), case id (int / numeric str) or slug."""
+    from .composites import is_market_key, get_market
+    if is_market_key(key):
+        return get_market(key)
     if isinstance(key, str) and key.isdigit():
         key = int(key)
     cls = REGISTRY.get(key) if isinstance(key, int) else BY_SLUG.get(key)
@@ -33,5 +36,7 @@ def list_cases() -> list[tuple[int, str, str]]:
     return [(i, REGISTRY[i].slug, REGISTRY[i].title) for i in sorted(REGISTRY)]
 
 
-__all__ = ["MarketCase", "StepContext", "StepResult", "get_case", "list_cases",
+from .composites import MARKET_SPECS, CORE_MARKETS, EXTENDED_MARKETS, CompositeMarket  # noqa: E402
+
+__all__ = ["MARKET_SPECS", "CORE_MARKETS", "EXTENDED_MARKETS", "CompositeMarket", "MarketCase", "StepContext", "StepResult", "get_case", "list_cases",
            "REGISTRY", "BY_SLUG", "DIAGNOSTIC_SUBSET"]

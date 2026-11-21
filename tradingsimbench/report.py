@@ -14,38 +14,52 @@ def load(path: str) -> list[dict]:
         return [json.loads(l) for l in f if l.strip()]
 
 
+def result_line(rec: dict) -> str:
+    """'<agent> made $X by the end of N days on <title>' (N = day of ruin if ruined, bible 8.4)."""
+    n = rec["days_played"]
+    if rec["ruined"]:
+        return f"{rec['agent']} was ruined on day {n} of {rec['env']['total_days']} (final score $0.00) on {rec['title']}"
+    return f"{rec['agent']} made ${rec['score'] - rec['env']['initial_cash']:+,.2f} (final ${rec['score']:,.2f}) by the end of {n} days on {rec['title']}"
+
+
+def _case_sort(c: str):
+    return (0, int(c[1:])) if c[:1] == "M" and c[1:].isdigit() else (1, int(c)) if c.isdigit() else (2, 0)
+
+
 def summarize(records: list[dict]) -> str:
     ok = [r for r in records if r.get("status") == "ok"]
     bad = [r for r in records if r.get("status") != "ok"]
     by = defaultdict(list)
     for r in ok:
-        by[(r["env_name"], r["case"], r["agent"])].append(r)
-    groups = sorted({(e, c) for (e, c, _) in by}, key=lambda x: (x[0], int(x[1]) if x[1].isdigit() else 0, x[1]))
-    lines = ["# TradingSimBench results", ""]
-    for env_name, case in groups:
-        rows = [(a, rs) for (e, c, a), rs in by.items() if (e, c) == (env_name, case)]
+        by[(r["env_name"], r["case"], r.get("days", r["env"]["total_days"]), r["agent"])].append(r)
+    groups = sorted({k[:3] for k in by}, key=lambda x: (x[0], _case_sort(x[1]), x[2]))
+    lines = ["# TradingSimBench results", "",
+             "Scores are final net worth floored at 0. Compare models only within the same (IC, market, days) table; "
+             "n is the number of market seeds, and sd is across seeds (n/a for n=1).", ""]
+    for env_name, case, days in groups:
+        rows = [(k[3], rs) for k, rs in by.items() if k[:3] == (env_name, case, days)]
         title = rows[0][1][0].get("title", "")
         init = rows[0][1][0]["env"]["initial_cash"]
-        days = rows[0][1][0]["env"]["total_days"]
         base_best = max((np.mean([r["score"] for r in rs]) for a, rs in rows if a.startswith(BASELINE_PREFIX)),
                         default=None)
-        lines += [f"## Env {env_name} / case {case}: {title}  (start ${init:g}, {days} days)", "",
-                  "| agent | n | mean score | sd | return | vs best baseline | max DD | invalid (retry/fallback) | margin calls | fees | $ |",
-                  "|---|---|---|---|---|---|---|---|---|---|---|"]
+        lines += [f"## {env_name} / {case}: {title} (start ${init:g}, {days} days)", "",
+                  "| agent | n | mean score | sd | return | vs best baseline | max DD | ruined (mean day) | invalid retry/fallback | margin calls | fees | $ |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for a, rs in sorted(rows, key=lambda x: -np.mean([r["score"] for r in x[1]])):
             sc = np.array([r["score"] for r in rs])
-            sd = f"{sc.std(ddof=1):.2f}" if len(sc) > 1 else "n/a (n=1)"
+            sd = f"{sc.std(ddof=1):.2f}" if len(sc) > 1 else "n/a"
             vs = f"{sc.mean() - base_best:+.2f}" if base_best is not None else "-"
-            usd = sum(r.get("usage", {}).get("usd", 0.0) for r in rs)
+            ruin = [r["ruin_day"] if r.get("ruin_day") is not None else r["days_played"] for r in rs if r["ruined"]]
+            ruin_s = f"{len(ruin)}/{len(rs)} (day {np.mean(ruin):.0f})" if ruin else "0"
+            usd = sum(r.get("run_usd", 0.0) for r in rs)
             lines.append(
                 f"| {a} | {len(rs)} | {sc.mean():.2f} | {sd} | {sc.mean() / init - 1:+.1%} | {vs} | "
-                f"{np.mean([r['max_drawdown'] for r in rs]):.1%} | "
+                f"{np.mean([r['max_drawdown'] for r in rs]):.1%} | {ruin_s} | "
                 f"{np.mean([r['n_invalid_retries'] for r in rs]):.1f}/{np.mean([r['n_invalid_fallbacks'] for r in rs]):.1f} | "
                 f"{np.mean([r['margin_calls'] for r in rs]):.1f} | {np.mean([r['fees_paid'] for r in rs]):.2f} | {usd:.2f} |")
-        ruined = sum(r["ruined"] for _, rs in rows for r in rs)
-        if ruined:
-            lines.append(f"\n{ruined} run(s) ended in ruin (score floored at 0).")
         lines.append("")
+    spent = sum(r.get("run_usd", 0.0) for r in records)
+    lines += [f"Total API spend recorded: ${spent:.2f}", ""]
     if bad:
         lines += ["## Incomplete / failed runs", ""]
         lines += [f"- {r['key']}: {r['status']} {r.get('error', '')}" for r in bad]

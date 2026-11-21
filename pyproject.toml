@@ -2,6 +2,7 @@
 name = "tradingsimbench"
 version = "0.1.0"
 description = "Synthetic agentic day-trading benchmark"
+license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]
 
