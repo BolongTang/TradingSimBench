@@ -1,0 +1,147 @@
+"""Docs and site must agree with the code (names, prices, plan) and render without results."""
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "site"))
+
+from tradingsimbench.agents.clients import load_models  # noqa: E402
+from tradingsimbench.markets import BY_SLUG, MARKET_SPECS  # noqa: E402
+from tradingsimbench.presets import MENU, PUBLISHED  # noqa: E402
+
+
+def read(p):
+    return (ROOT / p).read_text()
+
+
+def test_markets_doc_names_every_market_case_slug_and_class():
+    d = read("docs/markets.md")
+    for mid, spec in MARKET_SPECS.items():
+        assert f"**{mid}**" in d or f"### {mid}" in d, mid
+    for slug, cls in BY_SLUG.items():
+        assert f"`{slug}`" in d, f"slug {slug} missing from markets.md"
+        assert f"`{cls.__name__}`" in d, f"class {cls.__name__} missing"
+    assert "deferred" in d.lower()  # case 11
+
+
+def test_markets_doc_component_counts_match_code():
+    import numpy as np
+    from tradingsimbench.markets import get_case
+    d = read("docs/markets.md")
+    for mid in MARKET_SPECS:
+        c = get_case(mid)
+        c.reset(np.random.default_rng(0), 100)
+        row = [l for l in d.splitlines() if l.startswith(f"| **{mid}**")]
+        assert row and f"| {c.n} |" in row[0], f"{mid}: expected {c.n} instruments in {row}"
+
+
+def test_ic_doc_matches_presets():
+    d = read("docs/initial_conditions.md")
+    for name in list(PUBLISHED) + list(MENU):
+        assert f"`{name}`" in d or name in d, name
+    a, b, c = (PUBLISHED[k] for k in ("IC-A", "IC-B", "IC-C"))
+    assert b["living_cost"] == 25.0 and b["living_cost_cash_frac"] == 0.2
+    assert "max($25, 20% of cash at hand)" in d and "$2,000" in d
+    assert "0.3%" in d and "$0.25" in d and f"{c['borrow_rate']*100:.0f}%" in d
+
+
+def test_models_doc_matches_models_json():
+    d = read("docs/models.md")
+    m = load_models(str(ROOT / "configs/models.json"))
+    for key, cfg in m.items():
+        assert f"`{cfg['model']}`" in d, cfg["model"]
+        assert f"`{key}`" in d
+        assert f"{cfg['price_in']:.2f}" in d or f"{cfg['price_in']:g}" in d, (key, cfg["price_in"])
+        assert f"{cfg['price_out']:.2f}" in d or f"{cfg['price_out']:g}" in d
+        if "budget_usd" in cfg:
+            assert f"${cfg['budget_usd']}" in d, key
+    assert "TSB_MAX_BUDGET_USD" in d
+
+
+def test_models_doc_budget_total_matches_planner():
+    from tradingsimbench.budget import plan
+    spec = json.loads(read("configs/official.json"))
+    _, per_model, _ = plan(spec, load_models(str(ROOT / "configs/models.json")), 50.0)
+    total = sum(per_model.values())
+    assert f"{total:.2f}" in read("docs/models.md"), f"update models.md: planned total is {total:.2f}"
+
+
+def test_plan_has_a_real_common_horizon_and_a_full_horizon():
+    spec = json.loads(read("configs/official.json"))
+    by_model = {}
+    for st in spec["stages"]:
+        for a in st["agents"]:
+            if a.startswith("llm:"):
+                by_model.setdefault(a.split(":")[1], set()).add(st["total_days"])
+    assert set(by_model) == {"qwen", "deepseek", "nano", "haiku", "opus"}
+    assert set.intersection(*by_model.values()) == {63}  # the shortest common horizon is 63, not 126
+    assert 756 in by_model["qwen"] and 756 in by_model["nano"] and 756 not in by_model["opus"]
+
+
+def test_smoke_spec_runs_baseline_and_is_valid_json():
+    spec = json.loads(read("configs/smoke.json"))
+    assert spec["total_days"] == 3 and all(a.split(":")[1] in load_models(str(ROOT / "configs/models.json"))
+                                           for a in spec["agents"] if a.startswith("llm:"))
+
+
+def test_overleaf_zip_matches_source():
+    import zipfile
+    z = zipfile.ZipFile(ROOT / "docs/overleaf/testing_with_real_models.zip")
+    assert z.read("main.tex").decode() == read("docs/overleaf/main.tex")
+    tex = read("docs/overleaf/main.tex")
+    for cmd in ("ping", "budget", "run configs/smoke.json", "run configs/official.json", "report"):
+        assert cmd in tex
+    assert "TSB\\_MAX\\_BUDGET\\_USD" in tex and "OLLAMA\\_CONTEXT\\_LENGTH" in tex
+
+
+# ---------------------------------------------------------------- site helpers
+@pytest.fixture
+def H(monkeypatch, tmp_path):
+    monkeypatch.setenv("TSB_RESULTS", str(tmp_path / "none.jsonl"))
+    import importlib
+    import _helpers
+    return importlib.reload(_helpers)
+
+
+def test_site_placeholder_mode(H):
+    df = H.load()
+    assert not H.has_data(df) and "PLACEHOLDER" in H.banner(df)
+    assert H.common_days(df)[0] == 63 and H.full_days(df) == 756
+    for fn in (H.perf_table, H.ruin_table, H.beat_table, H.variant_table, H.reliability_table, H.seed_sd_table,
+               H.borrowed_band_table):
+        out = fn(df, 63).data
+        assert "—" in out
+    assert "nano · plain" in H.perf_table(df, 63).data and "opus · reasoning" in H.perf_table(df, 63).data
+    assert "opus" not in H.perf_table(df, 756).data  # Opus is not planned at the full horizon
+    H.cost_table(df)
+    for f in (H.fig_returns(df, 63), H.fig_survival(df, 63), H.fig_equity(df, 63, "IC-A", "M1")):
+        assert f is not None
+
+
+def test_site_with_results_and_common_horizon_logic(H, tmp_path, monkeypatch):
+    from tradingsimbench.agents import make_agent
+    from tradingsimbench.runner import run_grid
+    out = tmp_path / "r.jsonl"
+    spec = {"envs": ["IC-A", "IC-B"], "out": str(out), "include_history": True, "stages": [
+        {"total_days": 20, "cases": ["M1", "M2"], "seeds": [0, 1],
+         "agents": ["baseline:cash", "baseline:bh_1n", "baseline:rebal_1n"]},
+        {"total_days": 40, "cases": ["M1"], "seeds": [0], "agents": ["baseline:cash"]}]}
+    run_grid(spec, log=lambda *_: None)
+    monkeypatch.setenv("TSB_RESULTS", str(out))
+    import importlib
+    import _helpers as H2
+    H2 = importlib.reload(H2)
+    df = H2.load()
+    assert H2.has_data(df) and len(df) == 2 * 2 * 3 * 2 + 2
+    t = H2.perf_table(df, 20).data
+    assert "baseline · cash" in t and "n=4" in t and "$" in t
+    assert H2.ruin_table(df, 20).data.count("0/4") >= 3
+    # common horizon is computed over LLM models only; with none, it falls back to the plan
+    assert H2.common_days(df)[0] == 63
+    assert "completed runs" in H2.banner(df)
+    for f in (H2.fig_returns(df, 20), H2.fig_survival(df, 20), H2.fig_equity(df, 20, "IC-A", "M1")):
+        assert f is not None

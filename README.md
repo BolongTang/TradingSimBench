@@ -11,15 +11,27 @@ scored on final net worth. MIT licensed.
 
 | | |
 |---|---|
-| **3 initial conditions** | IC-A clean room ($500, long-only, no frictions) · IC-B the grind ($500, fees, 3% cash rate, living cost 10%/yr of initial capital) · IC-C leverage ($2,000, long-short, margin, 6% debt) |
+| **3 initial conditions** | IC-A clean room ($500, long-only, no frictions) · IC-B the grind ($500, fees, 3% cash rate, living cost every 21 days = max($25, 20% of cash)) · IC-C leverage ($2,000, long-short, margin, 6% debt) |
 | **5 core markets** | M1 edges/lures/noise · M2 boom and bust · M3 crisis and peg break · M4 the market reacts to you · M5 signals and regimes (M6-M10 extended, local models only) |
 | **5 models** | qwen2.5:0.5b and deepseek-r1:1.5b (Ollama, free) · gpt-5-nano · claude-haiku-5-5 · claude-opus-5-5 |
 | **Variants** | plain · reasoning · tools · both |
-| **Budget** | hard cap **$50**, set by the env var `TSB_MAX_BUDGET_USD` (default 50); estimated spend about $34 |
+| **Horizons** | 63 days = the common horizon every model runs; 756 days (3 years) for local models and the two cheap API models; Opus never runs 3 years |
+| **Budget** | hard cap **$50**, set by the env var `TSB_MAX_BUDGET_USD` (default 50); estimated spend about $33 |
 
-Details and rationale: design_bible sections 10-11. Horizons shrink with model cost
-(local 252 days, cheap API 126, Opus 63) and baselines are re-run at each horizon, so
-only compare within one (IC, market, days) table.
+Compare models only within one (IC, market, days) table. IC-B is very harsh at 3 years by design:
+a cash-only account is ruined on day 252, and all passive baselines are ruined within 756 days.
+
+## Documentation
+
+| Document | Where |
+|---|---|
+| Rulebook | `design_bible.txt` |
+| How to test with a real model (Overleaf, local + API) | `docs/overleaf/main.tex`, `testing_with_real_models.zip`, `main.pdf` |
+| Initial conditions | `docs/initial_conditions.md` |
+| Simulated markets (exact case names) | `docs/markets.md` |
+| Models and costs | `docs/models.md` |
+| Results website (Quarto, placeholders until results are committed) | `site/` (`cd site && quarto render`) |
+| Open items | `todo.txt` |
 
 ## Quick start
 
@@ -28,6 +40,8 @@ pip install -e .[dev]
 python -m pytest -q
 python -m tradingsimbench list-cases                          # markets, cases, ICs
 python -m tradingsimbench demo M1 --ic IC-B --days 252        # baselines on one market
+python -m tradingsimbench ping nano                           # one tiny request per model
+python -m tradingsimbench run configs/smoke.json --models configs/models.json   # 3-day smoke test
 python -m tradingsimbench budget configs/official.json --models configs/models.json
 python -m tradingsimbench run configs/official.json --models configs/models.json
 python -m tradingsimbench report results/official/official.jsonl
@@ -53,12 +67,13 @@ Local models need an Ollama server on `localhost:11434` with `qwen2.5:0.5b` and
 | `tradingsimbench/markets/cases.py`, `composites.py` | 28 cases, composed into markets M1-M10 |
 | `tradingsimbench/agents/` | baselines, LLM agent, provider adapters, python-tool sandbox |
 | `tradingsimbench/runner.py`, `budget.py`, `report.py`, `cli.py` | staged resumable runner, cost planner, report, CLI |
-| `configs/` | `models.json`, `official.json`, `pilot.json` |
+| `configs/` | `models.json`, `official.json`, `smoke.json`, `pilot.json` |
+| `docs/`, `site/` | reference documents, Overleaf sheet, Quarto website |
 | `results/` | committed results and gzipped transcripts |
 
 ## Status / honesty notes
 
-- Engine, cases, composites and harness are unit-tested (216 tests), including RNG-stream
+- Engine, cases, composites and harness are unit-tested (228 tests), including RNG-stream
   independence from agent actions and full-horizon finiteness for every market x IC.
 - Provider adapters are tested only against payload construction and scripted clients;
   they have **not** been run against live endpoints. Do a 3-day smoke run per model first.

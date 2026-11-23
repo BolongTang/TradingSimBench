@@ -3,3 +3,11 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .venv/
+
+# LaTeX build artefacts
+docs/overleaf/*.aux
+docs/overleaf/*.log
+docs/overleaf/*.fls
+docs/overleaf/*.fdb_latexmk
+docs/overleaf/*.out
+docs/overleaf/*.toc

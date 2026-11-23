@@ -149,3 +149,16 @@ def test_unreachable_model_aborts_after_three_failures(tmp_path, monkeypatch):
     run_grid(spec, str(models), log=lambda *_: None)
     recs = load(str(out))
     assert len(recs) == 3 and all(r["status"] == "error" for r in recs)
+
+
+def test_ping_command(tmp_path, capsys, monkeypatch):
+    from tradingsimbench.agents.clients import ScriptedClient, Pricing
+    import tradingsimbench.agents.clients as clients
+    monkeypatch.setattr(clients, "make_client",
+                        lambda cfg, budget_usd=None, ledger=None: ScriptedClient(lambda s, m, r: '{"ok": 1}',
+                                                                                 pricing=Pricing(1.0, 1.0), ledger=ledger))
+    models = _fake_models(tmp_path)
+    assert main(["ping", "paid", "--models", models]) == 0
+    out = capsys.readouterr().out
+    assert '{"ok": 1}' in out and "cost=$" in out
+    assert main(["ping", "nope", "--models", models]) == 2

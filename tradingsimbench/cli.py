@@ -31,6 +31,10 @@ def main(argv=None) -> int:
     r.add_argument("--models")
     p = sub.add_parser("report")
     p.add_argument("results")
+    g = sub.add_parser("ping", help="send one tiny request to a configured model (connectivity + cost check)")
+    g.add_argument("model")
+    g.add_argument("--models", default="configs/models.json")
+    g.add_argument("--reasoning", action="store_true", help="use the model's reasoning_on settings")
     b = sub.add_parser("budget", help="estimate paid API spend of a run spec")
     b.add_argument("spec")
     b.add_argument("--models", required=True)
@@ -64,6 +68,17 @@ def main(argv=None) -> int:
             run_grid(json.load(f), a.models)
     elif a.cmd == "report":
         print(summarize(load(a.results)))
+    elif a.cmd == "ping":
+        from .agents.clients import SpendLedger, load_models, make_client
+        models = load_models(a.models)
+        if a.model not in models:
+            print(f"unknown model {a.model!r}; known: {', '.join(models)}")
+            return 2
+        client = make_client(models[a.model], ledger=SpendLedger.from_env())
+        c = client.complete('Reply with exactly this JSON and nothing else: {"ok": 1}',
+                            [{"role": "user", "content": "ping"}], reasoning=a.reasoning, max_tokens=300 if not a.reasoning else 3000)
+        print(f"reply: {c.text.strip()[:200]!r}")
+        print(f"tokens in={c.in_tokens} out={c.out_tokens} cached={c.cache_read_tokens}  cost=${client.spent:.6f}")
     elif a.cmd == "budget":
         from .agents.clients import SpendLedger, load_models
         from .budget import plan, render

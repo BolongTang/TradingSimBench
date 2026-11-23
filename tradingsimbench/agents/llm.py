@@ -39,8 +39,9 @@ def describe_rules(env) -> str:
              (f"; debt costs {env.borrow * 100:g}%/yr." if env.allow_debt else "."))
     if env.min_cash_frac or env.min_cash_abs:
         r.append(f"Keep cash >= max({env.min_cash_frac * 100:g}% of net worth, {env.min_cash_abs:g}).")
-    if env.living_cost:
-        r.append(f"A living cost of {env.living_cost:g} is deducted every {env.living_period_days} days.")
+    if env.living_cost or env.living_cost_cash_frac:
+        r.append(f"Every {env.living_period_days} days a living cost is deducted from cash: the larger of "
+                 f"{env.living_cost:g} and {env.living_cost_cash_frac * 100:g}% of your cash.")
     if env.max_position_shares is not None:
         r.append(f"Position limit: at most {env.max_position_shares:g} shares per ticker (long or short).")
     if env.max_turnover is not None:

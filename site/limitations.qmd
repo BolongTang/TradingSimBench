@@ -1,0 +1,65 @@
+---
+title: "Limitations"
+---
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 1: how to frame limitations (3 sentences)"}
+1. **Sentence 1.** Say that the benchmark is a small, budget-limited experiment, and say what that does to the strength of every conclusion.
+2. **Sentence 2.** Say limitations are grouped into design (what was tested), realism (what the markets are), and method (how it was run).
+3. **Sentence 3.** Say each limitation is stated with what would fix it and roughly what that would cost.
+:::
+
+## Limitations register
+
+| Group | Limitation | Evidence in the repository | What would fix it | Rough cost |
+|---|---|---|---|---|
+| Design | **Budget constraint: not enough initial conditions.** Only 3 ICs; many plausible ones are unpublished | `docs/initial_conditions.md` (menu of six more) | run the menu ICs | small for cheap models |
+| Design | **Not enough models.** 5 models, two of them tiny; no Sonnet, no Fable, no non-US providers | `docs/models.md` | add models in `models.json` | Sonnet 5.5 about 1/2 of Opus cost |
+| Design | **Not enough horizons.** 63 days is the only common horizon; 756 days only for local and two cheap models; Opus never runs three years | `configs/official.json` | raise the cap, run Opus longer | one Opus 756-day run is about $4.6 (plain) to $17 (reasoning) |
+| Design | **Few seeds.** 3 to 5 per cell; Opus 1 | `configs/official.json` | more seeds | linear in seeds |
+| Design | **Extended markets only for free models** | `docs/markets.md` | run M6–M10 on paid models | modest |
+| Realism | **Cases may be too simple.** Mostly GBM-like or scripted processes; no order book, no news richness beyond templated headlines | `markets/cases.py` | richer generators, real-data replay | engineering time |
+| Realism | **Not representative of real markets.** No volatility smile, no microstructure, no correlation breakdowns beyond a single factor, no regulation beyond margin and caps | `design_bible.txt` section 9 | calibrate to data | substantial |
+| Realism | **Same-day fills at quoted prices, infinite liquidity except one case, no bid/ask, no borrow fees, no taxes** | `engine.py` | add frictions | engineering time |
+| Realism | **Case 11 (options), futures, swaps, multi-agent play not implemented** | `todo.txt` F1–F3 | implement | substantial |
+| Realism | **Composite markets blur attribution:** a result in M4 cannot be assigned to one case | `composites.py` | run single cases (supported) | small |
+| Method | **IC-B is very harsh at 756 days** (cash-only ruined at day 252; all passive baselines ruined) | `docs/initial_conditions.md` | soften the living-cost rule | none |
+| Method | **Opus "plain" is lowest effort, not zero reasoning** | `configs/models.json` | no fix available for that model | n/a |
+| Method | **Tiny local models mostly measure instruction following** | invalid counts in results | add a mid-size local model | hardware |
+| Method | **Provider adapters were never exercised live before the run**; smoke tests are required | `todo.txt` V1 | live smoke tests (done in the run) | cents |
+| Method | **Prompt wording fixed**; sensitivity untested | Method page | prompt ablations | modest |
+| Method | **Possible training-data familiarity** with famous scenarios (2008, 2020, peg break) | market names are opaque, but the dynamics are archetypal | novel scenario generators | engineering time |
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2: budget limits what was tested (6 sentences)"}
+This is the limitation the benchmark owner wants stated most clearly.
+
+1. **Sentence 1.** Say the whole experiment was run under a hard $50 cap, and give the actual spend.
+2. **Sentence 2.** Say what that cap forced on initial conditions: only three were published, and give one reason to think others would change the ranking.
+3. **Sentence 3.** Say what it forced on models: five models, only one of them expensive, and none of the frontier tier.
+4. **Sentence 4.** Say what it forced on horizons: 63 days was the only horizon shared by all models, three years was run only by the cheaper models, and Opus had one seed.
+5. **Sentence 5.** Say how this weakens the headline claim (a statement about "agents" is really a statement about these five models under these three ICs).
+6. **Sentence 6.** Say what the next dollar would buy first.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 3: the markets may be too simple and are not real markets (6 sentences)"}
+1. **Sentence 1.** Say the test cases may not be complicated enough to separate strong agents, and say how you would notice (ceiling effects, all strong agents tied).
+2. **Sentence 2.** Say the simulated markets are stylised: most prices follow geometric random walks or scripted regimes, with a small number of hidden structures.
+3. **Sentence 3.** Say what real markets have that these do not (order books, liquidity that varies, correlated crashes, news that is ambiguous, regime changes with no scheduled date).
+4. **Sentence 4.** Say that a strong score therefore does not imply competence in live trading and a weak one does not rule it out.
+5. **Sentence 5.** Say that the design deliberately trades realism for ground truth and consistency, and that this is a stated principle (design bible P1).
+6. **Sentence 6.** Say what you would add first to make the markets harder (for example correlated hidden factors, ambiguous news).
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4: other design limits (5 sentences)"}
+1. **Sentence 1.** Say that only one agent trades at a time, so there is no strategic interaction between agents.
+2. **Sentence 2.** Say that fills at quoted prices with no spread make high-turnover strategies look better than they would in reality, except where fees or impact apply.
+3. **Sentence 3.** Say that markets are composites, so a result belongs to a mix and not to a single phenomenon.
+4. **Sentence 4.** Say that the 63-day window gives slow effects little time to pay off.
+5. **Sentence 5.** Say that options and other instruments are not covered.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 5: method limits (4 sentences)"}
+1. **Sentence 1.** Say that the prompt wording was fixed and not tuned per model, so a model that needs different wording is disadvantaged.
+2. **Sentence 2.** Say that tiny local models mostly test instruction following; report their invalid-action rates.
+3. **Sentence 3.** Say that "no reasoning" means different things across providers and that Opus's plain variant is lowest effort.
+4. **Sentence 4.** Say that no runs were repeated to isolate decision noise from seed noise.
+:::

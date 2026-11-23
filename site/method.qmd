@@ -1,0 +1,107 @@
+---
+title: "Method"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+```
+
+## A simulated day
+
+```{mermaid}
+flowchart TD
+  A[Agent sees status, prices, recent history] --> B[Agent returns desired holdings as JSON]
+  B --> C{Validator: caps, cash, shorting, turnover}
+  C -- invalid --> D[Re-prompt with the exact error, up to 2 retries]
+  D --> B
+  C -- still invalid --> H[Hold previous portfolio and count a fallback]
+  C -- valid --> E[Fill at the quoted day-t prices, charge fees]
+  H --> F
+  E --> F[Market moves to day t+1; dividends, insurance cash flows]
+  F --> G[Interest, living cost, risk check: margin call or ruin]
+  G --> A
+```
+
+The agent only ever sees prices up to the one it trades at, so there is no look-ahead; it does assume
+zero latency, like a market-on-close order (`design_bible.txt`, principle P8).
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 1: one day in the simulation (6 sentences)"}
+Use the diagram above as the skeleton and write one sentence per step, in order, in the present tense.
+
+1. **Sentence 1.** The agent receives its status and the market. Name the three things it sees: status, prices, a 20-day window plus summary statistics.
+2. **Sentence 2.** It answers with the portfolio it wants to hold after trading, as one JSON object of ticker to shares.
+3. **Sentence 3.** A mechanical validator rejects impossible portfolios; say what happens on rejection (re-prompt, then hold).
+4. **Sentence 4.** Trades fill at the quoted prices after fees.
+5. **Sentence 5.** The market advances one day and pays or charges any cash flows.
+6. **Sentence 6.** Interest, living cost and the risk check follow; say what a margin call and ruin are.
+:::
+
+## What the model actually receives
+
+The text below is built by the real harness for market M1 under IC-B on day 25 with a do-nothing agent.
+It is regenerated whenever the site is rendered, so it cannot drift from the code.
+
+```{python}
+import sys
+sys.path.insert(0, str(H.ROOT))
+from tradingsimbench.budget import _Probe
+from tradingsimbench.engine import simulate
+from tradingsimbench.markets import get_case
+from tradingsimbench.presets import env_from_preset
+from tradingsimbench.agents.llm import build_system, build_user
+
+class Grab(_Probe):
+    def decide(self, obs, feedback=None):
+        if obs.day == self.day:
+            self.sample = (build_system(obs.env, "", False, 3), build_user(obs, 20))
+        return {}
+g = Grab(25, 20)
+simulate(get_case("M1"), g, env_from_preset("IC-B", 756), 0)
+Markdown("**System prompt**\n\n```\n" + g.sample[0] + "\n```\n\n**User prompt (day 25)**\n\n```\n" + g.sample[1] + "\n```")
+```
+
+## The four agent variants
+
+| Variant | Reasoning | Tools | What it isolates |
+|---|---|---|---|
+| plain | off | none | the reference: what the model does from the prompt alone |
+| reasoning | provider default | none | the value of thinking before answering |
+| tools | off | Python over the full history | the value of analysing the data |
+| both | provider default | Python over the full history | whether the two combine |
+
+Prompt wording is identical across models. The Python tool runs in a resource-limited subprocess
+(not a security boundary). Claude Opus 5.5 cannot disable thinking, so its *plain* variant is lowest effort.
+
+## Baselines
+
+| Baseline | Rule | Why it is there |
+|---|---|---|
+| cash | never trade | the survival and interest benchmark |
+| bh_1n | equal weight on day 1, then never trade | the passive benchmark |
+| rebal_1n | equal weight, rebalanced every day | the diversification benchmark (wins in volatility-pumping markets) |
+| price_weighted | weights proportional to price, rebalanced daily | the naive-index benchmark from the design notes |
+| random | random weights with probability 0.2 per day | the "no skill" benchmark |
+
+## Scoring
+
+- **Score** = final net worth (cash plus positions at market, minus debt), floored at $0.
+- **Ruin** stops the run. The reported "days" is the day of ruin, not the planned horizon.
+- No terminal liquidation: positions are valued at the last price.
+- Reported alongside the score: maximum drawdown, fees, margin calls, invalid retries and fallbacks, dollars spent.
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2: harness versus model (4 sentences)"}
+1. **Sentence 1.** List what the harness controls: the prompt, the history window, the validator, the market path, the budget.
+2. **Sentence 2.** List what the model controls: only the JSON portfolio it returns (and, in tool variants, the analysis it runs).
+3. **Sentence 3.** Say that history is never replayed turn by turn; the harness rebuilds a short context every day so token use stays flat.
+4. **Sentence 4.** Say why that matters for fairness: no model gets a longer or richer memory than another.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 3: why these baselines (4 sentences)"}
+1. **Sentence 1.** Say that cash answers "was trading worth the risk at all".
+2. **Sentence 2.** Say that buy-and-hold and rebalanced 1/n answer "did the agent beat a passive plan", and that they separate rebalancing gains from stock selection.
+3. **Sentence 3.** Say that price-weighted is the design notes' naive index and random is the no-skill floor.
+4. **Sentence 4.** Say how "beats the best baseline" is counted in the results (per IC, market and seed cell).
+:::

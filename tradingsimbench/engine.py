@@ -57,7 +57,8 @@ def _round_price(p: float) -> float:
 # --------------------------------------------------------------------------
 # Env + case overrides
 # --------------------------------------------------------------------------
-_MAX_KEYS = {"min_cash_frac", "min_cash_abs", "bank_rate", "fee_flat", "fee_per_share", "fee_pct", "living_cost"}
+_MAX_KEYS = {"min_cash_frac", "min_cash_abs", "bank_rate", "fee_flat", "fee_per_share", "fee_pct", "living_cost",
+             "living_cost_cash_frac"}
 _MIN_KEYS = {"short_cap", "debt_cap", "max_turnover", "max_gross_leverage", "max_position_shares"}
 
 
@@ -96,6 +97,12 @@ def parse_action(raw, symbols: list[str], current: np.ndarray, env: EnvConfig):
             return None, f"shares for {k} must be a whole number"
         target[idx[k]] = round(v) if not env.fractional_shares else v
     return target, None
+
+
+def living_charge_due(env: EnvConfig, cash: float) -> float:
+    """Periodic cost of living: max(floor, fraction of cash at hand). Idle cash is taxed, so holding
+    cash is not a free way to survive; positions are not taxed."""
+    return max(env.living_cost, env.living_cost_cash_frac * max(cash, 0.0))
 
 
 def trade_cost(env: EnvConfig, trades: np.ndarray, xp: np.ndarray) -> float:
@@ -266,8 +273,8 @@ def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries:
 
         rate = env.bank_rate if cash >= 0 else env.borrow
         cash *= 1.0 + rate / TRADING_DAYS_PER_YEAR
-        if env.living_cost and day % env.living_period_days == 0:
-            cash -= env.living_cost
+        if (env.living_cost or env.living_cost_cash_frac) and day % env.living_period_days == 0:
+            cash -= living_charge_due(env, cash)
 
         # ---- risk checks (bible sec. 5) ----
         nw = cash + float(shares @ prices)

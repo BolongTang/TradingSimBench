@@ -7,7 +7,7 @@ from tradingsimbench import simulate
 from tradingsimbench.agents import make_agent
 from tradingsimbench.markets import MARKET_SPECS, CORE_MARKETS, EXTENDED_MARKETS, get_case, REGISTRY
 from tradingsimbench.markets.base import StepContext
-from tradingsimbench.presets import PUBLISHED, MENU, env_from_preset, living_charge
+from tradingsimbench.presets import PUBLISHED, MENU, env_from_preset, living_floor
 from helpers import FnAgent
 
 MARKETS = sorted(MARKET_SPECS, key=lambda k: int(k[1:]))
@@ -108,9 +108,9 @@ def test_published_ics_are_genuinely_different():
     assert (a.fee_pct, a.fee_flat, a.bank_rate, a.living_cost) == (0, 0, 0, 0)  # frictionless
     assert b.fee_flat > 0 and b.fee_pct > 0 and b.bank_rate > 0 and b.living_cost > 0
     assert c.initial_cash != a.initial_cash and c.borrow_rate > c.bank_rate
-    # living cost: 10% of initial capital per year, charged every 21 trading days
-    assert b.living_cost * 12 == pytest.approx(0.10 * b.initial_cash, rel=1e-3) and b.living_period_days == 21
-    assert living_charge(500) == pytest.approx(4.1667, abs=1e-3)
+    # living cost: every 21 trading days max(5% of starting cash, 20% of cash at hand)
+    assert b.living_cost == pytest.approx(0.05 * b.initial_cash) and b.living_cost_cash_frac == 0.20
+    assert b.living_period_days == 21 and living_floor(500) == 25.0
 
 
 def test_menu_presets_construct():
@@ -120,14 +120,11 @@ def test_menu_presets_construct():
         env_from_preset("nope")
 
 
-def test_ic_b_cash_only_loses_to_living_cost_and_ruin_reports_day():
-    env = env_from_preset("IC-B", 756)
-    r = simulate(get_case("M1"), make_agent("baseline:cash"), env, 0)
-    # 500*(1.03^3) interest vs $50/yr living cost: survives but below the no-friction cash level
-    assert not r.ruined and r.final_net_worth < 500 * 1.03 ** 3
-    harsh = env.with_overrides(living_cost=60.0, bank_rate=0.0)
-    r = simulate(get_case("M1"), make_agent("baseline:cash"), harsh, 0)
-    assert r.ruined and r.ruin_day == r.days_played < 756 and r.score == 0.0
+def test_ic_b_idle_cash_is_taxed_and_cash_only_is_ruined_by_month_twelve():
+    r63 = simulate(get_case("M1"), make_agent("baseline:cash"), env_from_preset("IC-B", 63), 0)
+    assert not r63.ruined and 200 < r63.final_net_worth < 300  # 3 charges of 20% of cash
+    r = simulate(get_case("M1"), make_agent("baseline:cash"), env_from_preset("IC-B", 756), 0)
+    assert r.ruined and r.ruin_day == r.days_played == 252 and r.score == 0.0  # documented harshness
 
 
 def test_no_future_information_in_observation():

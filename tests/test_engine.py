@@ -172,3 +172,14 @@ def test_position_cap_and_ruin_day():
     env = EnvConfig(total_days=10, initial_cash=10, living_cost=4, living_period_days=2)
     res = simulate(ScriptedMarket(flat_table(10, [10])), hold_agent(), env, 0)
     assert res.ruined and res.ruin_day == res.days_played == 6
+
+
+def test_living_cost_is_max_of_floor_and_fraction_of_cash():
+    from tradingsimbench.engine import living_charge_due
+    env = EnvConfig(living_cost=25.0, living_cost_cash_frac=0.2, living_period_days=1, total_days=3, initial_cash=1000)
+    assert living_charge_due(env, 1000.0) == 200.0 and living_charge_due(env, 50.0) == 25.0
+    assert living_charge_due(env, -10.0) == 25.0  # debt is not "cash at hand"
+    res = simulate(ScriptedMarket(flat_table(3, [10])), hold_agent(), env, 0)
+    assert res.final_net_worth == pytest.approx(1000 * 0.8 ** 3)  # 800 -> 640 -> 512
+    with pytest.raises(ValueError):
+        EnvConfig(living_cost_cash_frac=1.0)

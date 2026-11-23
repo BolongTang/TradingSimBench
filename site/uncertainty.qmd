@@ -1,0 +1,78 @@
+---
+title: "Sources of uncertainty"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+cdays, _ = H.common_days(df)
+Markdown(H.banner(df))
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 1: why a single number is never the answer (4 sentences)"}
+1. **Sentence 1.** Say that every result is one draw from two random processes: the market and the agent.
+2. **Sentence 2.** Say that, with few seeds, differences smaller than the spread between seeds should not be read as differences between agents.
+3. **Sentence 3.** Say that this page lists the known sources, shows the measured spread where it can be measured, and flags what is only assumed.
+4. **Sentence 4.** Say that uncertainty from the design (what was not tested) is on the [Limitations](limitations.qmd) page.
+:::
+
+## Register of sources
+
+The first two groups come from the original brainstorming notes.
+
+| # | Source | Where it enters | How it is controlled or measured | Residual |
+|---|---|---|---|---|
+| 1 | Run-to-run **market randomness** (noise and non-deterministic stock growth) | every price path | fixed seeds, common random numbers; seed-to-seed spread table below | few seeds per cell (3 to 5; Opus 1) |
+| 2 | Run-to-run **agent decision variation**: temperature (reasoning and response), model version, tool version | every model call | prompt wording identical across models; temperature 0 for local models; **not settable** for Claude 5.5 models (default sampling) | decision noise cannot be separated from seed noise with n of 1 |
+| 3 | **Prompt wording and format** | the system and user prompts | one fixed wording; example in [Method](method.qmd) | a different wording could change results |
+| 4 | **Provider model drift** | same model ID served differently over weeks | date of each run recorded | not reproducible after a silent update |
+| 5 | **Reasoning settings** | `reasoning_on/off` payloads | recorded in `configs/models.json`; Opus *plain* is lowest effort, not zero reasoning | "no reasoning" is not identical across providers |
+| 6 | **Tool version** | the Python tool and numpy in the sandbox | environment recorded at run time | library versions can change fits |
+| 7 | **Parsing and validation** | invalid answers, fallbacks to hold | fallback and retry counts reported | tiny models mostly measure instruction following |
+| 8 | **Single-seed Opus** | Opus has one seed per cell | variance band borrowed from nano and haiku (flagged ASSUMPTION) | assumes small and large models share variance under the same market noise |
+| 9 | **Horizon dependence** | shorter horizons for costly models | cross-model comparison only at the common horizon | assumes behaviour does not depend materially on knowing the horizon |
+| 10 | **Cost and token assumptions** | budget plan | real spend from provider usage; ledger enforces the cap | estimates can be off by 2x (reasoning tokens) |
+| 11 | **Hardware nondeterminism** | local inference | none beyond temperature 0 | GPU kernels can differ run to run |
+| 12 | **Initial-condition harshness** | IC-B living cost | measured baseline ruin days reported | long-horizon IC-B measures survival time |
+| 13 | **Market composition** | each market mixes several cases | per-case roles stored in metadata | per-case attribution is not clean inside a mix |
+
+## Measured seed-to-seed spread
+
+```{python}
+Markdown(f"Standard deviation of return across seeds, pooled over (IC, market) cells that have at least two seeds. Horizon: {cdays} days.")
+```
+
+```{python}
+H.seed_sd_table(df, cdays)
+```
+
+**Opus borrowed band (assumption):**
+
+```{python}
+H.borrowed_band_table(df, cdays)
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2: market randomness (4 sentences)"}
+1. **Sentence 1.** Say how many seeds each group had and why (budget).
+2. **Sentence 2.** Quote the measured seed-to-seed spread for the baselines and for one cheap model.
+3. **Sentence 3.** Say which differences in the Results tables are smaller than that spread and are therefore not distinguishable from noise.
+4. **Sentence 4.** Say that common random numbers remove path luck *between* agents on the same seed, but not the luck of which seeds were drawn.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 3: agent decision variation (5 sentences)"}
+1. **Sentence 1.** Name the sources of agent-side variation (temperature for reasoning and response, model version, tool version, prompt wording).
+2. **Sentence 2.** Say which of them were controlled (identical wording, temperature 0 for local models) and which could not be (Claude 5.5 models take default sampling only).
+3. **Sentence 3.** Say that no run was repeated on the same seed to isolate decision noise; say what that would cost.
+4. **Sentence 4.** Say what the variant comparison can and cannot show given that.
+5. **Sentence 5.** Say that model versions can change under the same ID and that the run date is recorded.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4: assumptions that are not measured (5 sentences)"}
+1. **Sentence 1.** State the borrowed-variance assumption for Opus in one sentence.
+2. **Sentence 2.** State the horizon-independence assumption in one sentence.
+3. **Sentence 3.** State the "lowest effort is close enough to no reasoning" assumption for Opus.
+4. **Sentence 4.** State the token-count assumptions behind the budget plan and how far real spend departed from them.
+5. **Sentence 5.** Say that each assumption is repeated on the Limitations page and that none of them was tested.
+:::

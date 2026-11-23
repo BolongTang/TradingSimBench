@@ -1,0 +1,32 @@
+---
+title: "Glossary and extras"
+---
+
+## Glossary
+
+| Term | Meaning here |
+|---|---|
+| **IC** (initial condition) | the account and rulebook the agent starts with: cash, mode, fees, interest, living cost, caps |
+| **Market** | a universe of 7–10 opaque tickers, a composite of compatible cases (M1–M10) |
+| **Case** | one price-process mechanic, numbered 1–29 from the brainstorm list |
+| **Core / extended market** | M1–M5 are run by all models; M6–M10 only by free local models |
+| **Variant** | plain, reasoning, tools, both |
+| **Net worth** | cash plus positions at market, minus debt |
+| **Score** | final net worth floored at $0 |
+| **Ruin** | net worth not positive after forced liquidation; the run stops and "days" is the day of ruin |
+| **Margin call** | forced liquidation of all positions because gross exposure exceeded the maintenance limit |
+| **Fallback** | the agent produced no valid portfolio after retries, so the previous portfolio was held |
+| **Common horizon** | the shortest horizon run by every model (63 days in the plan) |
+| **Common random numbers** | all agents face the same price path for the same market and seed |
+| **Lure** | an instrument that looks profitable by an intuitive rule but loses in expectation (doubling lure in M1, rigged slot in M4) |
+
+## Extra pages worth adding (each is a prompt for you to decide)
+
+::: {.callout-warning title="WRITE BY HAND · Optional sections (decide, then write 2 to 4 sentences each)"}
+1. **Example transcripts.** Choose one run where a model reasoned well and one where it failed; for each, one sentence on the situation, one on what the model said, one on what happened next.
+2. **Per-model cards.** One short paragraph per model: provider, price, variants run, observed failure mode, number of invalid answers.
+3. **Ethics and intended use.** Two sentences: the benchmark is for research on agent decision making, not for deploying trading systems.
+4. **Changelog.** One line per design-bible version (v0.1 to v0.3 so far) and per release of results.
+5. **Frequently asked questions.** Pick the three questions you expect most (why synthetic? why such short horizons? why is IC-B so harsh?) and answer each in two sentences.
+6. **Acknowledgements and funding.** Name who paid for the API budget.
+:::

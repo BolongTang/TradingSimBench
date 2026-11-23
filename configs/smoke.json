@@ -1,0 +1,28 @@
+{
+ "name": "smoke-3-days",
+ "envs": [
+  "IC-A"
+ ],
+ "cases": [
+  "M1"
+ ],
+ "seeds": [
+  0
+ ],
+ "total_days": 3,
+ "transcripts": true,
+ "max_retries": 2,
+ "out": "results/smoke/smoke.jsonl",
+ "agents": [
+  "baseline:cash",
+  "llm:qwen:plain",
+  "llm:qwen:tools",
+  "llm:deepseek:plain",
+  "llm:deepseek:reasoning",
+  "llm:nano:plain",
+  "llm:nano:reasoning",
+  "llm:haiku:plain",
+  "llm:haiku:reasoning",
+  "llm:opus:plain"
+ ]
+}

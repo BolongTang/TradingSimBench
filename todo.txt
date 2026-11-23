@@ -1,36 +1,39 @@
-TODO (for the user). Items marked CONFIRM need a yes/no; the code already follows the stated
-choice. Move resolved items into design_bible.txt.
-
-RESOLVED 2026-11-21 (now in the bible): D1 same-day fills (no leakage), D2 omitted tickers
-unchanged, D3 whole shares, D4 ruin = score 0 and days = ruin day, D5 three ICs, D6 five
-models, D7 TSB_MAX_BUDGET_USD, D8-D9 seeds/horizons, D10 doubling lure, D11 breaking
-pattern, D12 sandbox default, D13 no attribution metric, D14 MIT + commit results.
+TODO (for the user). Items marked RESOLVED 2026-11-23: living cost = max(5% of starting cash, 20% of cash at hand) per 21 days (IC-B);
+gpt-5-nano accepted; Opus lowest effort accepted as "no reasoning"; licence MIT.
 
 CONFIRM
 -------
-[C1] Living cost reading. "2% living cost seems too little, how about 10%?" I took it as
-     10% of INITIAL capital per YEAR, charged every 21 days ($4.17 on $500). If you meant
-     10% per MONTH ($50 on $500), a cash-only account is ruined in ~10 months; say so and
-     it is a one-line change in presets.py (living_charge).
-[C2] Budget trade-offs forced by the $50 cap: nano/haiku run 126 days x 3 seeds, Opus 63
-     days x 1 seed (reasoning variant on IC-B only). Raising the cap (e.g. to $80) would let
-     Opus run 126 days and nano/haiku 5 seeds; `tsb budget` shows the cost.
-[C3] gpt-5-nano price ($0.05/$0.40) comes from public trackers, not OpenAI's own table, and
-     one search result says an older nano is being retired. Please check the model string
-     and price on OpenAI's pricing page before the paid run (configs/models.json).
-[C4] Opus 5.5 cannot disable thinking, so "plain" = lowest effort (output_config effort low).
-     Acceptable as the reference run, or do you want Haiku-style hard "no reasoning" only?
+[C1] IC-B is now very harsh at 3 years (measured, 5 seeds, market M1): cash-only is ruined on day 252
+     and ALL passive baselines are ruined within 756 days (days ~250-375); at 63 days nobody is
+     ruined. I implemented the rule exactly as given. Long-horizon IC-B therefore measures survival
+     time. If you want it winnable at 3 years, soften the floor or the cash fraction in presets.py.
+[C2] Shortest common horizon is 63 days, NOT 126: with Opus capped at 63 days, 63 is the only horizon
+     all five models run, so Table 1 on the site uses 63. The full-horizon table (756 days) has the
+     local models and the two cheap API models; Opus never runs it. The site computes both horizons
+     from the data.
+[C3] Plan changes made for that: cheap API models get 5 seeds at 63 days, 1 seed at 756 days (plain only);
+     Opus 1 seed, reasoning on IC-B only. Estimated paid total about $33 of the $50 cap.
+
+WRITE BY HAND (site/)
+---------------------
+[W1] Every yellow "WRITE BY HAND" box in site/*.qmd is a sentence-level instruction for a paragraph.
+     Order: Expectations (before running!) -> run -> Results -> Uncertainty -> Limitations -> Conclusions
+     -> Overview headline. Commit the Expectations page with a date before the official run.
+[W2] Replace the instruction boxes with your prose; do not publish them. Optional extras are listed in
+     site/appendix.qmd.
 
 TO RUN (I could not do these here: no API keys, no Ollama)
 -----------------------------------------------------------
 [R1] export OPENAI_API_KEY=... ANTHROPIC_API_KEY=...; optionally TSB_MAX_BUDGET_USD=50.
 [R2] ollama pull qwen2.5:0.5b && ollama pull deepseek-r1:1.5b  (server on localhost:11434).
+[R2b] python -m tradingsimbench ping <model>; then python -m tradingsimbench run configs/smoke.json --models configs/models.json
+     (full walk-through: docs/overleaf/main.tex, upload testing_with_real_models.zip to Overleaf)
 [R3] python -m tradingsimbench budget configs/official.json --models configs/models.json
 [R4] python -m tradingsimbench run configs/official.json --models configs/models.json
      (resumable; paid stages are ordered references-first). Stage 0 is ~300k local calls
      (see the budget table); runtime depends on your hardware, shrink seeds/markets if slow.
 [R5] python -m tradingsimbench report results/official/official.jsonl > results/official/REPORT.md
-     then commit results/ (JSONL + gzipped transcripts).
+     then commit results/ (JSONL + gzipped transcripts), then: cd site && quarto render.
 
 UNVERIFIED / RISKS
 ------------------

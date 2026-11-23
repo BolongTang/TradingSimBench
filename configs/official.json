@@ -1,5 +1,5 @@
 {
- "name": "official-v0.1",
+ "name": "official-v0.2",
  "envs": [
   "IC-A",
   "IC-B",
@@ -9,8 +9,8 @@
  "out": "results/official/official.jsonl",
  "stages": [
   {
-   "_note": "free local models: all ICs, all 10 markets, 5 seeds, 252 days. Compute time depends on your hardware.",
-   "total_days": 252,
+   "_note": "S1 COMMON HORIZON (63 days): local models, all ICs, all 10 markets, 5 seeds. Free; runtime depends on hardware.",
+   "total_days": 63,
    "cases": [
     "M1",
     "M2",
@@ -46,8 +46,8 @@
    ]
   },
   {
-   "_note": "cheap paid reference runs (plain) first so a budget stop never loses the reference",
-   "total_days": 126,
+   "_note": "S2 COMMON HORIZON: cheap paid reference (plain) first, so a budget stop never loses the references",
+   "total_days": 63,
    "cases": [
     "M1",
     "M2",
@@ -58,7 +58,9 @@
    "seeds": [
     0,
     1,
-    2
+    2,
+    3,
+    4
    ],
    "transcripts": true,
    "agents": [
@@ -72,7 +74,7 @@
    ]
   },
   {
-   "_note": "opus reference (plain = lowest effort; thinking cannot be disabled on Opus 5.5): 1 seed, 63 days",
+   "_note": "S3 COMMON HORIZON: Opus plain (= lowest effort; thinking cannot be disabled), 1 seed",
    "total_days": 63,
    "cases": [
     "M1",
@@ -95,8 +97,8 @@
    ]
   },
   {
-   "_note": "cheap paid variants",
-   "total_days": 126,
+   "_note": "S4 COMMON HORIZON: cheap paid variants",
+   "total_days": 63,
    "cases": [
     "M1",
     "M2",
@@ -107,7 +109,9 @@
    "seeds": [
     0,
     1,
-    2
+    2,
+    3,
+    4
    ],
    "transcripts": true,
    "agents": [
@@ -125,7 +129,7 @@
    ]
   },
   {
-   "_note": "opus reasoning on IC-B only (friction IC), 1 seed, 63 days",
+   "_note": "S5 COMMON HORIZON: Opus reasoning on IC-B only, 1 seed",
    "envs": [
     "IC-B"
    ],
@@ -148,6 +152,59 @@
     "baseline:price_weighted",
     "baseline:random",
     "llm:opus:reasoning"
+   ]
+  },
+  {
+   "_note": "S6 FULL 3 YEARS (756 days), core markets: free local models, 2 seeds",
+   "total_days": 756,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0,
+    1
+   ],
+   "transcripts": false,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:qwen:plain",
+    "llm:qwen:tools",
+    "llm:deepseek:plain",
+    "llm:deepseek:reasoning",
+    "llm:deepseek:tools",
+    "llm:deepseek:both"
+   ]
+  },
+  {
+   "_note": "S7 FULL 3 YEARS: cheap paid models, plain only, 1 seed",
+   "total_days": 756,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:nano:plain",
+    "llm:haiku:plain"
    ]
   }
  ]

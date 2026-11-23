@@ -1,0 +1,54 @@
+---
+title: "Reproduce"
+---
+
+## Run it yourself
+
+The step-by-step instruction sheet (local and API) is a LaTeX document you can open in Overleaf:
+`docs/overleaf/testing_with_real_models.zip` (source `main.tex`, compiled copy `main.pdf`) in the repository.
+It covers installing Ollama and pulling the two local models, creating OpenAI and Anthropic keys, setting
+`TSB_MAX_BUDGET_USD`, pinging every model, the three-day smoke run, the official run, and committing results.
+
+```bash
+git clone https://github.com/BolongTang/TradingSimBench.git && cd TradingSimBench
+pip install -e ".[dev]" && python -m pytest -q
+python -m tradingsimbench ping nano                         # one request per model
+python -m tradingsimbench run configs/smoke.json --models configs/models.json
+python -m tradingsimbench budget configs/official.json --models configs/models.json
+python -m tradingsimbench run configs/official.json --models configs/models.json
+python -m tradingsimbench report results/official/official.jsonl
+```
+
+## Build this website
+
+```bash
+pip install -r site/requirements.txt          # pandas, matplotlib, jupyter, ...
+cd site && quarto render                      # output in site/_site
+quarto preview                                # live preview
+quarto publish gh-pages                       # optional: publish to GitHub Pages
+```
+
+The site reads `results/official/official.jsonl` (override with the environment variable `TSB_RESULTS`).
+With no results file every table renders as a labelled placeholder.
+
+## Data and files
+
+| Path | Content |
+|---|---|
+| `results/official/official.jsonl` | one JSON line per run: scores, ruin day, drawdown, invalid counts, daily net worth, dollars |
+| `results/official/transcripts/` | gzipped transcripts of paid-model runs (prompts on day 1 and every 20th day, every reply) |
+| `configs/official.json`, `configs/models.json` | the exact plan and model settings used |
+| `design_bible.txt` | the rulebook the results answer to |
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 1: reproducibility statement (5 sentences)"}
+1. **Sentence 1.** Say what is exactly reproducible: market paths for a given seed, baselines, accounting, and costs.
+2. **Sentence 2.** Say what is not: model outputs (provider nondeterminism, model updates, hardware).
+3. **Sentence 3.** Say which files and version of the repository (commit hash) the published numbers come from.
+4. **Sentence 4.** Say the dates the paid and local runs were made.
+5. **Sentence 5.** Say how a reader can re-run a single cell of a table (IC, market, seed, horizon) with `tsb demo` or a one-stage spec.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2: citation and licence (2 sentences)"}
+1. **Sentence 1.** Give the citation format to use (authors, title, year, repository URL, commit hash).
+2. **Sentence 2.** State the MIT licence and who to contact for corrections.
+:::

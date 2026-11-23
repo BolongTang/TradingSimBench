@@ -1,0 +1,58 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "TradingSimBench"
+  description: "A benchmark of long-horizon trading decisions on internally consistent simulated markets."
+  repo-url: https://github.com/BolongTang/TradingSimBench
+  navbar:
+    left:
+      - href: index.qmd
+        text: Overview
+      - href: method.qmd
+        text: Method
+      - href: expectations.qmd
+        text: Expectations
+      - href: results.qmd
+        text: Results
+      - href: conclusions.qmd
+        text: Conclusions
+      - href: uncertainty.qmd
+        text: Uncertainty
+      - href: limitations.qmd
+        text: Limitations
+      - text: Reference
+        menu:
+          - href: ics.qmd
+            text: Initial conditions
+          - href: markets.qmd
+            text: Simulated markets
+          - href: models.qmd
+            text: Models and costs
+          - href: appendix.qmd
+            text: Glossary and extras
+      - href: reproduce.qmd
+        text: Reproduce
+    tools:
+      - icon: github
+        href: https://github.com/BolongTang/TradingSimBench
+  page-footer:
+    center: "TradingSimBench · MIT licensed · placeholder text is marked **WRITE BY HAND**"
+
+format:
+  html:
+    theme:
+      light: flatly
+      dark: darkly
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    smooth-scroll: true
+
+execute:
+  echo: false
+  warning: false
+
+jupyter: python3

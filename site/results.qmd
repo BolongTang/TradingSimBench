@@ -1,0 +1,146 @@
+---
+title: "Results"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+cdays, cnote = H.common_days(df)
+fdays = H.full_days(df)
+Markdown(H.banner(df))
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 1: what this page reports (4 sentences)"}
+1. **Sentence 1.** Restate the purpose in one sentence (long-horizon decision making on internally consistent simulated markets; risk awareness and decision intelligence).
+2. **Sentence 2.** Say there are two result windows: the common horizon, run by every model, and the full three-year horizon, run only by the models that could afford it.
+3. **Sentence 3.** Say which models ran at which horizon and how many seeds each had; take this from the tables.
+4. **Sentence 4.** Say cells pool the five core markets and all seeds, so a cell is an average over different kinds of market, and refer to the per-market tables for detail.
+:::
+
+## Table 1: the shortest common horizon
+
+```{python}
+Markdown(f"**Horizon: {cdays} trading days** ({cnote}). Every model has results at this horizon. "
+         "Cell = mean final net worth (mean return) and *n* runs, pooled over markets M1–M5 and all seeds.")
+```
+
+```{python}
+H.perf_table(df, cdays)
+```
+
+**Accounts ruined** (ruined runs / runs, with the mean day of ruin):
+
+```{python}
+H.ruin_table(df, cdays)
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2: reading Table 1 (6 sentences)"}
+1. **Sentence 1.** Name the best and worst non-baseline rows for each IC, with their mean returns.
+2. **Sentence 2.** Compare the best agent in each IC with the best baseline in the same column and say whether it beats it; quote both numbers.
+3. **Sentence 3.** Say whether the ordering of models is the same across the three ICs; if not, name the IC where it changes.
+4. **Sentence 4.** Say what the ruin table adds (for IC-B and IC-C: who was ruined and when).
+5. **Sentence 5.** Say how many runs each cell has and flag any cell with n below 5.
+6. **Sentence 6.** Point to the per-market tables below as the place to look for the cause.
+:::
+
+```{python}
+H.fig_returns(df, cdays)
+```
+
+## Table 2: the full three-year horizon
+
+```{python}
+Markdown(f"**Horizon: {fdays} trading days.** Only models that were run at this horizon appear with numbers; "
+         "other rows stay —. Cell = mean final net worth (mean return) and *n* runs, pooled over markets M1–M5.")
+```
+
+```{python}
+H.perf_table(df, fdays)
+```
+
+**Accounts ruined:**
+
+```{python}
+H.ruin_table(df, fdays)
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 3: reading Table 2 (6 sentences)"}
+1. **Sentence 1.** Say which models were run at three years and with how many seeds (from the table), and why the others were not (budget).
+2. **Sentence 2.** State the IC-B survival finding first: how many accounts were ruined and on which day, for baselines and agents.
+3. **Sentence 3.** For IC-A and IC-C, say how the full-horizon ordering compares with the common-horizon ordering.
+4. **Sentence 4.** Say what longer horizons add: compounding, regime breaks, ruin; name one effect visible in the table.
+5. **Sentence 5.** Say that numbers here are not comparable with Table 1 (different horizon, different market schedule).
+6. **Sentence 6.** Flag the thinness of the sample (seeds per cell) honestly.
+:::
+
+```{python}
+H.fig_survival(df, fdays)
+```
+
+## Per market
+
+::: {.panel-tabset}
+```{python}
+#| output: asis
+for ic in H.ICS:
+    print(f"## {ic}\n")
+    print(f"Mean return by agent and market, {cdays}-day horizon.\n")
+    print(H.market_table(df, cdays, ic).data)
+    print()
+```
+:::
+
+```{python}
+H.fig_equity(df, cdays, "IC-A", "M1")
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4: reading the market table (6 sentences)"}
+1. **Sentence 1.** For each of M1 to M5, name the agent with the highest mean return (any IC you choose, but say which).
+2. **Sentence 2.** For M1, say whether agents were drawn to the doubling lure (look at IC-C and at drawdown) or to the twin spread.
+3. **Sentence 3.** For M3, say how agents behaved around the crash and the peg break (equity figure).
+4. **Sentence 4.** For M4, say whether holding-dependent personas were recognised (returns of agents versus buy-and-hold).
+5. **Sentence 5.** For M5, say whether EPS or news information was used (compare with agents' behaviour in transcripts).
+6. **Sentence 6.** Pick one surprising cell and give a hypothesis labelled as such.
+:::
+
+## Beating the baseline
+
+Share of (IC, market, seed) cells in which the agent's final net worth beats the best baseline of that cell,
+at the common horizon:
+
+```{python}
+H.beat_table(df, cdays)
+```
+
+## Do reasoning and tools help?
+
+```{python}
+H.variant_table(df, cdays)
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 5: reasoning and tools (5 sentences)"}
+1. **Sentence 1.** Say, for each model that has several variants, whether reasoning raised, lowered or did not change mean return versus plain (quote the change in points).
+2. **Sentence 2.** Do the same for tools.
+3. **Sentence 3.** Say whether *both* was better than the best single variant.
+4. **Sentence 4.** Remind the reader Opus *plain* is lowest effort, not zero reasoning, and that its reasoning variant ran only on IC-B.
+5. **Sentence 5.** Say whether differences exceed the seed-to-seed spread on the [Uncertainty](uncertainty.qmd) page; if not, say "not distinguishable from noise".
+:::
+
+## Reliability and cost
+
+```{python}
+H.reliability_table(df, cdays)
+```
+
+```{python}
+H.cost_table(df)
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 6: reliability and spend (4 sentences)"}
+1. **Sentence 1.** Say which models had a non-trivial fallback rate and that for them returns partly measure instruction following.
+2. **Sentence 2.** Report total dollars spent against the $50 cap and against the planned estimate.
+3. **Sentence 3.** Name the model with the worst estimate error and the likely cause (reasoning tokens).
+4. **Sentence 4.** Say how many runs were incomplete or failed and why (from the end of the generated report).
+:::

@@ -19,7 +19,8 @@ class EnvConfig:
     borrow_rate: Optional[float] = None  # annual; None -> bank_rate
     min_cash_frac: float = 0.0
     min_cash_abs: float = 0.0
-    living_cost: float = 0.0
+    living_cost: float = 0.0  # floor of the periodic charge
+    living_cost_cash_frac: float = 0.0  # charge = max(living_cost, this * cash at hand)
     living_period_days: int = 21
     debt_cap: float = 1.0  # debt / net worth (long_short only)
     short_cap: float = 0.5  # short value / net worth (long_short only)
@@ -36,6 +37,8 @@ class EnvConfig:
             raise ValueError("initial_cash must be > 0 and total_days >= 1")
         if self.bank_rate < 0:
             raise ValueError("bank_rate must be nonnegative")
+        if not 0.0 <= self.living_cost_cash_frac < 1.0:
+            raise ValueError("living_cost_cash_frac must be in [0, 1)")
         if self.living_period_days < 1:
             raise ValueError("living_period_days must be >= 1")
         if self.maint_leverage < self.max_gross_leverage:

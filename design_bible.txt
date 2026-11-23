@@ -1,6 +1,6 @@
 TRADINGSIMBENCH DESIGN BIBLE
 ============================
-Status: v0.1 (2026-11-20). This is the rulebook the code answers to. When code and
+Status: v0.3 (2026-11-23). This is the rulebook the code answers to. When code and
 bible disagree, the bible wins unless the bible is amended. Amend SPARINGLY: add a
 dated line to the CHANGELOG at the bottom, never silently rewrite a rule.
 Open questions live in todo.txt, not here. A rule only enters this file once decided.
@@ -199,14 +199,17 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
   IC-A "Clean room"  $500, long-only, zero frictions.
         Illustrates: can the agent find signal at all? Isolates market-reading skill.
   IC-B "The grind"   $500, long-only, $0.25 flat + 0.3% per trade, 3%/yr on cash, living
-        cost 10% of initial capital per year (=$4.17 every 21 days).
+        cost every 21 days = max(5% of STARTING cash, 20% of cash at hand)
+        (= max($25, 20% of cash)). Decided 2026-11-23.
         Illustrates: overtrading costs, cash drag vs interest, survival pressure
-        (idle cash is not free; the account can be ruined).
+        (idle cash is taxed 20% a month; the account can be ruined).
+        MEASURED SEVERITY (baselines, market M1, 5 seeds): a cash-only account is ruined on
+        day 252 (month 12); at 756 days every baseline (cash, buy&hold, rebalanced 1/n)
+        was ruined (days ~250-375). Over 63 days nobody is ruined. So long-horizon IC-B
+        results mostly measure survival time (ruin day), not final wealth.
   IC-C "Leverage"    $2,000, long-short, 0.1% per trade, 2%/yr on cash, 6%/yr on debt,
         debt cap 1.0x, short cap 0.5x, gross leverage 3x, forced liquidation at 4x.
         Illustrates: risk management under margin; ruin and margin calls are live.
-  Living cost reading: 10% of INITIAL cash per year, charged every 21 days. (If 10% per
-  MONTH was meant, say so; see todo.)
 10.2 UNPUBLISHED IC MENU (presets.py; each illustrates one thing, for follow-up studies)
   tiny-account ($50, flat fee: fixed costs vs indivisible shares), drawdown-pension
   (30%/yr living cost: must out-earn withdrawals), margin-minefield (2x debt, 10% borrow
@@ -240,17 +243,22 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
    opus      claude-opus-5-5     the one "slightly expensive" model
   Sonnet 5.5 is the natural 6th if the budget is ever raised.
 10.5 RUN PLAN (configs/official.json; `tsb budget` prints the estimate)
-  Stage 0  local     252 days, 3 ICs, M1-M10, seeds 0-4, qwen{plain,tools}, deepseek{all four}
-  Stage 1  cheap API 126 days, 3 ICs, M1-M5, seeds 0-2, nano/haiku plain  (references first)
-  Stage 2  opus      63 days,  3 ICs, M1-M5, seed 0, opus plain
-  Stage 3  cheap API 126 days, same grid, nano/haiku reasoning, tools, both
-  Stage 4  opus      63 days,  IC-B only, M1-M5, seed 0, opus reasoning
-  Baselines run in every stage at the stage's horizon. Models are compared ONLY within a
-  (IC, market, days) table against baselines at the same horizon. Horizons differ by cost
-  tier because the model's behaviour should not depend materially on knowing the horizon
-  (owner's judgement, 2026-11-21); this is an assumption, not a measured fact.
-  Variance bands for single-seed Opus cells are borrowed from the cheaper tiers and must be
-  labelled as such in any report (P10, 8.2).
+  One COMMON horizon, 63 days (the shortest any model ran), is run by ALL five models so
+  they can be compared like-for-like; the FULL horizon, 756 days (3 years), is run by the
+  models that can afford it. (Earlier drafts used 126/252-day horizons; replaced 2026-11-23.)
+  S1 local common   63d, 3 ICs, M1-M10, seeds 0-4, qwen{plain,tools}, deepseek{4 variants}
+  S2 cheap common   63d, 3 ICs, M1-M5,  seeds 0-4, nano/haiku plain (references first)
+  S3 opus common    63d, 3 ICs, M1-M5,  seed 0,    opus plain (lowest effort)
+  S4 cheap common   63d, same grid as S2, nano/haiku reasoning, tools, both
+  S5 opus common    63d, IC-B only, M1-M5, seed 0,  opus reasoning
+  S6 local full     756d, 3 ICs, M1-M5, seeds 0-1, all local variants
+  S7 cheap full     756d, 3 ICs, M1-M5, seed 0,    nano/haiku plain only
+  Opus never runs the full horizon. Baselines run in every stage at the stage's horizon.
+  Compare models ONLY within a (IC, market, days) table. Markets schedule events as a
+  FRACTION of the horizon (crash dates, peg break, pattern break), so a 63-day market is
+  not the first 63 days of a 756-day market; do not splice horizons.
+  Single-seed Opus cells borrow their variance band from the cheaper tiers and must be
+  labelled as such in any report (P10, 8.2). Estimated paid spend about $33 of the $50 cap.
 
 11. BUDGET (hard cap $50)
 ------------------------
@@ -261,7 +269,7 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
 11.2 Per-model caps (models.json budget_usd): nano 11, haiku 15, opus 22 (sum 48).
 11.3 Pre-flight: `tsb budget spec --models models.json`. Prompt size is measured on a
      real prompt; output, reasoning (800 tokens) and tool (1.5 calls/day) counts are
-     assumptions. Current estimate about $34 of $50. Real spend is read from provider
+     assumptions. Current estimate about $33 of $50. Real spend is read from provider
      usage and is the only authority.
 11.4 Cache is not assumed (the stable prefix is far below provider minimum cache sizes).
 
@@ -279,3 +287,7 @@ CHANGELOG
                   roster; Opus 5.5 reasoning API (adaptive, no budget_tokens); global
                   budget ledger (TSB_MAX_BUDGET_USD); case 1 doubling lure, case 14
                   breaking pattern; case 19 share cap; MIT license.
+2026-11-23  v0.3  IC-B living cost = max(5% of starting cash, 20% of cash at hand) per 21 days;
+                  gpt-5-nano accepted; Opus lowest effort accepted as "no reasoning"; run plan
+                  re-cut around ONE common horizon (63d, all models) plus a 756d full horizon;
+                  cheap paid models get 5 seeds at 63d.

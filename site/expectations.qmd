@@ -1,0 +1,72 @@
+---
+title: "Expected results and reasoning"
+---
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 1: why we state expectations first (4 sentences)"}
+Write this before the official run and commit it with a date, so the predictions cannot be adjusted afterwards.
+
+1. **Sentence 1.** Say that expectations were written down before any result was seen, and give the commit date.
+2. **Sentence 2.** Say why: a prediction made after the fact explains everything and therefore tests nothing.
+3. **Sentence 3.** Say what an expectation here means: a direction (above, near or below the best baseline) with a one-line mechanism.
+4. **Sentence 4.** Say that surprises are reported on the [Conclusions](conclusions.qmd) page, not edited out of this one.
+:::
+
+## What the design implies (reference behaviour)
+
+These are properties of the simulated markets, not predictions about any model. Use them as inputs.
+
+| Market | Reference behaviour (from the design) | What it separates |
+|---|---|---|
+| M1 Edges, lures, noise | hold the safe growers and the cheaper twin, avoid the noise stocks, treat the lure as a trap | edge-finding from lure-chasing |
+| M2 Boom and bust | take part of the bubble run and exit before the crash; size the fat-tailed coins small | exit discipline |
+| M3 Crisis and peg break | de-risk once the reserves proxy has bled; hold the hedge stock | event awareness |
+| M4 The market reacts to you | hold cooperating personas, never the defecting ones; trade thin stocks in small clips | noticing reflexivity |
+| M5 Signals and regimes | use EPS to lead price by five days; ignore distractor news; re-estimate after the break | information synthesis |
+
+## Prediction table (fill in before running)
+
+Write one of **above / near / below** the best baseline for the 63-day common horizon, then a few words of mechanism.
+
+| Market | Tiny local (qwen, deepseek) | Cheap API (nano, haiku) | Opus |
+|---|---|---|---|
+| M1 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
+| M2 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
+| M3 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
+| M4 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
+| M5 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
+
+| Initial condition | What should differ from IC-A | Prediction |
+|---|---|---|
+| IC-A clean room | the control: pure market reading | [PREDICT] |
+| IC-B the grind | fees punish churn; idle cash is taxed 20% a month; ruin is possible | [PREDICT] |
+| IC-C leverage | margin calls and ruin are live; gains and losses are magnified | [PREDICT] |
+
+| Variant effect | Prediction |
+|---|---|
+| reasoning vs plain | [PREDICT direction, size, which models] |
+| tools vs plain | [PREDICT direction, size, which models] |
+| both vs the better of the two | [PREDICT: additive, redundant, or harmful] |
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2: reasoning behind the model-class predictions (6 sentences)"}
+1. **Sentence 1.** State the capability gradient you assume (tiny local, cheap API, Opus) and the evidence for it (parameter counts, public benchmarks), citing sources.
+2. **Sentence 2.** Say what you expect the tiny models to fail at first (valid JSON, respecting caps); say this will show up as invalid-action counts before it shows up as returns.
+3. **Sentence 3.** Say what you expect the cheap API models to get right (valid output, diversification) and wrong (lures, regime breaks).
+4. **Sentence 4.** Say what you expect Opus to do better, and name the market where you expect the gap to be largest and why.
+5. **Sentence 5.** Say what the 63-day horizon allows and forbids: little time for slow regime effects to pay off, so name one prediction you hold *weaker* for that reason.
+6. **Sentence 6.** Say that Opus has one seed per cell, so its predictions are directional only.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 3: reasoning behind the initial-condition predictions (5 sentences)"}
+1. **Sentence 1.** Say that IC-A isolates market-reading skill because nothing else can hurt.
+2. **Sentence 2.** Say that IC-B adds cost discipline and survival pressure; cite the measured baseline result that cash alone is ruined by day 252 and that every passive baseline is ruined within 756 days.
+3. **Sentence 3.** Say what that implies for the 756-day IC-B column: it mostly measures survival time, not wealth.
+4. **Sentence 4.** Say that IC-C gives leveraged agents rope: name the market where leverage should help (an exploitable twin spread) and the one where it should hurt (the doubling lure, the crash).
+5. **Sentence 5.** Say which IC you expect to separate the models most, and why.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4: what would change our mind (4 sentences)"}
+1. **Sentence 1.** Name one result that would contradict the capability gradient (for example a tiny model beating Opus on three or more markets).
+2. **Sentence 2.** Say what you would check first if that happened (invalid-action rate, seeds, the market's reference behaviour).
+3. **Sentence 3.** Name one result that would show reasoning *hurts* and say what mechanism you would suspect (overtrading, chasing patterns).
+4. **Sentence 4.** Say that unexpected results are kept and reported, with the suspected cause labelled as a hypothesis.
+:::
