@@ -89,7 +89,10 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
 4.1 Output: a JSON object {"TICKER": shares, ...} = desired holdings AFTER trading
     (absolute, not deltas). Tickers omitted keep their current holding. Unknown
     tickers, non-numeric, non-finite, boolean, or (when fractional_shares=False)
-    non-integer values are invalid.
+    non-integer values are invalid. One leniency, applied identically to every agent:
+    an object whose only key is "portfolio" (the key the status JSON itself uses) is
+    unwrapped. The parser otherwise takes the LAST balanced JSON object in the reply, so
+    a reply with prose or several objects is judged on its final object.
 4.2 The mechanical validator checks, on the post-trade state at execution prices:
       - no negative shares in long_only
       - cash >= 0 when debt is not allowed; else debt <= debt_cap * net_worth

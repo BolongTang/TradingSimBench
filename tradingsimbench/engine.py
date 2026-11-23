@@ -81,8 +81,12 @@ def apply_case_overrides(env: EnvConfig, overrides: dict) -> EnvConfig:
 # --------------------------------------------------------------------------
 def parse_action(raw, symbols: list[str], current: np.ndarray, env: EnvConfig):
     """dict {ticker: shares} -> (target array in `symbols` order, error)."""
+    # The status JSON the model is shown has a "portfolio" key, so models often echo it as a wrapper.
+    # Unwrapping exactly {"portfolio": {...}} is lossless and applied to every agent (bible 4.1).
+    if isinstance(raw, dict) and set(raw) == {"portfolio"} and isinstance(raw["portfolio"], dict):
+        raw = raw["portfolio"]
     if not isinstance(raw, dict):
-        return None, "output must be a JSON object {\"TICKER\": shares, ...}"
+        return None, "output must be one JSON object like {\"name\": shares, ...} using the listed tickers as names"
     idx = {s: i for i, s in enumerate(symbols)}
     target = current.astype(float).copy()
     for k, v in raw.items():

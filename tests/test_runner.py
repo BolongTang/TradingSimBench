@@ -162,3 +162,14 @@ def test_ping_command(tmp_path, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert '{"ok": 1}' in out and "cost=$" in out
     assert main(["ping", "nope", "--models", models]) == 2
+
+
+def test_empty_transcript_removed_when_run_fails_before_any_reply(tmp_path, monkeypatch):
+    monkeypatch.setattr('tradingsimbench.agents.clients.time.sleep', lambda s: None)
+    models = tmp_path / "m.json"
+    models.write_text(json.dumps({"dead": {"provider": "openai_compat", "model": "x",
+                                           "base_url": "http://127.0.0.1:9/v1"}}))
+    out = tmp_path / "r.jsonl"
+    run_grid({**SPEC, "agents": ["llm:dead:plain"], "out": str(out), "seeds": [0], "transcripts": True},
+             str(models), log=lambda *_: None)
+    assert not list((tmp_path / "transcripts").glob("*.gz"))

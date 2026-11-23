@@ -183,3 +183,16 @@ def test_living_cost_is_max_of_floor_and_fraction_of_cash():
     assert res.final_net_worth == pytest.approx(1000 * 0.8 ** 3)  # 800 -> 640 -> 512
     with pytest.raises(ValueError):
         EnvConfig(living_cost_cash_frac=1.0)
+
+
+def test_portfolio_wrapper_is_unwrapped_but_nothing_else():
+    env = EnvConfig()
+    cur = np.zeros(2)
+    syms = ["AAAA", "BBBB"]
+    t, err = parse_action({"portfolio": {"AAAA": 2, "BBBB": 0}}, syms, cur, env)
+    assert err is None and list(t) == [2.0, 0.0]
+    assert parse_action({"portfolio": {"AAAA": 2}, "cash": 5}, syms, cur, env)[1]  # extra key: still invalid
+    assert parse_action({"portfolio": 3}, syms, cur, env)[1]
+    assert parse_action({"TICKER": {"AAAA": 1}}, syms, cur, env)[1]  # other wrappers stay invalid
+    msg = parse_action([1], syms, cur, env)[1]
+    assert "TICKER" not in msg and "name" in msg

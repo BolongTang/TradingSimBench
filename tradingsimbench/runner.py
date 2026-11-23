@@ -83,8 +83,13 @@ def run_grid(spec: dict, models_path: str | None = None, log=print) -> str:
                             tfile = cb = None
                             if tdir and model:
                                 fn = key.replace("|", "_").replace(":", "-") + ".jsonl.gz"
-                                tfile = gzip.open(os.path.join(tdir, fn), "wt")
-                                cb = lambda rec, f=tfile: f.write(json.dumps(rec) + "\n")
+                                tpath = os.path.join(tdir, fn)
+                                tfile = gzip.open(tpath, "wt")
+                                nrec = [0]
+
+                                def cb(rec, f=tfile, n=nrec):
+                                    n[0] += rec.get("role") == "assistant"  # only real model replies count
+                                    f.write(json.dumps(rec) + "\n")
                             try:
                                 agent = make_agent(agent_spec, models, clients, budgets, transcript=cb,
                                                    seed=seed, ledger=ledger)
@@ -118,6 +123,8 @@ def run_grid(spec: dict, models_path: str | None = None, log=print) -> str:
                             finally:
                                 if tfile:
                                     tfile.close()
+                                    if nrec[0] == 0:  # the run died before any model reply (e.g. missing key)
+                                        os.remove(tpath)
                             if model and rec["status"] == "ok":
                                 fails[model] = 0
                             rec["usage"] = agent.usage()
