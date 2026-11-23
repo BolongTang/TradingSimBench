@@ -306,3 +306,7 @@ CHANGELOG
                   opt-in experiment). (3) Local models are limited to what the owner's machine can run
                   (no 7-8B models); tool use by the tiny models is expected to be ~zero and is reported
                   as such, not engineered around.
+2026-11-23  v0.3c known confound (not fixed, by owner decision): the user prompt's format example uses
+                  0 shares, and in smoke tests all tiny models copied it (all-zero answers), so hold
+                  decisions are not distinguishable from copying. Recorded in the site Limitations and
+                  Uncertainty pages. Proposed check: with/without-example ablation on nano and haiku.

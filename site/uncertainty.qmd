@@ -26,7 +26,7 @@ The first two groups come from the original brainstorming notes.
 |---|---|---|---|---|
 | 1 | Run-to-run **market randomness** (noise and non-deterministic stock growth) | every price path | fixed seeds, common random numbers; seed-to-seed spread table below | few seeds per cell (3 to 5; Opus 1) |
 | 2 | Run-to-run **agent decision variation**: temperature (reasoning and response), model version, tool version | every model call | prompt wording identical across models; temperature 0 for local models; **not settable** for Claude 5.5 models (default sampling) | decision noise cannot be separated from seed noise with n of 1 |
-| 3 | **Prompt wording and format** | the system and user prompts | one fixed wording; example in [Method](method.qmd) | a different wording could change results |
+| 3 | **Prompt wording and format**, including a zero-share format example that can anchor answers toward holding | the system and user prompts | one fixed wording; example in [Method](method.qmd) | a different wording could change results; anchoring strength may differ by model |
 | 4 | **Provider model drift** | same model ID served differently over weeks | date of each run recorded | not reproducible after a silent update |
 | 5 | **Reasoning settings** | `reasoning_on/off` payloads | recorded in `configs/models.json`; Opus *plain* is lowest effort, not zero reasoning | "no reasoning" is not identical across providers |
 | 6 | **Tool version** | the Python tool and numpy in the sandbox | environment recorded at run time | library versions can change fits |

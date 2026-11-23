@@ -26,7 +26,7 @@ title: "Limitations"
 | Method | **Opus "plain" is lowest effort, not zero reasoning** | `configs/models.json` | no fix available for that model | n/a |
 | Method | **Tiny local models mostly measure instruction following** | invalid counts in results | add a mid-size local model | hardware |
 | Method | **Provider adapters were never exercised live before the run**; smoke tests are required | `todo.txt` V1 | live smoke tests (done in the run) | cents |
-| Method | **Prompt wording fixed**; sensitivity untested | Method page | prompt ablations | modest |
+| Method | **Prompt wording fixed; the format example may anchor answers.** The user prompt ends with a format example whose shares are all 0. In smoke tests every tiny local model answered all zeros, so "chose to hold" cannot be told from "copied the example" | `tradingsimbench/agents/llm.py` (`build_user`), smoke transcripts | run a with/without-example ablation on a cheap paid model | under $1 for nano and haiku at 63 days |
 | Method | **Possible training-data familiarity** with famous scenarios (2008, 2020, peg break) | market names are opaque, but the dynamics are archetypal | novel scenario generators | engineering time |
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: budget limits what was tested (6 sentences)"}
