@@ -301,8 +301,10 @@ def test_user_prompt_ends_with_concrete_zero_share_example_using_real_tickers():
         return "{}"
     _run(fn, days=1)
     last = seen[0].splitlines()[-1]
-    tick = sorted(json.loads(last.split("example: ")[1]))
-    assert len(tick) == 2 and all(v == 0 for v in json.loads(last.split("example: ")[1]).values())
+    ex = json.loads(last.split("like ")[1].split(", giving")[0])
+    tick = sorted(ex)
+    assert len(tick) == 2 and all(v == 0 for v in ex.values())
+    assert "->" not in last and "ticker" not in last.replace("each ticker you name", "")  # no key-name bait
     market = json.loads(re_search(r"market=(\{.*?\})", seen[0]))
     assert set(tick) <= set(market)
     assert '"name"' not in seen[0]
@@ -332,3 +334,27 @@ def test_multiple_unknown_keys_are_all_reported():
     import numpy as np
     t, err = parse_action({"day": 1, "symbols": 2, "AAAA": 1}, ["AAAA"], np.zeros(1), EnvConfig())
     assert "unknown tickers" in err and "'day'" in err and "'symbols'" in err and "valid tickers: AAAA" in err
+
+
+def test_structured_output_is_opt_in_and_only_for_plain_variant():
+    from tradingsimbench.agents.llm import portfolio_schema
+    sch = portfolio_schema(["AAAA", "BBBB"], allow_short=False)
+    assert sch["additionalProperties"] is False and sch["properties"]["AAAA"] == {"type": "integer", "minimum": 0}
+    assert "minimum" not in portfolio_schema(["AAAA"], True)["properties"]["AAAA"]
+    bodies = []
+
+    def tr(url, headers, body):
+        bodies.append(body)
+        return {"choices": [{"message": {"content": "{}"}}], "usage": {}}
+    for structured, variant, expect in ((False, "plain", False), (True, "plain", True),
+                                        (True, "reasoning", False), (True, "tools", False)):
+        bodies.clear()
+        c = OpenAICompatClient("m", "http://x/v1", structured_output=structured, transport=tr)
+        simulate(get_case(3), LLMAgent(c, variant), EnvConfig(total_days=1), 0)
+        has = "response_format" in bodies[0]
+        assert has == expect, (structured, variant)
+        if has:
+            rf = bodies[0]["response_format"]["json_schema"]
+            assert rf["strict"] is True and len(rf["schema"]["properties"]) == 5
+    m = {"cfg": {"provider": "openai_compat", "model": "x", "structured_output": True}}
+    assert make_client(m["cfg"]).structured_output is True

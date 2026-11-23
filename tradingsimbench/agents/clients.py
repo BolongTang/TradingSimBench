@@ -104,13 +104,13 @@ class LLMClient:
         self.tokens = {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0}
 
     def complete(self, system: str, messages: list[dict], *, reasoning: bool,
-                 max_tokens: int, temperature: float | None = None) -> Completion:
+                 max_tokens: int, temperature: float | None = None, schema: dict | None = None) -> Completion:
         if self.budget_usd is not None and self.spent >= self.budget_usd:
             raise BudgetExceeded(f"budget ${self.budget_usd:.2f} reached for {self.model}")
         if self.paid and self.ledger is not None and self.ledger.spent >= self.ledger.limit:
             raise BudgetExceeded(f"global budget ${self.ledger.limit:.2f} ({BUDGET_ENV_VAR}) reached")
         c = self._complete(system, messages, reasoning=reasoning, max_tokens=max_tokens,
-                           temperature=temperature)
+                           temperature=temperature, schema=schema)
         cost = self.pricing.cost(c)
         self.calls += 1
         self.spent += cost
@@ -126,7 +126,7 @@ class LLMClient:
     def paid(self) -> bool:
         return self.pricing.inp > 0 or self.pricing.out > 0
 
-    def _complete(self, system, messages, *, reasoning, max_tokens, temperature) -> Completion:
+    def _complete(self, system, messages, *, reasoning, max_tokens, temperature, schema=None) -> Completion:
         raise NotImplementedError
 
     def usage(self) -> dict:
@@ -136,24 +136,29 @@ class LLMClient:
 class OpenAICompatClient(LLMClient):
     def __init__(self, model: str, base_url: str = "https://api.openai.com/v1", api_key: str = "",
                  reasoning_on: dict | None = None, reasoning_off: dict | None = None,
-                 token_param: str = "max_completion_tokens", transport: Transport = http_post, **kw):
+                 token_param: str = "max_completion_tokens", structured_output: bool = False,
+                 transport: Transport = http_post, **kw):
         super().__init__(**kw)
         self.model, self.base_url, self.api_key = model, base_url.rstrip("/"), api_key
         self.on, self.off = reasoning_on or {}, reasoning_off or {}
         self.token_param, self.transport = token_param, transport
+        self.structured_output = structured_output  # constrain replies to a JSON schema when a schema is passed
 
-    def build_body(self, system, messages, reasoning, max_tokens, temperature) -> dict:
+    def build_body(self, system, messages, reasoning, max_tokens, temperature, schema=None) -> dict:
         body = {"model": self.model, "messages": [{"role": "system", "content": system}, *messages],
                 self.token_param: max_tokens}
+        if schema is not None and self.structured_output:
+            body["response_format"] = {"type": "json_schema",
+                                       "json_schema": {"name": "portfolio", "strict": True, "schema": schema}}
         if temperature is not None and not reasoning:
             body["temperature"] = temperature
         body.update(self.on if reasoning else self.off)
         return body
 
-    def _complete(self, system, messages, *, reasoning, max_tokens, temperature):
+    def _complete(self, system, messages, *, reasoning, max_tokens, temperature, schema=None):
         headers = {"authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         r = self.transport(f"{self.base_url}/chat/completions", headers,
-                           self.build_body(system, messages, reasoning, max_tokens, temperature))
+                           self.build_body(system, messages, reasoning, max_tokens, temperature, schema))
         u = r.get("usage", {})
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
         msg = r["choices"][0]["message"]
@@ -188,7 +193,7 @@ class AnthropicClient(LLMClient):
             body["temperature"] = temperature
         return body
 
-    def _complete(self, system, messages, *, reasoning, max_tokens, temperature):
+    def _complete(self, system, messages, *, reasoning, max_tokens, temperature, schema=None):
         headers = {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"}
         r = self.transport(f"{self.base_url}/messages", headers,
                            self.build_body(system, messages, reasoning, max_tokens, temperature))
@@ -208,7 +213,7 @@ class ScriptedClient(LLMClient):
         super().__init__(**kw)
         self.fn = fn
 
-    def _complete(self, system, messages, *, reasoning, max_tokens, temperature):
+    def _complete(self, system, messages, *, reasoning, max_tokens, temperature, schema=None):
         text = self.fn(system, messages, reasoning)
         # crude token proxy so cost/budget logic is testable
         return Completion(text=text, in_tokens=(len(system) + sum(len(m["content"]) for m in messages)) // 4,
@@ -231,7 +236,8 @@ def make_client(cfg: dict, budget_usd: float | None = None, ledger: SpendLedger 
         return OpenAICompatClient(
             cfg["model"], cfg.get("base_url", "https://api.openai.com/v1"), key,
             reasoning_on=cfg.get("reasoning_on"), reasoning_off=cfg.get("reasoning_off"),
-            token_param=cfg.get("token_param", "max_completion_tokens"), **common)
+            token_param=cfg.get("token_param", "max_completion_tokens"),
+            structured_output=cfg.get("structured_output", False), **common)
     if prov == "anthropic":
         return AnthropicClient(
             cfg["model"], key, cfg.get("base_url", "https://api.anthropic.com/v1"),

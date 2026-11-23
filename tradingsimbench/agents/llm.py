@@ -98,7 +98,8 @@ def build_user(obs, window: int) -> str:
     # Last line = the instruction small models attend to; the example uses real tickers set to 0 so that
     # copying it is a harmless "hold" and the key names cannot be mistaken for the word "name".
     ex = {s: 0 for s in obs.symbols[:2]}
-    parts.append(f"Reply with ONE JSON object ticker -> whole shares, format example: {_j(ex)}")
+    parts.append(f"Reply with exactly one JSON object like {_j(ex)}, giving the whole shares you want to hold "
+                 "for each ticker you name.")
     return "\n".join(parts)
 
 
@@ -131,6 +132,12 @@ def extract_json_objects(text: str) -> list[dict]:
                     pass
                 start = None
     return out
+
+
+def portfolio_schema(symbols, allow_short: bool) -> dict:
+    """JSON schema of a valid answer: any subset of the tickers, each a whole number of shares."""
+    prop = {"type": "integer"} if allow_short else {"type": "integer", "minimum": 0}
+    return {"type": "object", "properties": {s: dict(prop) for s in symbols}, "additionalProperties": False}
 
 
 def _remember(text: str, limit: int = 1200) -> str:
@@ -175,6 +182,7 @@ class LLMAgent(Agent):
         self.system = build_system(env, disclosure, self.tools, self.max_tool_calls, symbols)
         self._msgs, self._day, self._calls_today = [], -1, 0
         self._system_logged = False
+        self.schema = portfolio_schema(symbols, env.allow_short)
         self.tool_calls_total = 0
 
     def _log(self, **kw):
@@ -182,9 +190,13 @@ class LLMAgent(Agent):
             self.transcript(kw)
 
     def _ask(self, day: int):
+        # Optional constrained decoding (model config "structured_output": true): only for plain answers, because
+        # tool-call replies and free reasoning must be able to emit other JSON.
+        schema = self.schema if (getattr(self.client, "structured_output", False)
+                                 and not self.tools and not self.reasoning) else None
         c = self.client.complete(self.system, self._msgs, reasoning=self.reasoning,
                                  max_tokens=self.max_tokens + self.tools_max_tokens_bonus,
-                                 temperature=self.temperature)
+                                 temperature=self.temperature, schema=schema)
         self._msgs.append({"role": "assistant", "content": _remember(c.text)})
         self._log(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens)
         return c.text

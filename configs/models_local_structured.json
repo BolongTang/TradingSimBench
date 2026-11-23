@@ -1,0 +1,42 @@
+{
+  "_comment": "OPTIONAL, not the published setup. Same Ollama models as models.json but with Ollama structured output (JSON-schema constrained decoding) for the plain variant: the reply is forced to be a JSON object whose keys are the listed tickers and whose values are whole numbers. This removes format failures so tiny models can be compared on decisions, but invalid-action rates then say nothing about these runs: label any results accordingly (design_bible 4.1).",
+  "qwen_s": {
+    "provider": "openai_compat",
+    "model": "qwen2.5:0.5b",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "variants": [
+      "plain"
+    ],
+    "reasoning_on": {},
+    "reasoning_off": {},
+    "token_param": "max_tokens",
+    "agent": {
+      "temperature": 0.0
+    },
+    "structured_output": true
+  },
+  "deepseek_s": {
+    "provider": "openai_compat",
+    "model": "deepseek-r1:1.5b",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "token_param": "max_tokens",
+    "agent": {
+      "temperature": 0.0,
+      "reasoning_extra_tokens": 3000
+    },
+    "structured_output": true,
+    "variants": [
+      "plain"
+    ]
+  }
+}

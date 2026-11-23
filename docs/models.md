@@ -46,6 +46,15 @@ Important per-model facts:
   Ollama versions (handled by the adapter).
 - A model may be listed in `variants` to restrict what can run; unsupported variants are skipped, not failed.
 
+### Optional: structured output for local models
+`configs/models_local_structured.json` adds `qwen_s` and `deepseek_s` (the same Ollama models) with
+`"structured_output": true`. For the *plain* variant the request carries an OpenAI-style `response_format`
+JSON schema (keys = the listed tickers, values = non-negative integers, no other keys), which Ollama enforces
+by constrained decoding, so format failures disappear. Not the published setup, and its invalid-action rates
+carry no information. Try it with
+`python -m tradingsimbench run configs/local_structured_quick.json --models configs/models_local_structured.json`.
+Not applied to reasoning or tool variants, which must be able to emit other JSON. Not verified against a live Ollama here.
+
 ## 3. Cost estimates
 
 Estimator: `python -m tradingsimbench budget configs/official.json --models configs/models.json`.
@@ -58,18 +67,18 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 
 | Model | Variant | Input tok/call | Output tok/call | $ per 63-day run | $ per 756-day run |
 |---|---|---|---|---|---|
-| nano | plain | 1,118 | 84 | 0.006 | 0.07 |
-| nano | reasoning | 1,118 | 884 | 0.027 | 0.32 |
-| nano | tools | 3,047 | 384 | 0.020 | 0.24 |
-| nano | both | 3,047 | 1,184 | 0.041 | 0.49 |
-| haiku | plain | 1,118 | 84 | 0.010 | 0.12 |
-| haiku | reasoning | 1,118 | 884 | 0.036 | 0.43 |
-| haiku | tools | 3,047 | 384 | 0.032 | 0.39 |
-| haiku | both | 3,047 | 1,184 | 0.058 | 0.70 |
-| opus | plain | 1,118 | 84 | 0.40 | 4.79 |
-| opus | reasoning | 1,118 | 884 | 1.44 | 17.25 |
-| opus | tools | 3,047 | 384 | 1.29 | 15.47 |
-| opus | both | 3,047 | 1,184 | 2.33 | 27.93 |
+| nano | plain | 1,132 | 84 | 0.006 | 0.07 |
+| nano | reasoning | 1,132 | 884 | 0.027 | 0.32 |
+| nano | tools | 3,085 | 384 | 0.020 | 0.24 |
+| nano | both | 3,085 | 1,184 | 0.041 | 0.49 |
+| haiku | plain | 1,132 | 84 | 0.010 | 0.12 |
+| haiku | reasoning | 1,132 | 884 | 0.036 | 0.43 |
+| haiku | tools | 3,085 | 384 | 0.032 | 0.39 |
+| haiku | both | 3,085 | 1,184 | 0.058 | 0.70 |
+| opus | plain | 1,132 | 84 | 0.40 | 4.83 |
+| opus | reasoning | 1,132 | 884 | 1.44 | 17.29 |
+| opus | tools | 3,085 | 384 | 1.30 | 15.59 |
+| opus | both | 3,085 | 1,184 | 2.34 | 28.05 |
 
 **Planned spend per model (configs/official.json, estimates):**
 
@@ -77,10 +86,10 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 |---|---|---|---|
 | qwen | 64,260 | 0 | - |
 | deepseek | 128,520 | 0 | - |
-| nano | 30,240 | 8.11 | 11 |
-| haiku | 30,240 | 12.22 | 15 |
-| opus | 1,260 | 13.41 | 22 |
-| **Total paid** | | **33.74** | hard cap 50 |
+| nano | 30,240 | 8.14 | 11 |
+| haiku | 30,240 | 12.29 | 15 |
+| opus | 1,260 | 13.48 | 22 |
+| **Total paid** | | **33.91** | hard cap 50 |
 
 Why Opus has so few runs: one 756-day Opus run costs about $4.7 (plain) to $17+ (reasoning), so Opus
 runs only the 63-day common horizon, one seed, plain on all ICs and reasoning on IC-B only. Its variance

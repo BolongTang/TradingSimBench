@@ -162,3 +162,13 @@ def test_local_specs_only_use_ollama_models_and_match_official():
     from tradingsimbench.budget import plan
     _, per_model, _ = plan(local, load_models(str(ROOT / "configs/models.json")), 50.0)
     assert sum(per_model.values()) == 0
+
+
+def test_structured_local_configs_are_valid_and_separate_from_published():
+    m = load_models(str(ROOT / "configs/models_local_structured.json"))
+    assert set(m) == {"qwen_s", "deepseek_s"} and all(v["structured_output"] and v["price_in"] == 0 for v in m.values())
+    assert "structured_output" not in json.dumps(load_models(str(ROOT / "configs/models.json")))
+    spec = json.loads(read("configs/local_structured_quick.json"))
+    assert all(a.startswith("baseline:") or a.split(":")[1] in m for a in spec["agents"])
+    from tradingsimbench.agents import make_agent
+    assert make_agent("llm:qwen_s:plain", m, {}).client.structured_output is True
