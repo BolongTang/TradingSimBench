@@ -253,3 +253,15 @@ def test_shipped_models_config_is_valid():
     # current Claude 5.5 models reject budget_tokens
     for k in ("haiku", "opus"):
         assert "budget_tokens" not in json.dumps(m[k])
+
+
+def test_tool_calls_are_counted_and_visible_in_usage():
+    calls = []
+
+    def fn(system, messages, reasoning):
+        calls.append(1)
+        return '{"tool":"python","code":"print(1)"}' if len(calls) == 1 else "{}"
+    res, agent, _ = _run(fn, variant="tools", days=1)
+    assert agent.usage()["tool_calls"] == 1
+    res, agent, _ = _run(lambda s, m, r: "{}", variant="plain", days=2)
+    assert agent.usage()["tool_calls"] == 0 and res.n_trade_days == 0

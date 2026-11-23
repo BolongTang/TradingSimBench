@@ -125,6 +125,10 @@ def run_grid(spec: dict, models_path: str | None = None, log=print) -> str:
                             rec["seconds"] = round(time.time() - t0, 2)
                             fout.write(json.dumps(rec) + "\n")
                             fout.flush()
-                            log(f"{key}: {rec['status']}" + (f" score={rec['score']:.2f}" if rec["status"] == "ok" else "")
+                            extra = ""
+                            if rec["status"] == "ok" and model:
+                                extra = (f" [trade-days={rec['n_trade_days']} invalid-fallback-days={rec['n_invalid_fallbacks']}"
+                                         f" retries={rec['n_invalid_retries']} tool-calls={rec['usage'].get('tool_calls', 0)}]")
+                            log(f"{key}: {rec['status']}" + (f" score={rec['score']:.2f}" if rec["status"] == "ok" else "") + extra
                                 + (f" ${rec['run_usd']:.3f}" if rec["run_usd"] else ""))
     return out

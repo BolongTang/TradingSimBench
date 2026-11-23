@@ -150,10 +150,12 @@ class LLMAgent(Agent):
         self._msgs: list[dict] = []
         self._day = -1
         self._calls_today = 0
+        self.tool_calls_total = 0
 
     def reset(self, *, env, symbols, disclosure=""):
         self.system = build_system(env, disclosure, self.tools, self.max_tool_calls)
         self._msgs, self._day, self._calls_today = [], -1, 0
+        self.tool_calls_total = 0
 
     def _log(self, **kw):
         if self.transcript:
@@ -188,6 +190,7 @@ class LLMAgent(Agent):
             if self.tools and "tool" in last:
                 if last.get("tool") == "python" and self._calls_today < self.max_tool_calls:
                     self._calls_today += 1
+                    self.tool_calls_total += 1
                     data = {"day": obs.day, "symbols": obs.symbols,
                             "prices": obs.price_history.tolist(),
                             "networth": obs.nw_history.tolist()}
@@ -204,4 +207,5 @@ class LLMAgent(Agent):
             return last
 
     def usage(self):
-        return self.client.usage()
+        # client counters are cumulative across runs; tool_calls is for the current run only
+        return {**self.client.usage(), "tool_calls": self.tool_calls_total}
