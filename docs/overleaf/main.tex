@@ -160,7 +160,7 @@ fails three times and is then skipped, so unreachable models do not stall the ru
 \begin{lstlisting}
 python -m tradingsimbench report results/smoke/smoke.jsonl
 ls results/smoke/transcripts/
-zcat results/smoke/transcripts/*qwen*plain*.jsonl.gz | head -c 3000
+gunzip -c results/smoke/transcripts/*qwen*plain*.jsonl.gz | head -c 3000
 \end{lstlisting}
 \textbf{Pass criteria:} the run shows status \cmd{ok}; the transcript shows the model's reply ends with a JSON object
 of tickers; invalid retries are not 100\%.
