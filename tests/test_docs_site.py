@@ -145,3 +145,20 @@ def test_site_with_results_and_common_horizon_logic(H, tmp_path, monkeypatch):
     assert "completed runs" in H2.banner(df)
     for f in (H2.fig_returns(df, 20), H2.fig_survival(df, 20), H2.fig_equity(df, 20, "IC-A", "M1")):
         assert f is not None
+
+
+def test_local_specs_only_use_ollama_models_and_match_official():
+    off = json.loads(read("configs/official.json"))
+    for name in ("local", "local_quick"):
+        spec = json.loads(read(f"configs/{name}.json"))
+        sts = spec.get("stages") or [spec]
+        for st in sts:
+            for a in st["agents"]:
+                assert a.startswith("baseline:") or a.split(":")[1] in ("qwen", "deepseek"), (name, a)
+    local = json.loads(read("configs/local.json"))
+    assert local["out"] == off["out"]  # same keys/file: an official run later resumes instead of repeating
+    assert local["stages"] == [s for s in off["stages"] if s["total_days"] in (63, 756)
+                               and all(a.startswith("baseline:") or a.split(":")[1] in ("qwen", "deepseek") for a in s["agents"])]
+    from tradingsimbench.budget import plan
+    _, per_model, _ = plan(local, load_models(str(ROOT / "configs/models.json")), 50.0)
+    assert sum(per_model.values()) == 0

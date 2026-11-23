@@ -21,6 +21,20 @@ scored on final net worth. MIT licensed.
 Compare models only within one (IC, market, days) table. IC-B is very harsh at 3 years by design:
 a cash-only account is ruined on day 252, and all passive baselines are ruined within 756 days.
 
+## Run only the Ollama models (no API keys, no cost)
+
+```bash
+ollama pull qwen2.5:0.5b && ollama pull deepseek-r1:1.5b      # server on localhost:11434
+python -m tradingsimbench ping qwen && python -m tradingsimbench ping deepseek --reasoning
+python -m tradingsimbench run configs/local_quick.json --models configs/models.json   # ~7.5k calls
+python -m tradingsimbench report results/local/quick.jsonl
+python -m tradingsimbench run configs/local.json --models configs/models.json         # full local plan, ~190k calls
+```
+
+`local_quick.json` (63 days, core markets, 2 seeds) writes to `results/local/quick.jsonl`.
+`local.json` is exactly the local stages of the official plan and shares its results file, so an
+official run later resumes instead of repeating. Both are resumable and never need API keys.
+
 ## Documentation
 
 | Document | Where |

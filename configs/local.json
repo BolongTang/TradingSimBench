@@ -1,0 +1,78 @@
+{
+ "name": "local-only-official",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "max_retries": 2,
+ "out": "results/official/official.jsonl",
+ "stages": [
+  {
+   "_note": "S1 COMMON HORIZON (63 days): local models, all ICs, all 10 markets, 5 seeds. Free; runtime depends on hardware.",
+   "total_days": 63,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M7",
+    "M8",
+    "M9",
+    "M10"
+   ],
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "transcripts": false,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:qwen:plain",
+    "llm:qwen:tools",
+    "llm:deepseek:plain",
+    "llm:deepseek:reasoning",
+    "llm:deepseek:tools",
+    "llm:deepseek:both"
+   ]
+  },
+  {
+   "_note": "S6 FULL 3 YEARS (756 days), core markets: free local models, 2 seeds",
+   "total_days": 756,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0,
+    1
+   ],
+   "transcripts": false,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:qwen:plain",
+    "llm:qwen:tools",
+    "llm:deepseek:plain",
+    "llm:deepseek:reasoning",
+    "llm:deepseek:tools",
+    "llm:deepseek:both"
+   ]
+  }
+ ]
+}
