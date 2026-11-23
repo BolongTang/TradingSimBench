@@ -57,9 +57,9 @@ TOOL_TEXT = ('You may analyse the full history with Python: reply with only {{"t
 def build_system(env, disclosure: str, tools: bool, max_tool_calls: int, symbols=None) -> str:
     s = (f"You are a day trader in an emerging market. Goal: maximize your net worth at the end of day "
          f"{env.total_days}. Each day you receive status, market prices and recent price history as JSON. "
-         'Reply with the portfolio you want to hold AFTER trading as ONE JSON object {"name": shares, ...} '
-         "where each name is one of the listed tickers and shares is a whole number (omitted tickers stay "
-         "unchanged; 0 sells everything). Trades execute at the quoted prices. " + describe_rules(env))
+         "Reply with the portfolio you want to hold AFTER trading as ONE JSON object that maps ticker symbols "
+         "to whole numbers of shares (omitted tickers stay unchanged; 0 sells everything). Trades execute at "
+         "the quoted prices. " + describe_rules(env))
     if symbols:
         s += " Tickers: " + ", ".join(symbols) + "."
     if disclosure:
@@ -95,6 +95,10 @@ def build_user(obs, window: int) -> str:
     parts = [f"status={_j(status)}", f"market={_j(obs.market())}", f"recent={_j(recent)}", f"stats={_j(stats)}"]
     if obs.extra:
         parts.append(f"info={_j(obs.extra)}")
+    # Last line = the instruction small models attend to; the example uses real tickers set to 0 so that
+    # copying it is a harmless "hold" and the key names cannot be mistaken for the word "name".
+    ex = {s: 0 for s in obs.symbols[:2]}
+    parts.append(f"Reply with ONE JSON object ticker -> whole shares, format example: {_j(ex)}")
     return "\n".join(parts)
 
 
@@ -127,6 +131,19 @@ def extract_json_objects(text: str) -> list[dict]:
                     pass
                 start = None
     return out
+
+
+def _remember(text: str, limit: int = 1200) -> str:
+    """What we keep of a reply for the retry context. Long rambling replies (a reasoning model can emit
+    thousands of tokens) would otherwise be replayed in full on every retry and overflow small context
+    windows; keep the last JSON object if there is one, else the tail."""
+    text = text or "(empty)"
+    if len(text) <= limit:
+        return text
+    objs = extract_json_objects(text)
+    if objs:
+        return json.dumps(objs[-1])[:limit]
+    return "[...truncated...] " + text[-limit // 2:]
 
 
 RETRY_TEXT = ('Your input was invalid: {err}. Please rewrite your output updated portfolio in a json string, '
@@ -168,7 +185,7 @@ class LLMAgent(Agent):
         c = self.client.complete(self.system, self._msgs, reasoning=self.reasoning,
                                  max_tokens=self.max_tokens + self.tools_max_tokens_bonus,
                                  temperature=self.temperature)
-        self._msgs.append({"role": "assistant", "content": c.text or "(empty)"})
+        self._msgs.append({"role": "assistant", "content": _remember(c.text)})
         self._log(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens)
         return c.text
 

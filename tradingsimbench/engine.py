@@ -89,9 +89,11 @@ def parse_action(raw, symbols: list[str], current: np.ndarray, env: EnvConfig):
         return None, "output must be one JSON object like {\"name\": shares, ...} using the listed tickers as names"
     idx = {s: i for i, s in enumerate(symbols)}
     target = current.astype(float).copy()
+    bad = [k for k in raw if k not in idx]
+    if bad:
+        what = f"unknown ticker {bad[0]!r}" if len(bad) == 1 else f"unknown tickers {bad[:5]!r}"
+        return None, f"{what}; valid tickers: {', '.join(symbols)}"
     for k, v in raw.items():
-        if k not in idx:
-            return None, f"unknown ticker {k!r}; valid tickers: {', '.join(symbols)}"
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             return None, f"shares for {k} must be a number"
         v = float(v)

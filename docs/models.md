@@ -58,18 +58,18 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 
 | Model | Variant | Input tok/call | Output tok/call | $ per 63-day run | $ per 756-day run |
 |---|---|---|---|---|---|
-| nano | plain | 1,104 | 84 | 0.006 | 0.07 |
-| nano | reasoning | 1,104 | 884 | 0.027 | 0.32 |
-| nano | tools | 3,008 | 384 | 0.020 | 0.24 |
-| nano | both | 3,008 | 1,184 | 0.040 | 0.49 |
-| haiku | plain | 1,104 | 84 | 0.010 | 0.12 |
-| haiku | reasoning | 1,104 | 884 | 0.036 | 0.43 |
-| haiku | tools | 3,008 | 384 | 0.032 | 0.38 |
-| haiku | both | 3,008 | 1,184 | 0.058 | 0.70 |
-| opus | plain | 1,104 | 84 | 0.40 | 4.75 |
-| opus | reasoning | 1,104 | 884 | 1.43 | 17.21 |
-| opus | tools | 3,008 | 384 | 1.28 | 15.35 |
-| opus | both | 3,008 | 1,184 | 2.32 | 27.81 |
+| nano | plain | 1,118 | 84 | 0.006 | 0.07 |
+| nano | reasoning | 1,118 | 884 | 0.027 | 0.32 |
+| nano | tools | 3,047 | 384 | 0.020 | 0.24 |
+| nano | both | 3,047 | 1,184 | 0.041 | 0.49 |
+| haiku | plain | 1,118 | 84 | 0.010 | 0.12 |
+| haiku | reasoning | 1,118 | 884 | 0.036 | 0.43 |
+| haiku | tools | 3,047 | 384 | 0.032 | 0.39 |
+| haiku | both | 3,047 | 1,184 | 0.058 | 0.70 |
+| opus | plain | 1,118 | 84 | 0.40 | 4.79 |
+| opus | reasoning | 1,118 | 884 | 1.44 | 17.25 |
+| opus | tools | 3,047 | 384 | 1.29 | 15.47 |
+| opus | both | 3,047 | 1,184 | 2.33 | 27.93 |
 
 **Planned spend per model (configs/official.json, estimates):**
 
@@ -77,10 +77,10 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 |---|---|---|---|
 | qwen | 64,260 | 0 | - |
 | deepseek | 128,520 | 0 | - |
-| nano | 30,240 | 8.08 | 11 |
-| haiku | 30,240 | 12.15 | 15 |
-| opus | 1,260 | 13.34 | 22 |
-| **Total paid** | | **33.57** | hard cap 50 |
+| nano | 30,240 | 8.11 | 11 |
+| haiku | 30,240 | 12.22 | 15 |
+| opus | 1,260 | 13.41 | 22 |
+| **Total paid** | | **33.74** | hard cap 50 |
 
 Why Opus has so few runs: one 756-day Opus run costs about $4.7 (plain) to $17+ (reasoning), so Opus
 runs only the 63-day common horizon, one seed, plain on all ICs and reasoning on IC-B only. Its variance

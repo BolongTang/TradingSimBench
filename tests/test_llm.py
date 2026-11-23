@@ -291,3 +291,44 @@ def test_unknown_ticker_feedback_lists_valid_tickers_and_system_prompt_is_logged
     retry = [m for m in log if m.startswith("Your input was invalid")][0]
     assert "unknown ticker 'TICKER'" in retry and "valid tickers:" in retry
     assert recs[0]["role"] == "system" and "day trader" in recs[0]["text"]
+
+
+def test_user_prompt_ends_with_concrete_zero_share_example_using_real_tickers():
+    seen = []
+
+    def fn(system, messages, reasoning):
+        seen.append(messages[0]["content"])
+        return "{}"
+    _run(fn, days=1)
+    last = seen[0].splitlines()[-1]
+    tick = sorted(json.loads(last.split("example: ")[1]))
+    assert len(tick) == 2 and all(v == 0 for v in json.loads(last.split("example: ")[1]).values())
+    market = json.loads(re_search(r"market=(\{.*?\})", seen[0]))
+    assert set(tick) <= set(market)
+    assert '"name"' not in seen[0]
+
+
+def re_search(pat, text):
+    import re
+    return re.search(pat, text).group(1)
+
+
+def test_long_replies_are_shortened_in_retry_history():
+    big = "ramble " * 2000 + '{"ZZZZ": 1}'
+    seen = []
+
+    def fn(system, messages, reasoning):
+        seen.append([m["content"] for m in messages])
+        return big if len(seen) == 1 else "{}"
+    _run(fn, days=1)
+    kept = seen[1][1]  # the assistant turn replayed on the retry
+    assert len(kept) <= 1200 and "ZZZZ" in kept
+    from tradingsimbench.agents.llm import _remember
+    assert _remember("x" * 5000).startswith("[...truncated...]") and _remember("short") == "short"
+
+
+def test_multiple_unknown_keys_are_all_reported():
+    from tradingsimbench.engine import parse_action
+    import numpy as np
+    t, err = parse_action({"day": 1, "symbols": 2, "AAAA": 1}, ["AAAA"], np.zeros(1), EnvConfig())
+    assert "unknown tickers" in err and "'day'" in err and "'symbols'" in err and "valid tickers: AAAA" in err

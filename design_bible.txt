@@ -294,3 +294,8 @@ CHANGELOG
                   gpt-5-nano accepted; Opus lowest effort accepted as "no reasoning"; run plan
                   re-cut around ONE common horizon (63d, all models) plus a 756d full horizon;
                   cheap paid models get 5 seeds at 63d.
+2026-11-23  v0.3a prompt revised after first live smoke tests (tiny local models): system prompt lists
+                  valid tickers and describes the format in words (no literal placeholder keys); the
+                  user prompt ends with a format example using real tickers at 0 shares; unknown-ticker
+                  feedback lists valid tickers; retry history keeps only the last JSON object of a long
+                  reply. Prompt wording is part of the experiment: all models must use the same version.
