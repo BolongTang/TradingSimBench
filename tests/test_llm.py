@@ -265,3 +265,29 @@ def test_tool_calls_are_counted_and_visible_in_usage():
     assert agent.usage()["tool_calls"] == 1
     res, agent, _ = _run(lambda s, m, r: "{}", variant="plain", days=2)
     assert agent.usage()["tool_calls"] == 0 and res.n_trade_days == 0
+
+
+def test_prompt_lists_valid_tickers_and_has_no_literal_placeholder():
+    seen = {}
+
+    def fn(system, messages, reasoning):
+        seen.setdefault("system", system)
+        return '{"TICKER": 0}'  # what a tiny model did: copy the placeholder
+    res, agent, _ = _run(fn, days=1)
+    tick = sorted(json.loads(__import__("re").search(r"market=(\{.*?\})", agent._msgs[0]["content"]).group(1)))
+    assert all(t in seen["system"] for t in tick) and "TICKER" not in seen["system"]
+    assert res.n_invalid_fallbacks == 1
+
+
+def test_unknown_ticker_feedback_lists_valid_tickers_and_system_prompt_is_logged():
+    log, recs = [], []
+
+    def fn(system, messages, reasoning):
+        log.append(messages[-1]["content"])
+        return '{"TICKER": 0}'
+    client = ScriptedClient(fn)
+    agent = LLMAgent(client, "plain", transcript=recs.append)
+    simulate(get_case(3), agent, EnvConfig(total_days=1), 0)
+    retry = [m for m in log if m.startswith("Your input was invalid")][0]
+    assert "unknown ticker 'TICKER'" in retry and "valid tickers:" in retry
+    assert recs[0]["role"] == "system" and "day trader" in recs[0]["text"]

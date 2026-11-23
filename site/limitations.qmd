@@ -14,7 +14,7 @@ title: "Limitations"
 |---|---|---|---|---|
 | Design | **Budget constraint: not enough initial conditions.** Only 3 ICs; many plausible ones are unpublished | `docs/initial_conditions.md` (menu of six more) | run the menu ICs | small for cheap models |
 | Design | **Not enough models.** 5 models, two of them tiny; no Sonnet, no Fable, no non-US providers | `docs/models.md` | add models in `models.json` | Sonnet 5.5 about 1/2 of Opus cost |
-| Design | **Not enough horizons.** 63 days is the only common horizon; 756 days only for local and two cheap models; Opus never runs three years | `configs/official.json` | raise the cap, run Opus longer | one Opus 756-day run is about $4.6 (plain) to $17 (reasoning) |
+| Design | **Not enough horizons.** 63 days is the only common horizon; 756 days only for local and two cheap models; Opus never runs three years | `configs/official.json` | raise the cap, run Opus longer | one Opus 756-day run is about $4.7 (plain) to $17 (reasoning) |
 | Design | **Few seeds.** 3 to 5 per cell; Opus 1 | `configs/official.json` | more seeds | linear in seeds |
 | Design | **Extended markets only for free models** | `docs/markets.md` | run M6–M10 on paid models | modest |
 | Realism | **Cases may be too simple.** Mostly GBM-like or scripted processes; no order book, no news richness beyond templated headlines | `markets/cases.py` | richer generators, real-data replay | engineering time |

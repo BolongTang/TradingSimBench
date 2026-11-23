@@ -49,7 +49,7 @@ Important per-model facts:
 ## 3. Cost estimates
 
 Estimator: `python -m tradingsimbench budget configs/official.json --models configs/models.json`.
-Prompt size is measured on a real prompt (market M1, IC-A: about 1,070 input tokens per plain call, 9
+Prompt size is measured on a real prompt (market M1, IC-A: about 1,100 input tokens per plain call, 9
 instruments). **Output, reasoning and tool token counts are assumptions**: plain output 12 + 8 per
 instrument (about 84 tokens), reasoning +800 tokens, tools 1.5 extra rounds per day (each +200 output,
 input x2.65), 3% retry overhead. Real spend comes from provider usage and is the only authority.
@@ -58,18 +58,18 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 
 | Model | Variant | Input tok/call | Output tok/call | $ per 63-day run | $ per 756-day run |
 |---|---|---|---|---|---|
-| nano | plain | 1,069 | 84 | 0.006 | 0.07 |
-| nano | reasoning | 1,069 | 884 | 0.026 | 0.32 |
-| nano | tools | 2,913 | 384 | 0.019 | 0.23 |
-| nano | both | 2,913 | 1,184 | 0.040 | 0.48 |
-| haiku | plain | 1,069 | 84 | 0.010 | 0.12 |
-| haiku | reasoning | 1,069 | 884 | 0.036 | 0.43 |
-| haiku | tools | 2,913 | 384 | 0.031 | 0.38 |
-| haiku | both | 2,913 | 1,184 | 0.057 | 0.69 |
-| opus | plain | 1,069 | 84 | 0.39 | 4.64 |
-| opus | reasoning | 1,069 | 884 | 1.43 | 17.10 |
-| opus | tools | 2,913 | 384 | 1.25 | 15.05 |
-| opus | both | 2,913 | 1,184 | 2.29 | 27.51 |
+| nano | plain | 1,104 | 84 | 0.006 | 0.07 |
+| nano | reasoning | 1,104 | 884 | 0.027 | 0.32 |
+| nano | tools | 3,008 | 384 | 0.020 | 0.24 |
+| nano | both | 3,008 | 1,184 | 0.040 | 0.49 |
+| haiku | plain | 1,104 | 84 | 0.010 | 0.12 |
+| haiku | reasoning | 1,104 | 884 | 0.036 | 0.43 |
+| haiku | tools | 3,008 | 384 | 0.032 | 0.38 |
+| haiku | both | 3,008 | 1,184 | 0.058 | 0.70 |
+| opus | plain | 1,104 | 84 | 0.40 | 4.75 |
+| opus | reasoning | 1,104 | 884 | 1.43 | 17.21 |
+| opus | tools | 3,008 | 384 | 1.28 | 15.35 |
+| opus | both | 3,008 | 1,184 | 2.32 | 27.81 |
 
 **Planned spend per model (configs/official.json, estimates):**
 
@@ -77,12 +77,12 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 |---|---|---|---|
 | qwen | 64,260 | 0 | - |
 | deepseek | 128,520 | 0 | - |
-| nano | 30,240 | 7.99 | 11 |
-| haiku | 30,240 | 11.99 | 15 |
-| opus | 1,260 | 13.15 | 22 |
-| **Total paid** | | **33.13** | hard cap 50 |
+| nano | 30,240 | 8.08 | 11 |
+| haiku | 30,240 | 12.15 | 15 |
+| opus | 1,260 | 13.34 | 22 |
+| **Total paid** | | **33.57** | hard cap 50 |
 
-Why Opus has so few runs: one 756-day Opus run costs about $4.6 (plain) to $17+ (reasoning), so Opus
+Why Opus has so few runs: one 756-day Opus run costs about $4.7 (plain) to $17+ (reasoning), so Opus
 runs only the 63-day common horizon, one seed, plain on all ICs and reasoning on IC-B only. Its variance
 band is borrowed from the cheaper models and must be labelled as such.
 

@@ -21,7 +21,7 @@ class _Probe(Agent):
         self.day, self.window, self.sizes = day, window, None
 
     def reset(self, *, env, symbols, disclosure=""):
-        self.system = build_system(env, disclosure, True, 3)
+        self.system = build_system(env, disclosure, True, 3, symbols)
 
     def decide(self, obs, feedback=None):
         if obs.day == self.day:

@@ -54,12 +54,14 @@ TOOL_TEXT = ('You may analyse the full history with Python: reply with only {{"t
              "(list), np (numpy). Use print(). At most {n} tool calls per day; then give your final answer.")
 
 
-def build_system(env, disclosure: str, tools: bool, max_tool_calls: int) -> str:
+def build_system(env, disclosure: str, tools: bool, max_tool_calls: int, symbols=None) -> str:
     s = (f"You are a day trader in an emerging market. Goal: maximize your net worth at the end of day "
          f"{env.total_days}. Each day you receive status, market prices and recent price history as JSON. "
-         'Reply with the portfolio you want to hold AFTER trading as ONE JSON object {"TICKER": shares, ...} '
-         "using whole numbers of shares (omitted tickers stay unchanged; 0 sells everything). Trades execute at "
-         "the quoted prices. " + describe_rules(env))
+         'Reply with the portfolio you want to hold AFTER trading as ONE JSON object {"name": shares, ...} '
+         "where each name is one of the listed tickers and shares is a whole number (omitted tickers stay "
+         "unchanged; 0 sells everything). Trades execute at the quoted prices. " + describe_rules(env))
+    if symbols:
+        s += " Tickers: " + ", ".join(symbols) + "."
     if disclosure:
         s += " " + disclosure
     if tools:
@@ -153,8 +155,9 @@ class LLMAgent(Agent):
         self.tool_calls_total = 0
 
     def reset(self, *, env, symbols, disclosure=""):
-        self.system = build_system(env, disclosure, self.tools, self.max_tool_calls)
+        self.system = build_system(env, disclosure, self.tools, self.max_tool_calls, symbols)
         self._msgs, self._day, self._calls_today = [], -1, 0
+        self._system_logged = False
         self.tool_calls_total = 0
 
     def _log(self, **kw):
@@ -173,6 +176,9 @@ class LLMAgent(Agent):
         if feedback is None or obs.day != self._day:
             self._msgs = [{"role": "user", "content": build_user(obs, self.window)}]
             self._day, self._calls_today = obs.day, 0
+            if not self._system_logged:
+                self._log(day=obs.day, role="system", text=self.system)
+                self._system_logged = True
             if obs.day == 1 or obs.day % self.prompt_log_every == 0:
                 self._log(day=obs.day, role="user", text=self._msgs[0]["content"])
         else:
@@ -202,7 +208,7 @@ class LLMAgent(Agent):
                 if nudges > 2:  # model keeps asking for tools: give up on this attempt
                     return None
                 self._msgs.append({"role": "user", "content": "Tool limit reached or unknown tool. "
-                                   'Give your final answer now as {"TICKER": shares}.'})
+                                   'Give your final answer now as {"name": shares}.'})
                 continue
             return last
 

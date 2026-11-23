@@ -87,7 +87,7 @@ def parse_action(raw, symbols: list[str], current: np.ndarray, env: EnvConfig):
     target = current.astype(float).copy()
     for k, v in raw.items():
         if k not in idx:
-            return None, f"unknown ticker {k!r}"
+            return None, f"unknown ticker {k!r}; valid tickers: {', '.join(symbols)}"
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             return None, f"shares for {k} must be a number"
         v = float(v)
