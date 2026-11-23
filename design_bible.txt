@@ -299,3 +299,10 @@ CHANGELOG
                   user prompt ends with a format example using real tickers at 0 shares; unknown-ticker
                   feedback lists valid tickers; retry history keeps only the last JSON object of a long
                   reply. Prompt wording is part of the experiment: all models must use the same version.
+2026-11-23  v0.3b decisions: (1) NO further prompt tuning on tiny models; the prompt stays as is for the
+                  official run. (2) NO leniency for structured output: the parser stays strict JSON
+                  (only the {"portfolio": {...}} unwrap, bible 4.1) and constrained decoding is OFF
+                  in every published config (configs/models_local_structured.json is an unused,
+                  opt-in experiment). (3) Local models are limited to what the owner's machine can run
+                  (no 7-8B models); tool use by the tiny models is expected to be ~zero and is reported
+                  as such, not engineered around.
