@@ -1,5 +1,5 @@
 {
-  "_comment": "Local models for the 5-day plan (2026-11-24). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the SAME weights (Ollama maps any effort to think=true and 'none' to think=false). Local-only settings: reasoning_fallback=false (an empty answer is invalid; thinking text is never scored), temperature_with_reasoning + send_seed (the run seed is sent so sampling is repeatable). Temperature 0.6 for the hybrid models because greedy decoding can make thinking loop; reasoning is capped at 1000 extra tokens to fit the schedule (cut-off replies are counted as truncated_replies). qwen/deepseek are the original tiny models, run only in their native mode. Record versions with: python -m tradingsimbench env-info",
+  "_comment": "Local models for the 5-day plan (2026-11-24). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the SAME weights (Ollama maps any effort to think=true and 'none' to think=false). Local-only settings: reasoning_fallback=false (an empty answer is invalid; thinking text is never scored), temperature_with_reasoning + send_seed (the run seed is sent so sampling is repeatable). Temperature 0.6 for the hybrid models because greedy decoding can make thinking loop; reasoning gets 3000 extra tokens, the same as nano/haiku/deepseek in models.json (1000 truncated almost every Qwen reply in the smoke test) (cut-off replies are counted as truncated_replies). qwen/deepseek are the original tiny models, run only in their native mode. Record versions with: python -m tradingsimbench env-info",
   "qwen35": {
     "provider": "openai_compat",
     "base_url": "http://localhost:11434/v1",
@@ -18,7 +18,7 @@
     "model": "qwen3.5:4b",
     "agent": {
       "temperature": 0.6,
-      "reasoning_extra_tokens": 1000
+      "reasoning_extra_tokens": 3000
     }
   },
   "gemma4": {
@@ -39,7 +39,7 @@
     "model": "gemma4:e4b",
     "agent": {
       "temperature": 0.6,
-      "reasoning_extra_tokens": 1000
+      "reasoning_extra_tokens": 3000
     }
   },
   "qwen": {

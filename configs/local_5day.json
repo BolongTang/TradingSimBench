@@ -1,6 +1,6 @@
 {
  "name": "local-5day",
- "_note": "Deadline plan: 63 days, core markets, 3 ICs. Stages run in priority order; the runner is resumable (Ctrl-C and re-run the same command). Inside a stage IC-A finishes before IC-B, so a hard stop leaves complete tables. Stop on Saturday morning whatever is done.",
+ "_note": "Deadline plan (revised 2026-11-24 after smoke test): gemma4 runs all four variants; qwen35 runs plain and tools only, because Qwen3.5-4B never finished thinking within the 3,000-token reasoning budget (all replies cut off); a small qwen35 reasoning sample documents that. 63 days, core markets, 3 ICs. Stages in priority order; resumable (Ctrl-C and re-run). Times measured on M4 Pro.",
  "envs": [
   "IC-A",
   "IC-B",
@@ -19,7 +19,7 @@
  "out": "results/local/local_5day.jsonl",
  "stages": [
   {
-   "_note": "S1 plain, seed 0 (~2 h)",
+   "_note": "S1 plain, seed 0 (~1.5 h)",
    "seeds": [
     0
    ],
@@ -29,67 +29,70 @@
     "baseline:rebal_1n",
     "baseline:price_weighted",
     "baseline:random",
-    "llm:qwen35:plain",
-    "llm:gemma4:plain"
-   ]
-  },
-  {
-   "_note": "S2 reasoning, seed 0 (~10 h)",
-   "seeds": [
-    0
-   ],
-   "agents": [
-    "llm:qwen35:reasoning",
-    "llm:gemma4:reasoning"
-   ]
-  },
-  {
-   "_note": "S3 tools, seed 0 (~5 h)",
-   "seeds": [
-    0
-   ],
-   "agents": [
-    "llm:qwen35:tools",
-    "llm:gemma4:tools"
-   ]
-  },
-  {
-   "_note": "S4 both, seed 0 (~24 h)",
-   "seeds": [
-    0
-   ],
-   "agents": [
-    "llm:qwen35:both",
-    "llm:gemma4:both"
-   ]
-  },
-  {
-   "_note": "S5 OPTIONAL seed 1, plain + reasoning",
-   "seeds": [
-    1
-   ],
-   "agents": [
-    "baseline:cash",
-    "baseline:bh_1n",
-    "baseline:rebal_1n",
-    "baseline:price_weighted",
-    "baseline:random",
-    "llm:qwen35:plain",
     "llm:gemma4:plain",
-    "llm:qwen35:reasoning",
+    "llm:qwen35:plain"
+   ]
+  },
+  {
+   "_note": "S2 gemma4 reasoning, seed 0 (~3 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
     "llm:gemma4:reasoning"
    ]
   },
   {
-   "_note": "S6 OPTIONAL seed 1, tools + both",
+   "_note": "S3 tools, seed 0 (~1.5 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:tools",
+    "llm:qwen35:tools"
+   ]
+  },
+  {
+   "_note": "S4 gemma4 both, seed 0 (~5 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:both"
+   ]
+  },
+  {
+   "_note": "S5 qwen35 reasoning sample: IC-A, M1 only (~3 h; expected to be cut off every day)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:reasoning"
+   ]
+  },
+  {
+   "_note": "S6 seed 1: gemma4 all variants + qwen35 plain/tools (~11 h)",
    "seeds": [
     1
    ],
    "agents": [
-    "llm:qwen35:tools",
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4:plain",
+    "llm:gemma4:reasoning",
     "llm:gemma4:tools",
-    "llm:qwen35:both",
-    "llm:gemma4:both"
+    "llm:gemma4:both",
+    "llm:qwen35:plain",
+    "llm:qwen35:tools"
    ]
   }
  ]

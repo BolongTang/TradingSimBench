@@ -1,6 +1,6 @@
 {
  "name": "smoke-local-small",
- "_note": "3 days, one market: checks every local agent and times the calls.",
+ "_note": "3 days, one market: checks every variant of the two 4B models and times the calls.",
  "envs": [
   "IC-A"
  ],
@@ -13,7 +13,7 @@
  "total_days": 3,
  "max_retries": 2,
  "transcripts": true,
- "out": "results/smoke/local_small.jsonl",
+ "out": "results/smoke/local_small_v2.jsonl",
  "agents": [
   "baseline:cash",
   "llm:qwen35:plain",
@@ -23,8 +23,6 @@
   "llm:gemma4:plain",
   "llm:gemma4:reasoning",
   "llm:gemma4:tools",
-  "llm:gemma4:both",
-  "llm:qwen:plain",
-  "llm:deepseek:reasoning"
+  "llm:gemma4:both"
  ]
 }
