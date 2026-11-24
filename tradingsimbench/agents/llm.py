@@ -161,7 +161,7 @@ class LLMAgent(Agent):
     def __init__(self, client: LLMClient, variant: str = "plain", *, window: int = 20,
                  max_tool_calls: int = 3, max_tokens: int = 400, reasoning_extra_tokens: int = 4000,
                  temperature: Optional[float] = None, transcript=None, label: Optional[str] = None,
-                 prompt_log_every: int = 20):
+                 prompt_log_every: int = 20, seed: Optional[int] = None):
         if variant not in VARIANTS:
             raise ValueError(f"variant must be one of {sorted(VARIANTS)}")
         self.client, self.variant = client, variant
@@ -177,6 +177,8 @@ class LLMAgent(Agent):
         self._day = -1
         self._calls_today = 0
         self.tool_calls_total = 0
+        self.seed = seed  # sent to servers that accept it (config send_seed); the run seed, so runs are repeatable
+        self.truncated_total = 0  # replies cut off at max_tokens in the current run
 
     def reset(self, *, env, symbols, disclosure=""):
         self.system = build_system(env, disclosure, self.tools, self.max_tool_calls, symbols)
@@ -184,6 +186,7 @@ class LLMAgent(Agent):
         self._system_logged = False
         self.schema = portfolio_schema(symbols, env.allow_short)
         self.tool_calls_total = 0
+        self.truncated_total = 0
 
     def _log(self, **kw):
         if self.transcript:
@@ -196,9 +199,16 @@ class LLMAgent(Agent):
                                  and not self.tools and not self.reasoning) else None
         c = self.client.complete(self.system, self._msgs, reasoning=self.reasoning,
                                  max_tokens=self.max_tokens + self.tools_max_tokens_bonus,
-                                 temperature=self.temperature, schema=schema)
+                                 temperature=self.temperature, schema=schema, seed=self.seed)
         self._msgs.append({"role": "assistant", "content": _remember(c.text)})
-        self._log(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens)
+        rec = dict(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens)
+        if c.reasoning:
+            rec["reasoning"] = c.reasoning
+        if c.finish_reason:
+            rec["finish_reason"] = c.finish_reason
+        if c.finish_reason == "length":
+            self.truncated_total += 1
+        self._log(**rec)
         return c.text
 
     def decide(self, obs, feedback=None):
@@ -243,4 +253,5 @@ class LLMAgent(Agent):
 
     def usage(self):
         # client counters are cumulative across runs; tool_calls is for the current run only
-        return {**self.client.usage(), "tool_calls": self.tool_calls_total}
+        return {**self.client.usage(), "tool_calls": self.tool_calls_total,
+                "truncated_replies": self.truncated_total}

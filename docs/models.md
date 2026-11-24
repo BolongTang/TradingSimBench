@@ -112,3 +112,28 @@ band is borrowed from the cheaper models and must be labelled as such.
 Record in every result file: model ID string, variant, `reasoning_on/off` payloads, date of the run,
 provider-reported usage (`usage` and `run_usd` fields). Provider model versions can change under the same
 ID; the date of the run is part of the experiment record. Transcripts (gzipped) are kept for paid models.
+
+## 6. Local models for the deadline plan (added 2026-11-24, pending team sign-off)
+`configs/models_local_small.json` replaces the local half of the published setup for the 5-day plan:
+
+| Key | Model | Variants | Why |
+|---|---|---|---|
+| `qwen35` | `qwen3.5:4b` | all four | hybrid thinking: `reasoning_effort` `none`/`medium` switches thinking off/on on the same weights |
+| `gemma4` | `gemma4:e4b` | all four | same, from a second lab |
+| `qwen` | `qwen2.5:0.5b` | plain | original tiny model, native mode only (floor) |
+| `deepseek` | `deepseek-r1:1.5b` | reasoning | original tiny model, native mode only (floor) |
+
+Local-only request settings (all keys of `models_local_small.json`):
+- `reasoning_fallback: false`: the thinking text is stored in transcripts (`reasoning`) but never scored; an
+  empty answer is invalid. (`models.json` keeps the legacy fallback for comparability with earlier runs.)
+- `send_seed: true`, `temperature_with_reasoning: true`: the run seed and temperature are sent on every call,
+  including reasoning calls, so local runs are repeatable. Temperature 0.6 for the hybrid models (greedy decoding
+  can make thinking loop).
+- Reasoning is capped at 1,000 extra tokens (3,000 for deepseek). Replies cut off at the cap are counted in
+  `usage.truncated_replies` and the transcript records `finish_reason`.
+
+Specs: `smoke_local_small.json` (3 days, timing check), `local_5day.json` (63 days, M1-M5, 3 ICs, stages in
+priority order plain -> reasoning -> tools -> both, optional seed 1), `local_day.json` (tiny models, light enough
+to run while the machine is in use). Before a run, record the setup with
+`python -m tradingsimbench env-info` (Ollama version, model digests, quantization, context length, chip) and
+commit `results/local/env_info.json` with the results.

@@ -1,0 +1,96 @@
+{
+ "name": "local-5day",
+ "_note": "Deadline plan: 63 days, core markets, 3 ICs. Stages run in priority order; the runner is resumable (Ctrl-C and re-run the same command). Inside a stage IC-A finishes before IC-B, so a hard stop leaves complete tables. Stop on Saturday morning whatever is done.",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "cases": [
+  "M1",
+  "M2",
+  "M3",
+  "M4",
+  "M5"
+ ],
+ "total_days": 63,
+ "max_retries": 2,
+ "transcripts": true,
+ "out": "results/local/local_5day.jsonl",
+ "stages": [
+  {
+   "_note": "S1 plain, seed 0 (~2 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:qwen35:plain",
+    "llm:gemma4:plain"
+   ]
+  },
+  {
+   "_note": "S2 reasoning, seed 0 (~10 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:reasoning",
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "S3 tools, seed 0 (~5 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:tools",
+    "llm:gemma4:tools"
+   ]
+  },
+  {
+   "_note": "S4 both, seed 0 (~24 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:both",
+    "llm:gemma4:both"
+   ]
+  },
+  {
+   "_note": "S5 OPTIONAL seed 1, plain + reasoning",
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:qwen35:plain",
+    "llm:gemma4:plain",
+    "llm:qwen35:reasoning",
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "S6 OPTIONAL seed 1, tools + both",
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "llm:qwen35:tools",
+    "llm:gemma4:tools",
+    "llm:qwen35:both",
+    "llm:gemma4:both"
+   ]
+  }
+ ]
+}

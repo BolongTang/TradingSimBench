@@ -1,0 +1,86 @@
+{
+  "_comment": "Local models for the 5-day plan (2026-11-24). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the SAME weights (Ollama maps any effort to think=true and 'none' to think=false). Local-only settings: reasoning_fallback=false (an empty answer is invalid; thinking text is never scored), temperature_with_reasoning + send_seed (the run seed is sent so sampling is repeatable). Temperature 0.6 for the hybrid models because greedy decoding can make thinking loop; reasoning is capped at 1000 extra tokens to fit the schedule (cut-off replies are counted as truncated_replies). qwen/deepseek are the original tiny models, run only in their native mode. Record versions with: python -m tradingsimbench env-info",
+  "qwen35": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "qwen3.5:4b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 1000
+    }
+  },
+  "gemma4": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "gemma4:e4b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 1000
+    }
+  },
+  "qwen": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {},
+    "reasoning_off": {},
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "qwen2.5:0.5b",
+    "variants": [
+      "plain",
+      "tools"
+    ],
+    "agent": {
+      "temperature": 0.0
+    }
+  },
+  "deepseek": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "deepseek-r1:1.5b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 3000
+    }
+  }
+}

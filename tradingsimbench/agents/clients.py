@@ -51,6 +51,26 @@ class Completion:
     out_tokens: int = 0  # includes reasoning tokens as billed
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    reasoning: str = ""  # thinking text, when the server returns it separately (never scored)
+    finish_reason: str = ""  # "length" = the reply was cut off at max_tokens
+
+
+_THINK_RE = None
+
+
+def strip_think(text: str) -> tuple[str, str]:
+    """Split inline <think>...</think> blocks (some servers return them inside content) from the answer.
+    An unclosed <think> means the reply was cut off while thinking: everything after it is thinking."""
+    global _THINK_RE
+    import re
+    if _THINK_RE is None:
+        _THINK_RE = re.compile(r"<think>(.*?)</think>", re.S)
+    thoughts = _THINK_RE.findall(text)
+    rest = _THINK_RE.sub("", text)
+    if "<think>" in rest:
+        rest, _, tail = rest.partition("<think>")
+        thoughts.append(tail)
+    return rest.strip(), "\n".join(t.strip() for t in thoughts)
 
 
 @dataclass
@@ -101,16 +121,23 @@ class LLMClient:
         self.ledger = ledger
         self.spent = 0.0
         self.calls = 0
+        self.truncated = 0  # replies cut off at max_tokens (cumulative)
         self.tokens = {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0}
 
+    accepts_seed = False  # only clients whose _complete takes seed= receive it
+
     def complete(self, system: str, messages: list[dict], *, reasoning: bool,
-                 max_tokens: int, temperature: float | None = None, schema: dict | None = None) -> Completion:
+                 max_tokens: int, temperature: float | None = None, schema: dict | None = None,
+                 seed: int | None = None) -> Completion:
         if self.budget_usd is not None and self.spent >= self.budget_usd:
             raise BudgetExceeded(f"budget ${self.budget_usd:.2f} reached for {self.model}")
         if self.paid and self.ledger is not None and self.ledger.spent >= self.ledger.limit:
             raise BudgetExceeded(f"global budget ${self.ledger.limit:.2f} ({BUDGET_ENV_VAR}) reached")
+        kw = {"seed": seed} if seed is not None and self.accepts_seed else {}
         c = self._complete(system, messages, reasoning=reasoning, max_tokens=max_tokens,
-                           temperature=temperature, schema=schema)
+                           temperature=temperature, schema=schema, **kw)
+        if c.finish_reason == "length":
+            self.truncated += 1
         cost = self.pricing.cost(c)
         self.calls += 1
         self.spent += cost
@@ -130,43 +157,60 @@ class LLMClient:
         raise NotImplementedError
 
     def usage(self) -> dict:
-        return {"model": self.model, "calls": self.calls, "usd": round(self.spent, 4), **self.tokens}
+        return {"model": self.model, "calls": self.calls, "usd": round(self.spent, 4),
+                "truncated": self.truncated, **self.tokens}
 
 
 class OpenAICompatClient(LLMClient):
     def __init__(self, model: str, base_url: str = "https://api.openai.com/v1", api_key: str = "",
                  reasoning_on: dict | None = None, reasoning_off: dict | None = None,
                  token_param: str = "max_completion_tokens", structured_output: bool = False,
-                 transport: Transport = http_post, **kw):
+                 reasoning_fallback: bool = True, temperature_with_reasoning: bool = False,
+                 send_seed: bool = False, transport: Transport = http_post, **kw):
         super().__init__(**kw)
         self.model, self.base_url, self.api_key = model, base_url.rstrip("/"), api_key
         self.on, self.off = reasoning_on or {}, reasoning_off or {}
         self.token_param, self.transport = token_param, transport
         self.structured_output = structured_output  # constrain replies to a JSON schema when a schema is passed
+        # reasoning_fallback=True (legacy): if content is empty, score the thinking text instead. That can turn a
+        # half-finished thought into a trade, so local configs set it False: an empty answer is simply invalid.
+        self.reasoning_fallback = reasoning_fallback
+        # Local servers accept temperature with thinking on; sending it keeps reasoning runs reproducible.
+        self.temperature_with_reasoning = temperature_with_reasoning
+        self.accepts_seed = send_seed
 
-    def build_body(self, system, messages, reasoning, max_tokens, temperature, schema=None) -> dict:
+    def build_body(self, system, messages, reasoning, max_tokens, temperature, schema=None, seed=None) -> dict:
         body = {"model": self.model, "messages": [{"role": "system", "content": system}, *messages],
                 self.token_param: max_tokens}
         if schema is not None and self.structured_output:
             body["response_format"] = {"type": "json_schema",
                                        "json_schema": {"name": "portfolio", "strict": True, "schema": schema}}
-        if temperature is not None and not reasoning:
+        if temperature is not None and (not reasoning or self.temperature_with_reasoning):
             body["temperature"] = temperature
+        if seed is not None:
+            body["seed"] = seed
         body.update(self.on if reasoning else self.off)
         return body
 
-    def _complete(self, system, messages, *, reasoning, max_tokens, temperature, schema=None):
+    def _complete(self, system, messages, *, reasoning, max_tokens, temperature, schema=None, seed=None):
         headers = {"authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         r = self.transport(f"{self.base_url}/chat/completions", headers,
-                           self.build_body(system, messages, reasoning, max_tokens, temperature, schema))
+                           self.build_body(system, messages, reasoning, max_tokens, temperature, schema, seed))
         u = r.get("usage", {})
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
-        msg = r["choices"][0]["message"]
-        # Ollama serves some reasoning models with empty `content` and the text in a reasoning field
-        text = msg.get("content") or msg.get("reasoning") or msg.get("reasoning_content") or ""
+        choice = r["choices"][0]
+        msg = choice["message"]
+        thinking = msg.get("reasoning") or msg.get("reasoning_content") or ""
+        content, inline = strip_think(msg.get("content") or "")
+        thinking = "\n".join(t for t in (thinking, inline) if t)
+        text = content
+        if not text and self.reasoning_fallback:
+            # Legacy: Ollama serves some reasoning models with empty `content` and the text in a reasoning field
+            text = thinking
         return Completion(text=text,
                           in_tokens=max(u.get("prompt_tokens", 0) - cached, 0),
-                          out_tokens=u.get("completion_tokens", 0), cache_read_tokens=cached)
+                          out_tokens=u.get("completion_tokens", 0), cache_read_tokens=cached,
+                          reasoning=thinking, finish_reason=choice.get("finish_reason") or "")
 
 
 class AnthropicClient(LLMClient):
@@ -198,11 +242,14 @@ class AnthropicClient(LLMClient):
         r = self.transport(f"{self.base_url}/messages", headers,
                            self.build_body(system, messages, reasoning, max_tokens, temperature))
         text = "".join(b.get("text", "") for b in r.get("content", []) if b.get("type") == "text")
+        thinking = "".join(b.get("thinking", "") for b in r.get("content", []) if b.get("type") == "thinking")
         u = r.get("usage", {})
         return Completion(text=text, in_tokens=u.get("input_tokens", 0),
                           out_tokens=u.get("output_tokens", 0),
                           cache_read_tokens=u.get("cache_read_input_tokens", 0) or 0,
-                          cache_write_tokens=u.get("cache_creation_input_tokens", 0) or 0)
+                          cache_write_tokens=u.get("cache_creation_input_tokens", 0) or 0,
+                          reasoning=thinking,
+                          finish_reason="length" if r.get("stop_reason") == "max_tokens" else (r.get("stop_reason") or ""))
 
 
 class ScriptedClient(LLMClient):
@@ -237,7 +284,10 @@ def make_client(cfg: dict, budget_usd: float | None = None, ledger: SpendLedger 
             cfg["model"], cfg.get("base_url", "https://api.openai.com/v1"), key,
             reasoning_on=cfg.get("reasoning_on"), reasoning_off=cfg.get("reasoning_off"),
             token_param=cfg.get("token_param", "max_completion_tokens"),
-            structured_output=cfg.get("structured_output", False), **common)
+            structured_output=cfg.get("structured_output", False),
+            reasoning_fallback=cfg.get("reasoning_fallback", True),
+            temperature_with_reasoning=cfg.get("temperature_with_reasoning", False),
+            send_seed=cfg.get("send_seed", False), **common)
     if prov == "anthropic":
         return AnthropicClient(
             cfg["model"], key, cfg.get("base_url", "https://api.anthropic.com/v1"),

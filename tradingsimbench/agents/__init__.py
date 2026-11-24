@@ -31,8 +31,10 @@ def make_agent(spec: str, models: dict | None = None, clients: dict | None = Non
             raise UnsupportedVariant(f"{model} does not support variant {variant!r} (supports {allowed})")
         if model not in clients:
             clients[model] = make_client(models[model], (budgets or {}).get(model), ledger)
-        return LLMAgent(clients[model], variant, transcript=transcript, label=f"{model}:{variant}",
-                        **{**models[model].get("agent", {}), **llm_kw} if models and model in models else llm_kw)
+        kw = {**models[model].get("agent", {}), **llm_kw}
+        if models[model].get("send_seed"):  # pass the run seed to the server (local models: reproducible sampling)
+            kw.setdefault("seed", seed)
+        return LLMAgent(clients[model], variant, transcript=transcript, label=f"{model}:{variant}", **kw)
     raise ValueError(f"unknown agent spec {spec!r}")
 
 
