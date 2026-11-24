@@ -41,7 +41,10 @@ Important per-model facts:
 - Claude 5.5 models reject `budget_tokens` and non-default sampling parameters, so no temperature is sent
   to them; `thinking: adaptive` is used instead.
 - Reasoning variants get extra output room: `reasoning_extra_tokens` = 3,000 (nano, haiku, deepseek) and 6,000 (opus)
-  on top of 400 base tokens; the tool variants get +600. Thinking is billed as output.
+  on top of 1,000 base tokens; the tool variants get +600. Thinking is billed as output.
+  (Base raised from 400 to 1,000 on 2026-11-23, before any official run: in the smoke test Haiku's plain
+  replies wrote analysis before the JSON and were cut off at 400 tokens; Opus "plain" also spends its
+  low-effort thinking from this budget. `max_tokens` is a ceiling, so this barely changes cost.)
 - Local models use `max_tokens`, temperature 0; deepseek returns its answer in a `reasoning` field on some
   Ollama versions (handled by the adapter).
 - A model may be listed in `variants` to restrict what can run; unsupported variants are skipped, not failed.

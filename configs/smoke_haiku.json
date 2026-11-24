@@ -1,0 +1,23 @@
+{
+ "name": "smoke-haiku-3-days",
+ "envs": [
+  "IC-A"
+ ],
+ "cases": [
+  "M1"
+ ],
+ "seeds": [
+  0
+ ],
+ "total_days": 3,
+ "transcripts": true,
+ "max_retries": 2,
+ "out": "results/smoke/smoke_haiku.jsonl",
+ "agents": [
+  "baseline:cash",
+  "llm:haiku:plain",
+  "llm:haiku:reasoning",
+  "llm:haiku:tools",
+  "llm:haiku:both"
+ ]
+}
