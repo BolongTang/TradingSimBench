@@ -1,0 +1,45 @@
+{
+  "_comment": "Diagnostic only. Not the published GPT-5 nano config. configs/models.json and configs/models_nano.json stay on reasoning_effort=medium with the same completion ceilings. nano_low and nano_medium differ only in reasoning_on.reasoning_effort. Prices are USD per million tokens, verified 2026-11-24. budget_usd is a per-client backstop; the run must also set TSB_MAX_BUDGET_USD=0.50 and TSB_BUDGET_MARGIN_USD=0.05 so both clients share one $0.50 cap.",
+  "nano_low": {
+    "provider": "openai_compat",
+    "model": "gpt-5-nano",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "price_in": 0.05,
+    "price_out": 0.4,
+    "price_cache_read": 0.005,
+    "token_param": "max_completion_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "low"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "minimal"
+    },
+    "budget_usd": 0.5,
+    "agent": {
+      "reasoning_extra_tokens": 3000,
+      "truncation_retry_hint": true
+    }
+  },
+  "nano_medium": {
+    "provider": "openai_compat",
+    "model": "gpt-5-nano",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "price_in": 0.05,
+    "price_out": 0.4,
+    "price_cache_read": 0.005,
+    "token_param": "max_completion_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "minimal"
+    },
+    "budget_usd": 0.5,
+    "agent": {
+      "reasoning_extra_tokens": 3000,
+      "truncation_retry_hint": true
+    }
+  }
+}

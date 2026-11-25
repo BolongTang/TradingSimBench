@@ -1,21 +1,55 @@
-"""CLI: tsb list-cases | demo | run | report | estimate-cost."""
+"""CLI: tsb list-cases | demo | run | resume | status | report | estimate-cost."""
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from .agents import make_agent
 from .agents.clients import Pricing, estimate_run_cost
+from .checkpoint import CheckpointError, Interrupted
 from .config import EnvConfig
 from .engine import simulate
 from .markets import get_case, list_cases, MARKET_SPECS
 from .presets import env_from_preset, PUBLISHED, MENU
 from .report import load, summarize
-from .runner import run_grid
+from .runner import progress_report, run_grid
+
+
+def load_dotenv(path: str = ".env", force: bool = False) -> None:
+    """Load KEY=VALUE lines into the environment. Does not override variables that are already set.
+    Never prints values. Skipped under pytest so a developer's .env cannot change the tests."""
+    if not force and os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+    if not os.path.exists(path):
+        return
+    with open(path) as handle:
+        for raw in handle:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key, value = key.strip(), value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
+
+
+def _run(spec_path: str, models: str | None) -> int:
+    with open(spec_path) as handle:
+        spec = json.load(handle)
+    try:
+        run_grid(spec, models)
+    except Interrupted:
+        return 130
+    except CheckpointError as exc:
+        print(f"[checkpoint] {exc}", file=sys.stderr)
+        return 2
+    return 0
 
 
 def main(argv=None) -> int:
+    load_dotenv()
     ap = argparse.ArgumentParser(prog="tsb")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list-cases")
@@ -29,6 +63,11 @@ def main(argv=None) -> int:
     r = sub.add_parser("run")
     r.add_argument("spec")
     r.add_argument("--models")
+    u = sub.add_parser("resume", help="continue a run from day checkpoints (same as run)")
+    u.add_argument("spec")
+    u.add_argument("--models")
+    s = sub.add_parser("status", help="completed runs, open checkpoints, and recorded spend")
+    s.add_argument("spec")
     p = sub.add_parser("report")
     p.add_argument("results")
     g = sub.add_parser("ping", help="send one tiny request to a configured model (connectivity + cost check)")
@@ -63,9 +102,11 @@ def main(argv=None) -> int:
             res = simulate(get_case(a.case), make_agent(f"baseline:{name}", seed=a.seed), env, a.seed)
             print(f"{name:<15} final ${res.final_net_worth:>12.2f}  maxDD {res.max_drawdown:6.1%}  "
                   f"fees {res.fees_paid:8.2f}  margin_calls {res.margin_calls}")
-    elif a.cmd == "run":
-        with open(a.spec) as f:
-            run_grid(json.load(f), a.models)
+    elif a.cmd in ("run", "resume"):
+        return _run(a.spec, a.models)
+    elif a.cmd == "status":
+        with open(a.spec) as handle:
+            print(progress_report(json.load(handle)))
     elif a.cmd == "report":
         print(summarize(load(a.results)))
     elif a.cmd == "ping":

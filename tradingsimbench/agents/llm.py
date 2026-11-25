@@ -163,11 +163,27 @@ RETRY_TEXT = ('Your input was invalid: {err}. Please rewrite your output updated
               'following the format {{"name": shares}}')
 
 
+def truncation_retry_suffix(tools: bool) -> str:
+    """Extra retry sentence for configs that opt in. The shared retry sentence above is unchanged.
+
+    A cut-off medium-reasoning reply has no visible JSON, so the next attempt is asked for one
+    compact object. Tool variants may still send a tool call; this does not require one.
+    """
+    msg = (" The previous reply was cut off before a complete JSON object. "
+           "Reply with only one compact JSON object and no other text.")
+    if tools:
+        msg += (' If you still need Python, that object may be {"tool":"python","code":"..."} '
+                "with line breaks written as \\n. Otherwise give the portfolio you want to hold.")
+    else:
+        msg += " Give the portfolio you want to hold."
+    return msg
+
+
 class LLMAgent(Agent):
     def __init__(self, client: LLMClient, variant: str = "plain", *, window: int = 20,
                  max_tool_calls: int = 3, max_tokens: int = 1000, reasoning_extra_tokens: int = 4000,
                  temperature: Optional[float] = None, transcript=None, label: Optional[str] = None,
-                 prompt_log_every: int = 20):
+                 prompt_log_every: int = 20, truncation_retry_hint: bool = False):
         if variant not in VARIANTS:
             raise ValueError(f"variant must be one of {sorted(VARIANTS)}")
         self.client, self.variant = client, variant
@@ -178,11 +194,18 @@ class LLMAgent(Agent):
         self.temperature = temperature
         self.transcript = transcript  # callable(dict) or None
         self.prompt_log_every = prompt_log_every  # prompts are near-duplicates: log day 1 and every Nth day
+        # Only some model configs set this. It changes the retry sentence after a cut-off reply,
+        # not the first-attempt prompt shared with the other models.
+        self.truncation_retry_hint = truncation_retry_hint
         self.name = label or f"{client.model}:{variant}"
         self._msgs: list[dict] = []
         self._day = -1
         self._calls_today = 0
         self.tool_calls_total = 0
+        self.n_truncated = 0
+        self.n_empty = 0
+        self.reasoning_tokens_total = 0
+        self._last_truncated = False
 
     def reset(self, *, env, symbols, disclosure=""):
         self.system = build_system(env, disclosure, self.tools, self.max_tool_calls, symbols)
@@ -190,6 +213,10 @@ class LLMAgent(Agent):
         self._system_logged = False
         self.schema = portfolio_schema(symbols, env.allow_short)
         self.tool_calls_total = 0
+        self.n_truncated = 0
+        self.n_empty = 0
+        self.reasoning_tokens_total = 0
+        self._last_truncated = False
 
     def _log(self, **kw):
         if self.transcript:
@@ -203,8 +230,15 @@ class LLMAgent(Agent):
         c = self.client.complete(self.system, self._msgs, reasoning=self.reasoning,
                                  max_tokens=self.max_tokens + self.tools_max_tokens_bonus,
                                  temperature=self.temperature, schema=schema)
+        self._last_truncated = bool(c.truncated)
+        self.n_truncated += int(c.truncated)
+        self.n_empty += int(not (c.text or "").strip())
+        self.reasoning_tokens_total += int(c.reasoning_tokens or 0)
         self._msgs.append({"role": "assistant", "content": _remember(c.text)})
-        self._log(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens)
+        self._log(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens,
+                  reasoning_tokens=c.reasoning_tokens, finish_reason=c.finish_reason, truncated=c.truncated,
+                  empty=not (c.text or "").strip(), model_reported=c.model_reported, refusal=c.refusal,
+                  replayed=c.replayed)
         return c.text
 
     def decide(self, obs, feedback=None):
@@ -218,6 +252,8 @@ class LLMAgent(Agent):
                 self._log(day=obs.day, role="user", text=self._msgs[0]["content"])
         else:
             msg = RETRY_TEXT.format(err=feedback)
+            if self.truncation_retry_hint and self._last_truncated:
+                msg += truncation_retry_suffix(self.tools)
             self._msgs.append({"role": "user", "content": msg})
             self._log(day=obs.day, role="user", text=msg)
 
@@ -249,4 +285,6 @@ class LLMAgent(Agent):
 
     def usage(self):
         # client counters are cumulative across runs; tool_calls is for the current run only
-        return {**self.client.usage(), "tool_calls": self.tool_calls_total}
+        return {**self.client.usage(), "tool_calls": self.tool_calls_total,
+                "truncated": self.n_truncated, "empty_completions": self.n_empty,
+                "reasoning_tokens": self.reasoning_tokens_total}

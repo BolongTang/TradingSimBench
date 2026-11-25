@@ -1,5 +1,5 @@
 {
-  "_comment": "The five published models (design_bible sec. 9). Prices are USD per million tokens. Anthropic prices/IDs from the Claude API model table (2026-11-03); gpt-5-nano price from public trackers, VERIFY before the paid run. Ollama models are free. Keys come from OPENAI_API_KEY / ANTHROPIC_API_KEY; the global spend cap is TSB_MAX_BUDGET_USD (default 50).",
+  "_comment": "The five published models (design_bible sec. 9). Prices are USD per million tokens, checked against the OpenAI pricing page on 2026-11-24 for gpt-5-nano ($0.05 input, $0.40 output, $0.005 cached input). Anthropic prices/IDs from the Claude API model table (2026-11-03). Ollama models are free. Keys come from OPENAI_API_KEY / ANTHROPIC_API_KEY; the global spend cap is TSB_MAX_BUDGET_USD (default 50). gpt-5-nano's plain/tools setting is reasoning_effort=minimal, which is not the same as reasoning disabled.",
   "qwen": {
     "provider": "openai_compat",
     "model": "qwen2.5:0.5b",
@@ -42,6 +42,8 @@
     "api_key_env": "OPENAI_API_KEY",
     "price_in": 0.05,
     "price_out": 0.4,
+    "price_cache_read": 0.005,
+    "token_param": "max_completion_tokens",
     "reasoning_on": {
       "reasoning_effort": "medium"
     },

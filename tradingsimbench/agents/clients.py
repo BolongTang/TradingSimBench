@@ -20,24 +20,49 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
+class QuotaExceeded(BudgetExceeded):
+    """Provider refused the call because credits or a spend limit are exhausted. Not retried."""
+
+
 BUDGET_ENV_VAR = "TSB_MAX_BUDGET_USD"
+MARGIN_ENV_VAR = "TSB_BUDGET_MARGIN_USD"
 DEFAULT_BUDGET_USD = 50.0
+
+# OpenAI returns these on HTTP 429. Retrying them cannot succeed until the account changes.
+BILLING_CODES = {
+    "insufficient_quota",
+    "credit_balance_exhausted",
+    "billing_hard_limit_reached",
+    "billing_not_active",
+    "account_deactivated",
+    "organization_spend_limit_exceeded",
+    "project_spend_limit_exceeded",
+    "organization_usage_limit_exceeded",
+}
 
 
 class SpendLedger:
-    """Hard global cap over every paid client in a grid (and, via the results file, across restarts)."""
+    """Hard global cap over every paid client in a grid. `spent` is rebuilt from the
+    usage ledger (and, for older result files, from run_usd) so a restart keeps it."""
 
-    def __init__(self, limit: float, spent: float = 0.0):
-        self.limit, self.spent = float(limit), float(spent)
+    def __init__(self, limit: float, spent: float = 0.0, margin: float = 0.0):
+        self.limit, self.spent, self.margin = float(limit), float(spent), float(margin)
 
     @classmethod
     def from_env(cls, spent: float = 0.0) -> "SpendLedger":
         raw = os.environ.get(BUDGET_ENV_VAR, "")
+        margin_raw = os.environ.get(MARGIN_ENV_VAR, "")
         try:
             limit = float(raw) if raw.strip() else DEFAULT_BUDGET_USD
         except ValueError:
             raise ValueError(f"{BUDGET_ENV_VAR} must be a number, got {raw!r}")
-        return cls(limit, spent)
+        try:
+            margin = float(margin_raw) if margin_raw.strip() else 0.0
+        except ValueError:
+            raise ValueError(f"{MARGIN_ENV_VAR} must be a number, got {margin_raw!r}")
+        if margin < 0:
+            raise ValueError(f"{MARGIN_ENV_VAR} must be >= 0, got {margin}")
+        return cls(limit, spent, margin)
 
     @property
     def remaining(self) -> float:
@@ -48,9 +73,15 @@ class SpendLedger:
 class Completion:
     text: str
     in_tokens: int = 0  # non-cached input
-    out_tokens: int = 0  # includes reasoning tokens as billed
+    out_tokens: int = 0  # includes reasoning tokens as billed; do not add reasoning_tokens again
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    reasoning_tokens: int = 0  # subset of out_tokens, when the provider reports it
+    finish_reason: str = ""
+    truncated: bool = False
+    model_reported: str = ""
+    refusal: str = ""
+    replayed: bool = False
 
 
 @dataclass
@@ -70,7 +101,32 @@ class Pricing:
 Transport = Callable[[str, dict, dict], dict]  # (url, headers, body) -> parsed json
 
 
+def _error_payload(raw: bytes) -> dict:
+    try:
+        body = json.loads(raw.decode("utf-8", errors="replace") or "{}")
+    except json.JSONDecodeError:
+        return {}
+    err = body.get("error") if isinstance(body, dict) else None
+    return err if isinstance(err, dict) else {}
+
+
+def _is_billing_failure(status: int, err: dict) -> bool:
+    code = str(err.get("code") or "").lower()
+    kind = str(err.get("type") or "").lower()
+    message = str(err.get("message") or "").lower()
+    if code in BILLING_CODES or kind in BILLING_CODES:
+        return True
+    # Some responses only put the reason in the message. Do not treat a plain rate limit as billing.
+    if "rate limit" in message or code == "rate_limit_exceeded":
+        return False
+    needles = ("insufficient_quota", "credit_balance_exhausted", "exceeded your current quota",
+               "billing", "credit balance", "spend limit")
+    return any(n in code or n in kind or n in message for n in needles)
+
+
 def http_post(url: str, headers: dict, body: dict, timeout: float = 600.0, retries: int = 5) -> dict:
+    """POST JSON. Transient rate limits and server errors use bounded exponential backoff.
+    Billing, quota, and auth failures are not retried."""
     data = json.dumps(body).encode()
     for attempt in range(retries + 1):
         req = urllib.request.Request(url, data=data, headers={"content-type": "application/json", **headers})
@@ -78,10 +134,20 @@ def http_post(url: str, headers: dict, body: dict, timeout: float = 600.0, retri
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read())
         except urllib.error.HTTPError as e:
+            raw = e.read()
+            err = _error_payload(raw)
+            if _is_billing_failure(e.code, err):
+                code = err.get("code") or err.get("type") or e.code
+                raise QuotaExceeded(
+                    f"HTTP {e.code} from {url}: {code}. Credits or a provider spend limit are exhausted. "
+                    "This was not retried. Add credits or raise the provider limit, then resume the same run."
+                ) from e
+            if e.code in (401, 403):
+                raise RuntimeError(f"HTTP {e.code} from {url}: {raw[:300]!r}") from e
             if e.code in (408, 409, 429, 500, 502, 503, 529) and attempt < retries:
                 time.sleep(min(2 ** attempt, 30))
                 continue
-            raise RuntimeError(f"HTTP {e.code} from {url}: {e.read()[:500]!r}") from e
+            raise RuntimeError(f"HTTP {e.code} from {url}: {raw[:500]!r}") from e
         except (urllib.error.URLError, TimeoutError):
             if attempt < retries:
                 time.sleep(min(2 ** attempt, 30))
@@ -102,13 +168,27 @@ class LLMClient:
         self.spent = 0.0
         self.calls = 0
         self.tokens = {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0}
+        self.control = None  # optional RunControl; checked before a paid call
+        self.on_completion = None  # optional callable(Completion), after a new (non-replayed) call
+        self._replay: list[Completion] = []
 
     def complete(self, system: str, messages: list[dict], *, reasoning: bool,
                  max_tokens: int, temperature: float | None = None, schema: dict | None = None) -> Completion:
+        # Saved responses from the unfinished day are free: the usage ledger already counted them.
+        if self._replay:
+            saved = self._replay.pop(0)
+            saved.replayed = True
+            return saved
+        if self.control is not None and self.control.stop:
+            from ..checkpoint import Interrupted
+            raise Interrupted(self.control.completed_day, "stopped before the next model call")
         if self.budget_usd is not None and self.spent >= self.budget_usd:
             raise BudgetExceeded(f"budget ${self.budget_usd:.2f} reached for {self.model}")
-        if self.paid and self.ledger is not None and self.ledger.spent >= self.ledger.limit:
-            raise BudgetExceeded(f"global budget ${self.ledger.limit:.2f} ({BUDGET_ENV_VAR}) reached")
+        if self.paid and self.ledger is not None and self.ledger.spent + self.ledger.margin >= self.ledger.limit:
+            raise BudgetExceeded(
+                f"global budget ${self.ledger.limit:.2f} reached "
+                f"(spent ${self.ledger.spent:.4f}, safety margin ${self.ledger.margin:.2f}, {BUDGET_ENV_VAR}). "
+                "Progress is checkpointed. Raise the cap or add credits, then resume the same command.")
         c = self._complete(system, messages, reasoning=reasoning, max_tokens=max_tokens,
                            temperature=temperature, schema=schema)
         cost = self.pricing.cost(c)
@@ -120,6 +200,8 @@ class LLMClient:
         self.tokens["out"] += c.out_tokens
         self.tokens["cache_read"] += c.cache_read_tokens
         self.tokens["cache_write"] += c.cache_write_tokens
+        if self.on_completion is not None:
+            self.on_completion(c)
         return c
 
     @property
@@ -161,12 +243,24 @@ class OpenAICompatClient(LLMClient):
                            self.build_body(system, messages, reasoning, max_tokens, temperature, schema))
         u = r.get("usage", {})
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0
-        msg = r["choices"][0]["message"]
-        # Ollama serves some reasoning models with empty `content` and the text in a reasoning field
-        text = msg.get("content") or msg.get("reasoning") or msg.get("reasoning_content") or ""
-        return Completion(text=text,
+        details = u.get("completion_tokens_details") or {}
+        reasoning_tokens = int(details.get("reasoning_tokens") or 0)
+        choice = r["choices"][0]
+        msg = choice.get("message") or {}
+        finish = str(choice.get("finish_reason") or "")
+        # Local servers (Ollama) sometimes put the whole answer in a reasoning field and leave
+        # content empty. OpenAI reasoning tokens are billed inside completion_tokens and are not
+        # a substitute for the visible answer; using them as the portfolio would change the experiment.
+        text = msg.get("content") or ""
+        if not text and "api.openai.com" not in self.base_url:
+            text = msg.get("reasoning") or msg.get("reasoning_content") or ""
+        refusal = msg.get("refusal") or ""
+        return Completion(text=text or "",
                           in_tokens=max(u.get("prompt_tokens", 0) - cached, 0),
-                          out_tokens=u.get("completion_tokens", 0), cache_read_tokens=cached)
+                          out_tokens=u.get("completion_tokens", 0), cache_read_tokens=cached,
+                          reasoning_tokens=reasoning_tokens, finish_reason=finish,
+                          truncated=finish == "length", model_reported=str(r.get("model") or ""),
+                          refusal=str(refusal) if refusal else "")
 
 
 class AnthropicClient(LLMClient):

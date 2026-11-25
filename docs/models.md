@@ -46,7 +46,15 @@ Important per-model facts:
   replies wrote analysis before the JSON and were cut off at 400 tokens; Opus "plain" also spends its
   low-effort thinking from this budget. `max_tokens` is a ceiling, so this barely changes cost.)
 - Local models use `max_tokens`, temperature 0; deepseek returns its answer in a `reasoning` field on some
-  Ollama versions (handled by the adapter).
+  Ollama versions (handled by the adapter). OpenAI responses do not: an empty `gpt-5-nano` completion is
+  logged as empty, and hidden reasoning text is not parsed as the portfolio.
+- **gpt-5-nano prices were checked on 2026-11-24** against the OpenAI pricing page: $0.05 / $0.40 per million
+  input/output tokens, cached input $0.005. The published id remains `gpt-5-nano` (snapshot
+  `gpt-5-nano-2025-08-07`). The model page marks that alias deprecated; do not silently switch to a newer
+  nano id, because the price and behavior differ. `reasoning_effort=minimal` (plain and tools) is the lowest
+  published setting and still allows reasoning tokens. It is not "reasoning off". Those tokens count against
+  `max_completion_tokens` and are billed as output. Ceilings sent to the API: plain 1000, tools 1600,
+  reasoning 4000, both 4600.
 - A model may be listed in `variants` to restrict what can run; unsupported variants are skipped, not failed.
 
 ### Optional: structured output for local models

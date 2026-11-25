@@ -7,6 +7,7 @@ from typing import Callable, Optional
 
 import numpy as np
 
+from .checkpoint import CheckpointMismatch, Interrupted
 from .config import EnvConfig, TRADING_DAYS_PER_YEAR
 from .markets.base import MarketCase, StepContext
 
@@ -199,7 +200,36 @@ class RunResult:
 # --------------------------------------------------------------------------
 # Main loop
 # --------------------------------------------------------------------------
-def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries: int = 2) -> RunResult:
+def _restore_agent(agent, saved: dict) -> None:
+    """Put counters back after reset(). Message history is rebuilt every day, so it is not stored."""
+    for name in ("tool_calls_total", "n_truncated", "n_empty", "reasoning_tokens_total"):
+        if saved and hasattr(agent, name) and name in saved:
+            setattr(agent, name, saved[name])
+
+
+def _verify_replay(saved: dict, *, cash, shares, symbols, trade_days, fees_paid, margin_calls) -> None:
+    if list(saved.get("symbols") or []) != list(symbols):
+        raise CheckpointMismatch("replayed symbols do not match the checkpoint; refusing to continue")
+    if not np.allclose(shares, np.asarray(saved["shares"], dtype=float), atol=1e-6, rtol=0):
+        raise CheckpointMismatch("replayed holdings do not match the checkpoint; refusing to continue")
+    if abs(float(cash) - float(saved["cash"])) > 1e-4:
+        raise CheckpointMismatch(
+            f"replayed cash {cash:.6f} != checkpoint cash {saved['cash']}; refusing to continue")
+    if int(trade_days) != int(saved["n_trade_days"]) or int(margin_calls) != int(saved["margin_calls"]):
+        raise CheckpointMismatch("replayed trade or margin counts do not match the checkpoint")
+    if abs(float(fees_paid) - float(saved["fees_paid"])) > 1e-4:
+        raise CheckpointMismatch("replayed fees do not match the checkpoint")
+
+
+def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries: int = 2,
+             replay_targets=None, on_day_complete=None, stop_control=None, stop_before_day=None,
+             agent_restore=None, verify_state=None, day_box=None) -> RunResult:
+    """Run one simulation.
+
+    `replay_targets` is the post-trade holdings (case order) of days that already completed.
+    Those days are re-applied with no agent calls. `verify_state` is checked against the
+    portfolio at the end of that prefix; a mismatch stops the run instead of calling the model.
+    """
     env = apply_case_overrides(env, case.env_overrides)
     rng = np.random.default_rng(np.random.SeedSequence(seed))
     prices = case.reset(rng, env.total_days)
@@ -209,6 +239,8 @@ def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries:
     sorted_symbols = [symbols[i] for i in order]
 
     agent.reset(env=env, symbols=sorted_symbols, disclosure=case.disclosure())
+    _restore_agent(agent, agent_restore or {})
+    replay = [np.asarray(t, dtype=float) for t in (replay_targets or [])]
 
     cash = float(env.initial_cash)
     shares = np.zeros(n)
@@ -219,42 +251,57 @@ def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries:
     trade_days = invalid_retries = invalid_fallbacks = margin_calls = 0
     ruined = False
     days_played = 0
+    all_targets = [t.copy() for t in replay]
 
     for day in range(1, env.total_days + 1):
+        if stop_before_day is not None and day >= stop_before_day:
+            raise Interrupted(day - 1, f"stopped before day {day}")
+        if stop_control is not None and stop_control.stop:
+            raise Interrupted(day - 1, f"stopped before day {day}")
+        if day_box is not None:
+            day_box["day"] = day
+        replaying = day <= len(replay)
         nw = cash + float(shares @ prices)
 
-        def check(target_dict, _cash=cash, _shares=shares, _prices=prices):
-            t, err = parse_action(target_dict, symbols, _shares, env)
-            if err:
-                return err
-            xp = case.execution_prices(_prices, t - _shares)
-            return evaluate_target(env, _cash, _shares, t, _prices, xp)
+        if replaying:
+            target = replay[day - 1]
+            if target.shape != shares.shape:
+                raise CheckpointMismatch(
+                    f"checkpoint holdings for day {day} have length {target.shape[0]}, market has {shares.shape[0]}")
+        else:
+            def check(target_dict, _cash=cash, _shares=shares, _prices=prices):
+                t, err = parse_action(target_dict, symbols, _shares, env)
+                if err:
+                    return err
+                xp = case.execution_prices(_prices, t - _shares)
+                return evaluate_target(env, _cash, _shares, t, _prices, xp)
 
-        # `check` takes a dict keyed by ticker; parse_action indexes by case order,
-        # which is fine because it looks tickers up by name.
-        obs = Observation(
-            day=day, total_days=env.total_days, symbols=sorted_symbols,
-            prices=prices[order].copy(), shares=shares[order].copy(), cash=cash,
-            net_worth=nw, stock_value=nw - cash,
-            price_history=np.array(price_hist)[:, order], nw_history=np.array(nw_hist),
-            last_cashflows=last_cf, extra=case.observe(), env=env, check=check)
+            # `check` takes a dict keyed by ticker; parse_action indexes by case order,
+            # which is fine because it looks tickers up by name.
+            obs = Observation(
+                day=day, total_days=env.total_days, symbols=sorted_symbols,
+                prices=prices[order].copy(), shares=shares[order].copy(), cash=cash,
+                net_worth=nw, stock_value=nw - cash,
+                price_history=np.array(price_hist)[:, order], nw_history=np.array(nw_hist),
+                last_cashflows=last_cf, extra=case.observe(), env=env, check=check)
 
-        feedback = None
-        target = shares
-        accepted = False
-        for _ in range(max_retries + 1):
-            raw = agent.decide(obs, feedback)
-            t, err = parse_action(raw, symbols, shares, env)
-            if err is None:
-                xp = case.execution_prices(prices, t - shares)
-                err = evaluate_target(env, cash, shares, t, prices, xp)
-            if err is None:
-                target, accepted = t, True
-                break
-            feedback = err
-            invalid_retries += 1
-        if not accepted:
-            invalid_fallbacks += 1  # hold previous portfolio (bible 4.3)
+            feedback = None
+            target = shares
+            accepted = False
+            for _ in range(max_retries + 1):
+                raw = agent.decide(obs, feedback)
+                t, err = parse_action(raw, symbols, shares, env)
+                if err is None:
+                    xp = case.execution_prices(prices, t - shares)
+                    err = evaluate_target(env, cash, shares, t, prices, xp)
+                if err is None:
+                    target, accepted = t, True
+                    break
+                feedback = err
+                invalid_retries += 1
+            if not accepted:
+                invalid_fallbacks += 1  # hold previous portfolio (bible 4.3)
+            all_targets.append(np.asarray(target, dtype=float).copy())
 
         trades = target - shares
         if np.any(np.abs(trades) > EPS):
@@ -300,8 +347,33 @@ def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries:
         days_played = day
         price_hist.append(prices.copy())
         nw_hist.append(nw)
+        if replaying and day == len(replay) and verify_state is not None:
+            _verify_replay(verify_state, cash=cash, shares=shares, symbols=symbols,
+                           trade_days=trade_days, fees_paid=fees_paid, margin_calls=margin_calls)
+            # Invalid-answer counts are not a function of the saved targets, so replay cannot recompute them.
+            invalid_retries = int(verify_state.get("n_invalid_retries", 0))
+            invalid_fallbacks = int(verify_state.get("n_invalid_fallbacks", 0))
         if nw <= 0:
             ruined = True
+        if not replaying and on_day_complete is not None:
+            on_day_complete({
+                "completed_day": day,
+                "finished": ruined or day == env.total_days,
+                "ruined": ruined,
+                "cash": float(cash),
+                "shares": [float(x) for x in shares],
+                "symbols": list(symbols),
+                "targets": [[float(x) for x in t] for t in all_targets],
+                "n_trade_days": int(trade_days),
+                "n_invalid_retries": int(invalid_retries),
+                "n_invalid_fallbacks": int(invalid_fallbacks),
+                "margin_calls": int(margin_calls),
+                "fees_paid": float(fees_paid),
+                "days_played": int(day),
+            })
+        if stop_control is not None:
+            stop_control.completed_day = day
+        if ruined:
             break
 
     final = nw_hist[-1]

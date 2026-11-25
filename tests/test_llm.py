@@ -358,3 +358,69 @@ def test_structured_output_is_opt_in_and_only_for_plain_variant():
             assert rf["strict"] is True and len(rf["schema"]["properties"]) == 5
     m = {"cfg": {"provider": "openai_compat", "model": "x", "structured_output": True}}
     assert make_client(m["cfg"]).structured_output is True
+
+
+def test_daily_tool_reminder_is_only_on_tool_variants():
+    prompts = {}
+    for variant in ("plain", "reasoning", "tools", "both"):
+        seen = {}
+
+        def fn(system, messages, reasoning, seen=seen):
+            seen["system"] = system
+            seen["user"] = messages[0]["content"]
+            return "{}"
+
+        _run(fn, variant=variant, days=1)
+        prompts[variant] = seen
+    reminder = "You may first analyse the full history with Python"
+    assert reminder not in prompts["plain"]["user"] and reminder not in prompts["reasoning"]["user"]
+    assert prompts["tools"]["user"].count(reminder) == 1
+    assert prompts["both"]["user"].count(reminder) == 1
+    assert '(write line breaks in code as \\n)' in prompts["tools"]["user"]
+    assert "Reply with exactly one JSON object like" in prompts["both"]["user"]
+    assert "You may analyse the full history with Python" not in prompts["plain"]["system"]
+    assert '{"tool":"python"' in prompts["tools"]["system"] and '{"tool":"python"' in prompts["both"]["system"]
+
+
+def test_truncation_retry_hint_is_opt_in_and_does_not_change_the_first_prompt():
+    from tradingsimbench.agents.llm import LLMAgent
+
+    class Truncating(ScriptedClient):
+        def _complete(self, system, messages, *, reasoning, max_tokens, temperature, schema=None):
+            out = super()._complete(system, messages, reasoning=reasoning, max_tokens=max_tokens,
+                                    temperature=temperature, schema=schema)
+            out.truncated = True
+            out.finish_reason = "length"
+            return out
+
+    def texts_for(hint):
+        seen = []
+
+        def fn(system, messages, reasoning):
+            seen.append(messages[-1]["content"])
+            return ""
+
+        simulate(get_case(3), LLMAgent(Truncating(fn), "plain", truncation_retry_hint=hint),
+                 EnvConfig(total_days=1), 0)
+        return seen
+
+    hinted = texts_for(True)
+    plain = texts_for(False)
+    assert "cut off" not in hinted[0] and "cut off" not in plain[0]
+    assert "cut off" in hinted[1] and "one compact JSON object" in hinted[1]
+    assert "tool" not in hinted[1]
+    assert "cut off" not in plain[1]
+
+    seen = []
+
+    def fn(system, messages, reasoning):
+        seen.append(messages[-1]["content"])
+        return ""
+
+    simulate(get_case(3), LLMAgent(Truncating(fn), "both", truncation_retry_hint=True),
+             EnvConfig(total_days=1), 0)
+    assert "cut off" not in seen[0]
+    assert seen[0].count("You may first analyse the full history with Python") == 1
+    assert "one compact JSON object" in seen[1]
+    assert '{"tool":"python"' in seen[1]
+    assert "must" not in seen[1].split("If you still need Python")[-1]

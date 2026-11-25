@@ -61,11 +61,26 @@ python -m tradingsimbench run configs/official.json --models configs/models.json
 python -m tradingsimbench report results/official/official.jsonl
 ```
 
+## GPT-5 nano
+
+Nano runs stay on the `gpt-5-nano` branch and write to `results/nano/`, not into another model's results.
+Setup, cost estimates, and the pause/resume commands are in `docs/gpt5_nano.md`. Short form, after `OPENAI_API_KEY` is set:
+
+```bash
+python -m tradingsimbench ping nano --models configs/models_nano.json
+python -m tradingsimbench run configs/smoke_nano.json --models configs/models_nano.json
+python -m tradingsimbench status configs/smoke_nano.json
+python -m tradingsimbench resume configs/smoke_nano.json --models configs/models_nano.json
+```
+
+Ctrl+C once finishes the current request and stops before the next one. Run the same command to continue.
+
 Environment variables:
 
 | Variable | Purpose |
 |---|---|
-| `TSB_MAX_BUDGET_USD` | global hard spend cap across all paid models (default `50`); rebuilt from the results file on resume |
+| `TSB_MAX_BUDGET_USD` | global hard spend cap across all paid models (default `50`); rebuilt from the usage ledger, and from older result files, on resume |
+| `TSB_BUDGET_MARGIN_USD` | stop while this many dollars of the cap are still unused (default `0`) |
 | `OPENAI_API_KEY` | gpt-5-nano |
 | `ANTHROPIC_API_KEY` | claude-haiku-5-5, claude-opus-5-5 |
 
