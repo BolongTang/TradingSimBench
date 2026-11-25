@@ -1,0 +1,23 @@
+{
+ "name": "smoke-gemma26",
+ "_note": "3 days, IC-A, M1: speed, thinking switch and tool use of gemma4:26b on the cloud GPU.",
+ "envs": [
+  "IC-A"
+ ],
+ "cases": [
+  "M1"
+ ],
+ "seeds": [
+  0
+ ],
+ "total_days": 3,
+ "max_retries": 2,
+ "transcripts": true,
+ "out": "results/smoke/gemma26.jsonl",
+ "agents": [
+  "llm:gemma4_26b:plain",
+  "llm:gemma4_26b:reasoning",
+  "llm:gemma4_26b:tools",
+  "llm:gemma4_26b:both"
+ ]
+}

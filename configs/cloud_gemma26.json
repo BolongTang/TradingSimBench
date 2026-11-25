@@ -1,0 +1,88 @@
+{
+ "name": "cloud-gemma26-v04",
+ "_note": "gemma4:26b on a cloud GPU, v0.4 protocol (same prompt, budgets and settings as the local gemma4 e4b runs), 63 days, M1-M5, IC-A/B/C. Stages in priority order; resumable (re-run the same command). Results file kept separate from the Mac runs because the hardware and backend differ (recorded in env_info). Context window 16,384 (set in the Colab notebook).",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "cases": [
+  "M1",
+  "M2",
+  "M3",
+  "M4",
+  "M5"
+ ],
+ "total_days": 63,
+ "max_retries": 2,
+ "transcripts": true,
+ "out": "results/cloud/gemma26_v04.jsonl",
+ "stages": [
+  {
+   "_note": "S1 plain + baselines, seed 0",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4_26b:plain"
+   ]
+  },
+  {
+   "_note": "S2 reasoning, seed 0",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4_26b:reasoning"
+   ]
+  },
+  {
+   "_note": "S3 tools, seed 0",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4_26b:tools"
+   ]
+  },
+  {
+   "_note": "S4 both, seed 0",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4_26b:both"
+   ]
+  },
+  {
+   "_note": "S5 seed 1: plain + reasoning",
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4_26b:plain",
+    "llm:gemma4_26b:reasoning"
+   ]
+  },
+  {
+   "_note": "S6 seed 1: tools + both",
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "llm:gemma4_26b:tools",
+    "llm:gemma4_26b:both"
+   ]
+  }
+ ]
+}

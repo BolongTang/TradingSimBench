@@ -77,18 +77,19 @@ def test_run_seed_reaches_the_server_and_truncation_is_per_run():
 
 def test_shipped_local_small_config_is_valid():
     m = load_models("configs/models_local_small.json")
-    assert set(m) == {"qwen35", "gemma4", "qwen", "deepseek"}
+    assert set(m) == {"qwen35", "gemma4", "gemma4_26b", "qwen", "deepseek"}
     for name, cfg in m.items():
         assert cfg["reasoning_fallback"] is False and cfg["send_seed"] is True
         make_agent("llm:%s:plain" % name, m, {})  # constructs client; no network
-    for name in ("qwen35", "gemma4"):  # hybrid models: same weights, thinking switched by the request
+    for name in ("qwen35", "gemma4", "gemma4_26b"):  # hybrid models: same weights, thinking switched by the request
         assert m[name]["reasoning_off"] == {"reasoning_effort": "none"}
         assert "variants" not in m[name]  # all four variants
 
 
 def test_local_specs_reference_known_agents():
     m = load_models("configs/models_local_small.json")
-    for path in ("configs/local_5day.json", "configs/local_day.json", "configs/smoke_local_small.json"):
+    for path in ("configs/local_5day.json", "configs/local_day.json", "configs/smoke_local_small.json",
+                 "configs/smoke_gemma26.json", "configs/cloud_gemma26.json", "configs/smoke_tools_v04.json"):
         spec = json.load(open(path))
         stages = spec.get("stages") or [spec]
         for st in stages:

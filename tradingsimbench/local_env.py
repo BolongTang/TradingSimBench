@@ -28,6 +28,13 @@ def _machine() -> dict:
         info["memory_gb"] = round(int(mem) / 2**30, 1) if mem else None
     except Exception:
         pass
+    try:  # NVIDIA GPU (cloud boxes)
+        gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+        if gpu:
+            info["gpu"] = gpu
+    except Exception:
+        pass
     return info
 
 
