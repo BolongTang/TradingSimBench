@@ -1,6 +1,6 @@
 {
  "name": "cloud-gemma26-v04",
- "_note": "gemma4:26b on a cloud GPU, v0.4 protocol (same prompt, budgets and settings as the local gemma4 e4b runs), 63 days, M1-M5, IC-A/B/C. Stages in priority order; resumable (re-run the same command). Results file kept separate from the Mac runs because the hardware and backend differ (recorded in env_info). Context window 16,384 (set in the Colab notebook).",
+ "_note": "gemma4:26b on a cloud GPU (Colab L4), v0.4 protocol (same prompt, budgets and settings as the local gemma4 e4b runs), 63 days, M1-M5, IC-A/B/C. Smoke test (2026-11-25): plain and tools work (tool calls succeed), but 8 of 9 reasoning replies were cut off at the 4,000-token budget (long deliberation, not a loop: 75 of 77 thinking lines unique), so reasoning and both run as 10-day samples (IC-A, M1) documenting that, like qwen35. Context window 16,384. Resumable (re-run the same command). A 7,000-token pilot (gemma4_26b_7k, Opus's budget) runs right after plain.",
  "envs": [
   "IC-A",
   "IC-B",
@@ -19,7 +19,7 @@
  "out": "results/cloud/gemma26_v04.jsonl",
  "stages": [
   {
-   "_note": "S1 plain + baselines, seed 0",
+   "_note": "S1 plain + baselines, seed 0 (~1.5 h)",
    "seeds": [
     0
    ],
@@ -33,16 +33,24 @@
    ]
   },
   {
-   "_note": "S2 reasoning, seed 0",
+   "_note": "S1b budget pilot: reasoning + both at Opus's 7,000-token budget, IC-A, M1, 10 days (~30-45 min). Decides whether a full 7k reasoning run is worth it.",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
    "seeds": [
     0
    ],
    "agents": [
-    "llm:gemma4_26b:reasoning"
+    "llm:gemma4_26b_7k:reasoning",
+    "llm:gemma4_26b_7k:both"
    ]
   },
   {
-   "_note": "S3 tools, seed 0",
+   "_note": "S2 tools, seed 0 (~4 h)",
    "seeds": [
     0
    ],
@@ -51,7 +59,30 @@
    ]
   },
   {
-   "_note": "S4 both, seed 0",
+   "_note": "S3 reasoning sample: IC-A, M1, 10 days (~0.5 h)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4_26b:reasoning"
+   ]
+  },
+  {
+   "_note": "S4 both sample: IC-A, M1, 10 days (~0.5 h)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
    "seeds": [
     0
    ],
@@ -60,7 +91,7 @@
    ]
   },
   {
-   "_note": "S5 seed 1: plain + reasoning",
+   "_note": "S5 seed 1: plain + tools (~5.5 h)",
    "seeds": [
     1
    ],
@@ -71,17 +102,7 @@
     "baseline:price_weighted",
     "baseline:random",
     "llm:gemma4_26b:plain",
-    "llm:gemma4_26b:reasoning"
-   ]
-  },
-  {
-   "_note": "S6 seed 1: tools + both",
-   "seeds": [
-    1
-   ],
-   "agents": [
-    "llm:gemma4_26b:tools",
-    "llm:gemma4_26b:both"
+    "llm:gemma4_26b:tools"
    ]
   }
  ]
