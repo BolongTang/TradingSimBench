@@ -1,24 +1,63 @@
 {
  "name": "official-v0.2",
  "_note": "Haiku 63-day subset of configs/official.json (stages 1 and 3). Same run keys and output file as the official plan, so a later full official run skips what is already done here.",
- "envs": ["IC-A", "IC-B", "IC-C"],
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
  "max_retries": 2,
  "out": "results/official/official.jsonl",
  "stages": [
   {
    "_note": "plain first, so a budget stop never loses the reference",
    "total_days": 63,
-   "cases": ["M1", "M2", "M3", "M4", "M5"],
-   "seeds": [0, 1, 2, 3, 4],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
    "transcripts": true,
-   "agents": ["llm:haiku:plain"]
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:haiku:plain"
+   ]
   },
   {
    "total_days": 63,
-   "cases": ["M1", "M2", "M3", "M4", "M5"],
-   "seeds": [0, 1, 2, 3, 4],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
    "transcripts": true,
-   "agents": ["llm:haiku:reasoning", "llm:haiku:tools", "llm:haiku:both"]
+   "agents": [
+    "llm:haiku:reasoning",
+    "llm:haiku:tools",
+    "llm:haiku:both"
+   ]
   }
  ]
 }
