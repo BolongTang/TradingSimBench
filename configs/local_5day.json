@@ -1,6 +1,6 @@
 {
- "name": "local-5day",
- "_note": "Deadline plan (revised 2026-11-24 after smoke test): gemma4 runs all four variants; qwen35 runs plain and tools only, because Qwen3.5-4B never finished thinking within the 3,000-token reasoning budget (all replies cut off); a small qwen35 reasoning sample documents that. 63 days, core markets, 3 ICs. Stages in priority order; resumable (Ctrl-C and re-run). Times measured on M4 Pro.",
+ "name": "local-5day-v04",
+ "_note": "Deadline plan, v0.4 protocol (matches the haiku5.5 branch: daily tool reminder in the tool variants, 1,000-token base reply budget, macOS sandbox fix). gemma4 runs all four variants; qwen35 runs plain and tools, plus a 10-day reasoning sample (it never finished thinking within budget in the smoke test). 63 days, M1-M5, IC-A/B/C. S1 plain was carried over from the v0.3 run (identical prompt, no reply reached the cap); the v0.3 reasoning and tools runs are archived in results/local/archive_v03/. Stages run in priority order; resumable (Ctrl-C and re-run).",
  "envs": [
   "IC-A",
   "IC-B",
@@ -16,10 +16,10 @@
  "total_days": 63,
  "max_retries": 2,
  "transcripts": true,
- "out": "results/local/local_5day.jsonl",
+ "out": "results/local/local_v04.jsonl",
  "stages": [
   {
-   "_note": "S1 plain, seed 0 (~1.5 h)",
+   "_note": "S1 plain, seed 0 (done, carried over)",
    "seeds": [
     0
    ],
@@ -34,16 +34,7 @@
    ]
   },
   {
-   "_note": "S2 gemma4 reasoning, seed 0 (~3 h)",
-   "seeds": [
-    0
-   ],
-   "agents": [
-    "llm:gemma4:reasoning"
-   ]
-  },
-  {
-   "_note": "S3 tools, seed 0 (~1.5 h)",
+   "_note": "S2 tools, seed 0 (~3-4 h)",
    "seeds": [
     0
    ],
@@ -53,7 +44,7 @@
    ]
   },
   {
-   "_note": "S4 gemma4 both, seed 0 (~5 h)",
+   "_note": "S3 gemma4 both, seed 0 (~8 h)",
    "seeds": [
     0
    ],
@@ -62,13 +53,23 @@
    ]
   },
   {
-   "_note": "S5 qwen35 reasoning sample: IC-A, M1 only (~3 h; expected to be cut off every day)",
+   "_note": "S4 gemma4 reasoning, seed 0 (~6 h; rerun at the 4,000-token budget)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "S5 qwen35 reasoning sample: IC-A, M1, 10 days (~0.5 h)",
    "envs": [
     "IC-A"
    ],
    "cases": [
     "M1"
    ],
+   "total_days": 10,
    "seeds": [
     0
    ],
@@ -77,7 +78,7 @@
    ]
   },
   {
-   "_note": "S6 seed 1: gemma4 all variants + qwen35 plain/tools (~11 h)",
+   "_note": "S6 seed 1: gemma4 all variants + qwen35 plain/tools (as far as time allows)",
    "seeds": [
     1
    ],

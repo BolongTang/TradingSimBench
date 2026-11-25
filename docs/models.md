@@ -41,7 +41,10 @@ Important per-model facts:
 - Claude 5.5 models reject `budget_tokens` and non-default sampling parameters, so no temperature is sent
   to them; `thinking: adaptive` is used instead.
 - Reasoning variants get extra output room: `reasoning_extra_tokens` = 3,000 (nano, haiku, deepseek) and 6,000 (opus)
-  on top of 400 base tokens; the tool variants get +600. Thinking is billed as output.
+  on top of 1,000 base tokens; the tool variants get +600. Thinking is billed as output.
+  (Base raised from 400 to 1,000 on 2026-11-23, before any official run: in the smoke test Haiku's plain
+  replies wrote analysis before the JSON and were cut off at 400 tokens; Opus "plain" also spends its
+  low-effort thinking from this budget. `max_tokens` is a ceiling, so this barely changes cost.)
 - Local models use `max_tokens`, temperature 0; deepseek returns its answer in a `reasoning` field on some
   Ollama versions (handled by the adapter).
 - A model may be listed in `variants` to restrict what can run; unsupported variants are skipped, not failed.
@@ -128,7 +131,7 @@ Local-only request settings (all keys of `models_local_small.json`):
 - `send_seed: true`, `temperature_with_reasoning: true`: the run seed and temperature are sent on every call,
   including reasoning calls, so local runs are repeatable. Temperature 0.6 for the hybrid models (greedy decoding
   can make thinking loop).
-- Reasoning gets 3,000 extra tokens, the same budget as nano, haiku and deepseek in `models.json` (a 1,000-token cap cut off almost every Qwen reply in the smoke test). Replies cut off at the cap are counted in
+- Reasoning gets 3,000 extra tokens on the 1,000-token base (4,000 total), the same budget as nano, haiku and deepseek in `models.json`. Tools add 600. The tool variants include the v0.4 daily tool reminder from the `haiku5.5` branch. Replies cut off at the cap are counted in
   `usage.truncated_replies` and the transcript records `finish_reason`.
 
 Specs: `smoke_local_small.json` (3 days, timing check), `local_5day.json` (63 days, M1-M5, 3 ICs; stages in

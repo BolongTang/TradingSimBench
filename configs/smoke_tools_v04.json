@@ -1,0 +1,22 @@
+{
+ "name": "smoke-tools-v04",
+ "_note": "5 days, IC-A, M1: checks the v0.4 tool reminder makes the local models actually call the Python tool.",
+ "envs": [
+  "IC-A"
+ ],
+ "cases": [
+  "M1"
+ ],
+ "seeds": [
+  0
+ ],
+ "total_days": 5,
+ "max_retries": 2,
+ "transcripts": true,
+ "out": "results/smoke/tools_v04.jsonl",
+ "agents": [
+  "llm:gemma4:tools",
+  "llm:qwen35:tools",
+  "llm:gemma4:both"
+ ]
+}
