@@ -1,0 +1,68 @@
+{
+ "name": "cloud-gemma26-7k-v04",
+ "_note": "Full reasoning and both runs for gemma4:26b at Opus's reasoning budget (6,000 extra, 7,000 total; both = 7,600), v0.4 protocol, 63 days, M1-M5, IC-A/B/C. Decided 2026-11-26 after the 10-day pilot (fallback days 2/10 reasoning, 3/10 both vs 8/10 at 4,000). Run on ONE GPU type for the whole file (record it with env-info). Context window 24,576 (room for 3 tool calls plus a 7,600-token reply). Separate results file; resumable (re-run the same command).",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "cases": [
+  "M1",
+  "M2",
+  "M3",
+  "M4",
+  "M5"
+ ],
+ "total_days": 63,
+ "max_retries": 2,
+ "transcripts": true,
+ "out": "results/cloud/gemma26_7k_v04.jsonl",
+ "stages": [
+  {
+   "_note": "S1 reasoning, seed 0",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4_26b_7k:reasoning"
+   ]
+  },
+  {
+   "_note": "S2 both, seed 0",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4_26b_7k:both"
+   ]
+  },
+  {
+   "_note": "S3 reasoning, seed 1",
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4_26b_7k:reasoning"
+   ]
+  },
+  {
+   "_note": "S4 both, seed 1",
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "llm:gemma4_26b_7k:both"
+   ]
+  }
+ ]
+}

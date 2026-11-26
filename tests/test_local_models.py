@@ -89,7 +89,7 @@ def test_shipped_local_small_config_is_valid():
 def test_local_specs_reference_known_agents():
     m = load_models("configs/models_local_small.json")
     for path in ("configs/local_5day.json", "configs/local_day.json", "configs/smoke_local_small.json",
-                 "configs/smoke_gemma26.json", "configs/cloud_gemma26.json", "configs/smoke_tools_v04.json"):
+                 "configs/smoke_gemma26.json", "configs/cloud_gemma26.json", "configs/cloud_gemma26_7k.json", "configs/smoke_tools_v04.json"):
         spec = json.load(open(path))
         stages = spec.get("stages") or [spec]
         for st in stages:
