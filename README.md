@@ -28,7 +28,7 @@ ollama pull qwen3.5:4b && ollama pull gemma4:e4b      # server on localhost:1143
 python -m tradingsimbench ping qwen35 && python -m tradingsimbench ping gemma4 --reasoning
 python -m tradingsimbench run configs/local_quick.json --models configs/models.json   # 10 days, IC-A, M1+M5: minutes to hours
 python -m tradingsimbench report results/local/quick.jsonl
-python -m tradingsimbench run configs/local.json --models configs/models.json         # full local plan, ~10.4k calls (~14 h per seed on an M4 Pro)
+python -m tradingsimbench run configs/local.json --models configs/models.json         # full local plan, ~10.4k calls (~45-48 h in total on an M4 Pro; seed 0 alone ~28 h)
 ```
 
 `local_quick.json` (10 days, IC-A, markets M1 and M5, plain and tools) writes to `results/local/quick.jsonl`.

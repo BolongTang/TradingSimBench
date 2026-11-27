@@ -132,9 +132,14 @@ band is borrowed from the cheaper models and must be labelled as such.
 | claude-fable-5-2 | 8.00 / 40.00 | not picked: outside the budget |
 
 ## 4b. Local run time (from the teammates' notes, local-models-4b branch)
-On an M4 Pro, one seed of the 63-day, 3-IC, M1-M5 plan took roughly 14 hours for the gemma4 and qwen35 stages together,
-and a second seed about 11 hours. A 756-day local run would be about 12 times longer, which is why no local model runs the
-full horizon. Record the setup (Ollama version, model digests, quantization, context length, chip) next to the results; that
+Per-stage estimates written into `configs/official.json` by the teammates (Apple M4 Pro; their numbers, not measured here):
+gemma4 tools about 4 h, qwen35 tools on IC-A about 3 h, gemma4 both about 6 h, gemma4 reasoning about 6 h, the 10-day qwen35
+reasoning sample about 0.5 h, seed 1 core comparison about 7 h, qwen35 tools make-up on IC-B and IC-C about 6 h. Those add up to
+about 32.5 h; the plain stage (done earlier on their side) and the last seed-1 stage (gemma4 tools/both, qwen35 plain) have no
+estimate and add roughly another 12-15 h, so the whole local plan is about 45-48 h of continuous running. Seed 0 alone
+(stages 0-5 and the qwen35 make-up) is about 28 h. Speed is roughly 15 s per call for gemma4 tools and 23 s for gemma4
+reasoning/both, and 34 s per call for qwen35 tools. A 756-day local run would be about 12 times longer, which is why no
+local model runs the full horizon. Record the setup (Ollama version, model digests, quantization, context length, chip) next to the results; that
 `env-info` command is on the local-models-4b branch and is not integrated here yet.
 
 ## 5. Reproducibility notes per model
