@@ -217,3 +217,19 @@ def test_per_model_token_assumptions_and_over_cap_flag():
     out = render(rows, per, calls, m3, 50.0)
     assert "OVER CAP" in out and "WARNING" in out
     assert "OVER CAP" not in render(*plan(spec, m, 50.0), m, 50.0)
+
+
+def test_opus_specs_match_official_and_fit_the_cap():
+    off = json.loads(read("configs/official.json"))
+    opus = json.loads(read("configs/opus.json"))
+    assert opus["out"] == off["out"]
+    assert opus["stages"] == [s for s in off["stages"] if any(a.startswith("llm:opus") for a in s["agents"])]
+    from tradingsimbench.budget import plan
+    m = load_models(str(ROOT / "configs/models.json"))
+    _, per, _ = plan(opus, m, 50.0)
+    assert set(per) == {"opus"} and per["opus"] <= m["opus"]["budget_usd"]
+    smoke = json.loads(read("configs/smoke_opus.json"))
+    assert smoke["total_days"] == 3 and {a for a in smoke["agents"] if a.startswith("llm:")} == {"llm:opus:plain", "llm:opus:reasoning"}
+    doc = read("docs/opus_run.md")
+    for needle in ("configs/opus.json", "configs/smoke_opus.json", "TSB_MAX_BUDGET_USD", "gunzip -c", f"${per['opus']:.1f}"):
+        assert needle in doc, needle
