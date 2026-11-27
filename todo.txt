@@ -35,6 +35,9 @@ TO RUN (I could not do these here: no API keys, no Ollama)
 [R5] python -m tradingsimbench report results/official/official.jsonl > results/official/REPORT.md
      then commit results/ (JSONL + gzipped transcripts), then: cd site && quarto render.
 
+DECIDED 2026-11-27: tool data gets info-channel history (done); window stays 20 days; agent stays stateless;
+run the format-example A/B (configs/ab_example.json) before the official run, then decide whether to change the example.
+
 DECIDED 2026-11-23: no prompt tuning on tiny models; strict parser, structured output stays off; no 7-8B local
 models (hardware). Expect qwen/deepseek to mostly measure instruction following and to use no tools.
 

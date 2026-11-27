@@ -30,7 +30,8 @@ class Observation:
     price_history: np.ndarray  # (day, n) including today
     nw_history: np.ndarray  # length day, net worth at each decision point
     last_cashflows: dict  # symbol -> cash received/paid yesterday (nonzero only)
-    extra: dict  # case observation channels (usually empty)
+    extra: dict  # case observation channels today (usually empty)
+    extra_history: list  # one `extra` dict per day up to and including today (decided 2026-11-27)
     env: EnvConfig
     check: Callable[[dict], Optional[str]]  # dry-run validator (baselines use it)
 
@@ -214,6 +215,7 @@ def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries:
     shares = np.zeros(n)
     price_hist = [prices.copy()]
     nw_hist = [cash]
+    extra_hist: list = []  # case information channels (EPS, news) by day, for the Python tool
     last_cf: dict = {}
     fees_paid = 0.0
     trade_days = invalid_retries = invalid_fallbacks = margin_calls = 0
@@ -232,12 +234,14 @@ def simulate(case: MarketCase, agent, env: EnvConfig, seed: int, *, max_retries:
 
         # `check` takes a dict keyed by ticker; parse_action indexes by case order,
         # which is fine because it looks tickers up by name.
+        extra = case.observe()
+        extra_hist.append(extra)
         obs = Observation(
             day=day, total_days=env.total_days, symbols=sorted_symbols,
             prices=prices[order].copy(), shares=shares[order].copy(), cash=cash,
             net_worth=nw, stock_value=nw - cash,
             price_history=np.array(price_hist)[:, order], nw_history=np.array(nw_hist),
-            last_cashflows=last_cf, extra=case.observe(), env=env, check=check)
+            last_cashflows=last_cf, extra=extra, extra_history=list(extra_hist), env=env, check=check)
 
         feedback = None
         target = shares

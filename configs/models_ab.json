@@ -1,0 +1,89 @@
+{
+  "_comment": "Prompt A/B for the zero-share format example (decided 2026-11-27). nano/haiku are identical to models.json; *_noex differ ONLY by agent.format_example=false. Use with configs/ab_example.json.",
+  "nano": {
+    "provider": "openai_compat",
+    "model": "gpt-5-nano",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "price_in": 0.05,
+    "price_out": 0.4,
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "minimal"
+    },
+    "budget_usd": 11,
+    "agent": {
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "nano_noex": {
+    "provider": "openai_compat",
+    "model": "gpt-5-nano",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "price_in": 0.05,
+    "price_out": 0.4,
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "minimal"
+    },
+    "budget_usd": 11,
+    "agent": {
+      "reasoning_extra_tokens": 3000,
+      "format_example": false
+    }
+  },
+  "haiku": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "price_in": 0.1,
+    "price_out": 0.5,
+    "reasoning_on": {
+      "thinking": {
+        "type": "adaptive"
+      }
+    },
+    "reasoning_off": {
+      "thinking": {
+        "type": "disabled"
+      },
+      "output_config": {
+        "effort": "low"
+      }
+    },
+    "budget_usd": 15,
+    "agent": {
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "haiku_noex": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "price_in": 0.1,
+    "price_out": 0.5,
+    "reasoning_on": {
+      "thinking": {
+        "type": "adaptive"
+      }
+    },
+    "reasoning_off": {
+      "thinking": {
+        "type": "disabled"
+      },
+      "output_config": {
+        "effort": "low"
+      }
+    },
+    "budget_usd": 15,
+    "agent": {
+      "reasoning_extra_tokens": 3000,
+      "format_example": false
+    }
+  }
+}

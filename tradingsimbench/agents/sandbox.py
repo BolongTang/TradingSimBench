@@ -15,7 +15,7 @@ import sys, json, io, contextlib
 import numpy as np
 req = json.load(sys.stdin)
 g = {"np": np, "day": req["day"], "symbols": req["symbols"],
-     "prices": req["prices"], "networth": req["networth"]}
+     "prices": req["prices"], "networth": req["networth"], "info": req.get("info", [])}
 buf = io.StringIO()
 try:
     with contextlib.redirect_stdout(buf):

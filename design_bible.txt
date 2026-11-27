@@ -164,7 +164,11 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
     returns stdout, at most max_tool_calls per day. The sandbox is NOT a security
     boundary; tools are opt-in and for trusted models/hosts only.
 7.4 Context per call = system prompt + status + market + recent window (default 20
-    days) + summary stats. History is NEVER replayed turn by turn.
+    days) + summary stats (+ today's info channels where a market has them). History is NEVER
+    replayed turn by turn. The Python tool (tools/both variants) additionally receives the
+    full price history, the net-worth history and, since 2026-11-27, the per-day history of
+    the info channels (EPS, news) as `info`. The agent is stateless: it never sees its own
+    past trades or replies (decided 2026-11-27).
 7.5 Providers are reached through a thin adapter layer (OpenAI-compatible, Anthropic).
     Model-specific reasoning knobs live in the model config, not in code.
 7.6 Cost is tracked from reported token usage; a hard budget cap aborts a run
@@ -310,3 +314,9 @@ CHANGELOG
                   0 shares, and in smoke tests all tiny models copied it (all-zero answers), so hold
                   decisions are not distinguishable from copying. Recorded in the site Limitations and
                   Uncertainty pages. Proposed check: with/without-example ablation on nano and haiku.
+2026-11-27  v0.4  (1) tool data now includes `info`, the per-day history of info channels, so M5's
+                  EPS->price lead-lag is discoverable by tool variants (sandbox bug fixed: `info` was
+                  not exposed to model code). (2) window stays 20 days; agent stays stateless.
+                  (3) prompt A/B for the zero-share format example before the official run:
+                  configs/ab_example.json + configs/models_ab.json (agent.format_example=false arm),
+                  about $0.75 extra spend; the with-example arm shares keys with official stage S2.

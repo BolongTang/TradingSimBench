@@ -35,6 +35,18 @@ python -m tradingsimbench run configs/local.json --models configs/models.json   
 `local.json` is exactly the local stages of the official plan and shares its results file, so an
 official run later resumes instead of repeating. Both are resumable and never need API keys.
 
+## Prompt A/B before the official run (format example)
+
+```bash
+python -m tradingsimbench budget configs/ab_example.json --models configs/models_ab.json   # about $1.50 total
+python -m tradingsimbench run configs/ab_example.json --models configs/models_ab.json
+python -m tradingsimbench report results/official/official.jsonl
+```
+
+Compares `nano`/`haiku` (with the zero-share format example) against `nano_noex`/`haiku_noex` (no example) at
+63 days. The with-example arm uses the official keys, so the official run reuses it; only the no-example arm is
+extra (about $0.75).
+
 ## Documentation
 
 | Document | Where |

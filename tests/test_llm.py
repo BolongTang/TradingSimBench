@@ -358,3 +358,42 @@ def test_structured_output_is_opt_in_and_only_for_plain_variant():
             assert rf["strict"] is True and len(rf["schema"]["properties"]) == 5
     m = {"cfg": {"provider": "openai_compat", "model": "x", "structured_output": True}}
     assert make_client(m["cfg"]).structured_output is True
+
+
+def test_tool_data_includes_info_channel_history():
+    """Decided 2026-11-27: the Python tool gets one info dict per day (EPS/news), so M5's lead-lag is findable."""
+    outs = []
+
+    def fn(system, messages, reasoning):
+        if len(messages) == 1:
+            return json.dumps({"tool": "python", "code": "print(len(info), len(prices), day, sorted(info[-1]))"})
+        outs.append(messages[-1]["content"])
+        return "{}"
+    client = ScriptedClient(fn)
+    # day 1 is enough to see the shape; run 3 days on M5 which has eps + news channels
+    seen = []
+
+    class Probe(LLMAgent):
+        def decide(self, obs, feedback=None):
+            seen.append((len(obs.extra_history), obs.day))
+            return super().decide(obs, feedback)
+    simulate(get_case("M5"), Probe(client, "tools"), EnvConfig(total_days=3), 0)
+    assert seen == [(1, 1), (2, 2), (3, 3)]
+    assert any("3 3 3 ['eps', 'news']" in o for o in outs)  # day 3: 3 info rows, 3 price rows
+    from tradingsimbench.agents.llm import TOOL_TEXT
+    assert "info (list of daily dicts" in TOOL_TEXT
+
+
+def test_format_example_ab_switch_changes_only_the_last_line():
+    seen = {}
+
+    def run(flag):
+        def fn(system, messages, reasoning):
+            seen[flag] = messages[0]["content"]
+            return "{}"
+        simulate(get_case(3), LLMAgent(ScriptedClient(fn), "plain", format_example=flag), EnvConfig(total_days=1), 0)
+    run(True)
+    run(False)
+    a, b = seen[True].splitlines(), seen[False].splitlines()
+    assert a[:-1] == b[:-1] and a[-1] != b[-1]
+    assert "like {" in a[-1] and "{" not in b[-1] and "keys are ticker symbols" in b[-1]

@@ -172,3 +172,24 @@ def test_structured_local_configs_are_valid_and_separate_from_published():
     assert all(a.startswith("baseline:") or a.split(":")[1] in m for a in spec["agents"])
     from tradingsimbench.agents import make_agent
     assert make_agent("llm:qwen_s:plain", m, {}).client.structured_output is True
+
+
+def test_example_ab_config_differs_only_by_format_example():
+    m = load_models(str(ROOT / "configs/models_ab.json"))
+    assert set(m) == {"nano", "haiku", "nano_noex", "haiku_noex"}
+    for k in ("nano", "haiku"):
+        a, b = dict(m[k]), dict(m[k + "_noex"])
+        assert a.get("agent", {}).get("format_example", True) is True
+        assert b["agent"]["format_example"] is False
+        b["agent"] = {x: y for x, y in b["agent"].items() if x != "format_example"}
+        a["agent"] = {x: y for x, y in a.get("agent", {}).items() if x != "format_example"}
+        assert a == b
+    spec = json.loads(read("configs/ab_example.json"))
+    off = json.loads(read("configs/official.json"))
+    assert spec["out"] == off["out"] and spec["total_days"] == 63
+    from tradingsimbench.budget import plan
+    _, per, _ = plan(spec, m, 50.0)
+    assert 0 < sum(per.values()) < 2.5  # cheap by design
+    from tradingsimbench.agents import make_agent
+    assert make_agent("llm:nano_noex:plain", m, {}).format_example is False
+    assert make_agent("llm:nano:plain", m, {}).format_example is True
