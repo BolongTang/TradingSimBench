@@ -73,6 +73,9 @@ separate lines of work by teammates, NOT merged here). Decisions needed from the
 [V5] claude-opus-5 with thinking disabled has never been called: run ping + configs/smoke_opus.json first, check it accepts
      {"thinking":{"type":"disabled"}}, then re-measure output tokens per call (assumed 270) and update models.json.
 
+DECIDED 2026-11-27: Opus stays plain only (no tools/reasoning arm). Opus plain run finished by the owner; its results still need to be
+committed (results/official/official.jsonl + transcripts) and the Opus 5 output-token assumption (270) re-checked against them.
+
 UNVERIFIED / RISKS
 ------------------
 [V1] Provider adapters have never run against live endpoints (unit-tested payloads only).

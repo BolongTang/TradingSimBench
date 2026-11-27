@@ -340,3 +340,7 @@ CHANGELOG
                   (Opus 5.5 could only run at lowest effort). Opus keeps the standard 20-day prompt window (owner
                   decision: stays comparable). Planned Opus about $12.5 of its $22 cap. Opus 5 is NOT smoke-tested yet
                   (the earlier smoke test was on Opus 5.5); plain_out_tokens=270 is carried over and must be re-measured.
+2026-11-27  v0.7a owner decision: Opus gets NO tools or reasoning arm (plain only, thinking disabled). Considered and
+                  declined: Opus tools on IC-A x M1-M5 (about $9.8), tools on M2-M4 (about $5.9, exploratory),
+                  reasoning at effort medium (about $10.6, token cost a guess). The variant comparison (does
+                  reasoning or tool use help?) therefore comes from nano, haiku and gemma4 only.
