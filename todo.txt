@@ -1,5 +1,5 @@
 TODO (for the user). Items marked RESOLVED 2026-11-23: living cost = max(5% of starting cash, 20% of cash at hand) per 21 days (IC-B);
-gpt-5-nano accepted; Opus lowest effort accepted as "no reasoning"; licence MIT.
+gpt-5-nano accepted; Opus lowest effort accepted as "no reasoning" (superseded 2026-11-27: Opus 5 with thinking disabled); licence MIT.
 
 CONFIRM
 -------
@@ -12,7 +12,7 @@ CONFIRM
      local models and the two cheap API models; Opus never runs it. The site computes both horizons
      from the data.
 [C3] Plan changes made for that: cheap API models get 5 seeds at 63 days, 1 seed at 756 days (plain only);
-     Opus 1 seed, plain only (reasoning arm removed 2026-11-27). Estimated paid total about $31 of the $50 cap.
+     Opus 1 seed, plain only (reasoning arm removed 2026-11-27). Estimated paid total about $34 of the $50 cap.
 
 WRITE BY HAND (site/)
 ---------------------
@@ -69,6 +69,9 @@ separate lines of work by teammates, NOT merged here). Decisions needed from the
      file makes the ledger rebuild from run_usd and fixes that.
 [T6] Integration: these branches edit the same files (llm.py, clients.py, runner.py, engine.py, sandbox.py).
      Suggested order: haiku5.5 (small) -> gpt-5-nano (large: progress/checkpoint/runner) -> local-models-4b.
+
+[V5] claude-opus-5 with thinking disabled has never been called: run ping + configs/smoke_opus.json first, check it accepts
+     {"thinking":{"type":"disabled"}}, then re-measure output tokens per call (assumed 270) and update models.json.
 
 UNVERIFIED / RISKS
 ------------------

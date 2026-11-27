@@ -14,7 +14,7 @@ the gpt-5-nano price ($0.05 in / $0.40 out / $0.005 cached input) was checked ag
 | `gemma4` | `gemma4:e4b` | Ollama, `http://localhost:11434/v1` | 0 | 0 | free, small, hybrid thinking | none (free) |
 | `nano` | `gpt-5-nano` | OpenAI, `https://api.openai.com/v1` (`OPENAI_API_KEY`) | 0.05 | 0.40 | cheapest API | $11 |
 | `haiku` | `claude-haiku-5-5` | Anthropic, `https://api.anthropic.com/v1` (`ANTHROPIC_API_KEY`) | 0.10 (<=100K-token prompts; 0.50 beyond) | 0.50 (2.50 beyond) | cheap, usable modern model | $15 |
-| `opus` | `claude-opus-5-5` | Anthropic, same endpoint | 4.00 | 20.00 | the one "slightly expensive" model | $22 |
+| `opus` | `claude-opus-5` | Anthropic, same endpoint | 5.00 | 25.00 | the one "slightly expensive" model | $22 |
 
 Global hard cap: **$50** via the environment variable `TSB_MAX_BUDGET_USD` (default 50). Per-model caps sum to
 $48. The roster of local models changed on 2026-11-27 (see section 4): the first two tiny models were too small to follow the tool protocol. Cache pricing: Opus cache reads $0.20/M (not assumed in estimates: our stable prefix, about 300
@@ -32,13 +32,16 @@ The reasoning switch is a request-body fragment in `models.json`:
 | gemma4 | `{"reasoning_effort": "medium"}` | `{"reasoning_effort": "none"}` | all four |
 | nano | `{"reasoning_effort": "low"}` (was medium until 2026-11-27) | `{"reasoning_effort": "minimal"}` | all four |
 | haiku | `{"thinking": {"type": "adaptive"}}` | `{"thinking": {"type": "disabled"}, "output_config": {"effort": "low"}}` | all four |
-| opus | `{"thinking": {"type": "adaptive"}}` | `{"output_config": {"effort": "low"}}` | plain only (3 ICs x M1-M5, 1 seed); the reasoning arm was removed 2026-11-27 for budget |
+| opus | `{"thinking": {"type": "adaptive"}}` | `{"thinking": {"type": "disabled"}}` | plain only (3 ICs x M1-M5, 1 seed); the reasoning arm was removed 2026-11-27 for budget |
 
 Important per-model facts:
-- **Opus 5.5 cannot disable thinking.** Its "plain" run is *lowest effort* (`effort: low`), accepted by the
-  owner as the "no reasoning" reference (2026-11-23). Its reasoning variant uses adaptive thinking at the
-  default effort (`medium`).
-- Claude 5.5 models reject `budget_tokens` and non-default sampling parameters, so no temperature is sent
+- **Opus is claude-opus-5 with thinking disabled for plain (owner decision 2026-11-27).** Per the Claude API docs, Opus 5
+  accepts `thinking: {"type": "disabled"}` at effort high or below (the default effort is high), so "plain" is a true
+  no-reasoning reference; Opus 5.5 cannot disable thinking, so its plain run could only be lowest effort. Opus 5 has **not
+  been called yet** (the 2026-11-27 smoke test was on Opus 5.5): repeat the ping and smoke test, and re-measure its output
+  tokens per call (the planner still assumes 270, carried over from the Opus 5.5 smoke test, which included hidden thinking).
+  Opus keeps the standard 20-day prompt window so it stays comparable with the other models.
+- Claude 5.5 and Opus 5 models reject `budget_tokens` and non-default sampling parameters, so no temperature is sent
   to them; `thinking: adaptive` is used instead.
 - **Reply budget (decided 2026-11-27):** the base is **1,000 output tokens** (was 400: Haiku and Opus wrote analysis
   before the JSON and were cut off, which produced invalid retries). Reasoning variants add `reasoning_extra_tokens`
@@ -97,10 +100,10 @@ exceeds its `budget_usd`.
 | haiku | reasoning | 1,168 | 884 | 0.036 | 0.44 |
 | haiku | tools | 3,182 | 384 | 0.033 | 0.40 |
 | haiku | both | 3,182 | 1,184 | 0.059 | 0.71 |
-| opus | plain | 1,168 | 270 | 0.65 | 7.84 |
-| opus | reasoning | 1,168 | 1,070 | 1.69 | 20.30 |
-| opus | tools | 3,182 | 570 | 1.57 | 18.79 |
-| opus | both | 3,182 | 1,370 | 2.60 | 31.25 |
+| opus | plain | 1,168 | 270 | 0.82 | 9.80 |
+| opus | reasoning | 1,168 | 1,070 | 2.11 | 25.38 |
+| opus | tools | 3,182 | 570 | 1.96 | 23.48 |
+| opus | both | 3,182 | 1,370 | 3.25 | 39.06 |
 
 **Planned spend per model (configs/official.json, estimates):**
 
@@ -110,8 +113,8 @@ exceeds its `budget_usd`.
 | gemma4 | 7,560 | 0 | - |
 | nano | 30,240 | 9.01 | 11 |
 | haiku | 30,240 | 12.46 | 15 |
-| opus | 1,260 | 9.97 | 22 |
-| **Total paid** | | **31.43** | hard cap 50 |
+| opus | 1,260 | 12.46 | 22 |
+| **Total paid** | | **33.92** | hard cap 50 |
 
 Why Opus has so few runs: one 756-day Opus run costs about $4.7 (plain) to $17+ (reasoning), so Opus
 runs only the 63-day common horizon, one seed, plain only on all ICs (the reasoning arm, planned on IC-B only, was removed on 2026-11-27 to save about $8.5 and the guesswork in its token cost). The opus reasoning/tools/both rows above are shown for reference only. Its variance
@@ -128,7 +131,8 @@ band is borrowed from the cheaper models and must be labelled as such.
 | gpt-5-nano | 0.05 / 0.40 | **picked**: cheapest API model; price checked by a teammate 2026-11-24; reasoning effort low |
 | claude-haiku-5-5 | 0.10 / 0.50 | **picked**: cheap, modern, can fully disable thinking |
 | claude-sonnet-5-5 | 2.00 / 10.00 | not picked: natural sixth model if the budget is raised |
-| claude-opus-5-5 | 4.00 / 20.00 | **picked**: the one pricier model (owner's example "Opus 5") |
+| claude-opus-5 | 5.00 / 25.00 | **picked 2026-11-27**: the one pricier model; thinking can be disabled, so plain is a true no-reasoning reference |
+| claude-opus-5-5 | 4.00 / 20.00 | used for the first smoke test; replaced by Opus 5 (Opus 5.5 cannot disable thinking, so its plain run could only be lowest effort) |
 | claude-fable-5-2 | 8.00 / 40.00 | not picked: outside the budget |
 
 ## 4b. Local run time (from the teammates' notes, local-models-4b branch)

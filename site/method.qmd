@@ -73,7 +73,7 @@ Markdown("**System prompt**\n\n```\n" + g.sample[0] + "\n```\n\n**User prompt (d
 | both | provider default | Python over the full history | whether the two combine |
 
 Prompt wording is identical across models. The Python tool runs in a resource-limited subprocess
-(not a security boundary). Claude Opus 5.5 cannot disable thinking, so its *plain* variant is lowest effort.
+(not a security boundary). Claude Opus 5 runs with thinking disabled for *plain*, so plain is a true no-reasoning reference (Opus 5.5 would have been lowest effort only).
 
 ## Baselines
 

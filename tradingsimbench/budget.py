@@ -19,7 +19,7 @@ DEFAULTS = {"chars_per_token": 3.0, "reasoning_tokens": 800, "tool_calls_per_day
 
 def assumptions_for(spec: dict, cfg: dict) -> dict:
     """Token assumptions for one model: defaults < spec["token_assumptions"] < model config "token_assumptions".
-    A model that writes prose before its JSON (Opus 5.5 'plain') sets plain_out_tokens from a measured run."""
+    A model that writes prose before its JSON (Opus 'plain') sets plain_out_tokens from a measured run."""
     return {**DEFAULTS, **spec.get("token_assumptions", {}), **cfg.get("token_assumptions", {})}
 
 

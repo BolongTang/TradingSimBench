@@ -255,7 +255,8 @@ def test_shipped_models_config_is_valid():
     assert m["qwen35"]["model"] == "qwen3.5:4b" and m["gemma4"]["model"] == "gemma4:e4b"
     assert m["nano"]["reasoning_on"] == {"reasoning_effort": "low"}  # medium wasted its tokens on thinking
     assert m["nano"]["agent"]["reasoning_extra_tokens"] == 7000 and m["nano"]["price_cache_read"] == 0.005
-    assert m["opus"]["price_in"] == 4.0 and m["haiku"]["price_out"] == 0.5
+    assert m["opus"]["price_in"] == 5.0 and m["opus"]["price_out"] == 25.0 and m["haiku"]["price_out"] == 0.5
+    assert m["opus"]["model"] == "claude-opus-5" and m["opus"]["reasoning_off"] == {"thinking": {"type": "disabled"}}
     # current Claude 5.5 models reject budget_tokens
     for k in ("haiku", "opus"):
         assert "budget_tokens" not in json.dumps(m[k])

@@ -23,7 +23,7 @@ title: "Limitations"
 | Realism | **Case 11 (options), futures, swaps, multi-agent play not implemented** | `todo.txt` F1–F3 | implement | substantial |
 | Realism | **Composite markets blur attribution:** a result in M4 cannot be assigned to one case | `composites.py` | run single cases (supported) | small |
 | Method | **IC-B is very harsh at 756 days** (cash-only ruined at day 252; all passive baselines ruined) | `docs/initial_conditions.md` | soften the living-cost rule | none |
-| Method | **Opus "plain" is lowest effort, not zero reasoning** | `configs/models.json` | no fix available for that model | n/a |
+| Method | **"No reasoning" is implemented differently per provider** (Opus 5 and Haiku: thinking disabled; nano: minimal effort; local models: thinking off) | `configs/models.json` | none needed beyond reporting it | n/a |
 | Method | **Small local models may mostly measure instruction following** (qwen3.5:4b never finishes reasoning inside its budget) | invalid counts in results | add a mid-size local model | hardware |
 | Method | **Provider adapters were never exercised live before the run**; smoke tests are required | `todo.txt` V1 | live smoke tests (done in the run) | cents |
 | Method | **Prompt wording fixed; the format example may anchor answers.** The user prompt ends with a format example whose shares are all 0. In smoke tests every tiny local model answered all zeros, so "chose to hold" cannot be told from "copied the example" | `tradingsimbench/agents/llm.py` (`build_user`), smoke transcripts | run a with/without-example ablation on a cheap paid model | under $1 for nano and haiku at 63 days |
@@ -60,6 +60,6 @@ This is the limitation the benchmark owner wants stated most clearly.
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 5: method limits (4 sentences)"}
 1. **Sentence 1.** Say that the prompt wording was fixed and not tuned per model, so a model that needs different wording is disadvantaged.
 2. **Sentence 2.** Say that small local models may mostly test instruction following; report their invalid-action rates.
-3. **Sentence 3.** Say that "no reasoning" means different things across providers and that Opus's plain variant is lowest effort.
+3. **Sentence 3.** Say that "no reasoning" means different things across providers (list the three settings) and that Opus ran as Opus 5 with thinking disabled.
 4. **Sentence 4.** Say that no runs were repeated to isolate decision noise from seed noise.
 :::

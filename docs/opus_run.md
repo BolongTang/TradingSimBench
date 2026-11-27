@@ -1,9 +1,9 @@
-# Running Claude Opus 5.5 after the smoke test
+# Running Claude Opus 5 (thinking off)
 
-Scope: only `claude-opus-5-5` (key `opus`), **plain variant only** (the reasoning arm was removed on 2026-11-27 to save
-about $8.5). 15 runs: IC-A, IC-B, IC-C x markets M1-M5, 63 days, seed 0. Estimated cost about **$10.0**; Opus's own cap in
-`configs/models.json` is **$22**. Opus "plain" means lowest effort (Opus 5.5 cannot switch thinking off). It never runs the
-756-day horizon.
+Scope: only `claude-opus-5` (key `opus`), **plain variant only**, with **thinking disabled** (a true no-reasoning
+reference; the earlier smoke test was on Opus 5.5, which could only run at lowest effort). 15 runs: IC-A, IC-B, IC-C x markets
+M1-M5, 63 days, seed 0, standard 20-day prompt window. Estimated cost about **$12.5**; Opus's own cap in `configs/models.json`
+is **$22**. It never runs the 756-day horizon. Opus 5 has not been called yet, so step 3 is mandatory.
 
 ## 1. Get the latest code (important)
 Your smoke test ran on older code. The branch now has the 1,000-token reply budget (the 400-token limit cut Opus off
@@ -16,11 +16,15 @@ python -m pytest -q                      # expect: all pass
 ## 2. Environment
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
-export TSB_MAX_BUDGET_USD=15             # hard stop for this session (default is 50); the run needs about $10
+export TSB_MAX_BUDGET_USD=18             # hard stop for this session (default is 50); the run needs about $12.5
 ```
-Also set a monthly limit in the Anthropic console (about $15) as a second safety net.
+Also set a monthly limit in the Anthropic console (about $18) as a second safety net.
 
-## 3. Re-check Opus on the new prompt (about $0.03)
+## 3. First call to Opus 5 (about $0.04): ping and smoke
+```bash
+python -m tradingsimbench ping opus          # model claude-opus-5, thinking disabled
+```
+If this returns an HTTP 400 about thinking or effort settings, stop and paste the message. Then:
 ```bash
 python -m tradingsimbench run configs/smoke_opus.json --models configs/models.json
 ```
@@ -34,7 +38,7 @@ gunzip -c results/smoke/transcripts/*opus*plain*.jsonl.gz | head -c 3000
 ```bash
 python -m tradingsimbench budget configs/opus.json --models configs/models.json
 ```
-Expect about $9.97 and no `OVER CAP` line. (The 270 output tokens per call it assumes were measured in your smoke test.)
+Expect about $12.46 and no `OVER CAP` line. It assumes 270 output tokens per call, carried over from the Opus 5.5 smoke test: after step 3, check the real output tokens per call in the smoke result (`usage` out / calls) and tell me if it is far from 270.
 
 ## 5. Run it
 ```bash
@@ -60,13 +64,13 @@ for r in op:
           "ruined", r.get("ruined"))
 EOF
 ```
-Stop and look at a transcript if: a plain run costs more than about $1.50 (expected about $0.65), fallback days appear,
+Stop and look at a transcript if: a plain run costs more than about $1.50 (expected about $0.80), fallback days appear,
 or runs error out.
 
 ## 7. Finish and commit
 ```bash
 python -m tradingsimbench report results/official/official.jsonl > results/official/REPORT.md
-git add results/ && git commit -m "Add Opus 5.5 official runs" && git push
+git add results/ && git commit -m "Add Opus 5 official runs" && git push
 ```
 Results and transcripts are committed to the repo (project decision). Opus has one seed per cell, so report no
 standard deviation for it; any variance band shown is borrowed from nano/haiku and must be labelled as an assumption.

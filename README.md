@@ -13,10 +13,10 @@ scored on final net worth. MIT licensed.
 |---|---|
 | **3 initial conditions** | IC-A clean room ($500, long-only, no frictions) · IC-B the grind ($500, fees, 3% cash rate, living cost every 21 days = max($25, 20% of cash)) · IC-C leverage ($2,000, long-short, margin, 6% debt) |
 | **5 core markets** | M1 edges/lures/noise · M2 boom and bust · M3 crisis and peg break · M4 the market reacts to you · M5 signals and regimes (M6-M10 are extended markets, not in the official plan) |
-| **5 models** | qwen3.5:4b and gemma4:e4b (Ollama, free) · gpt-5-nano (low reasoning effort) · claude-haiku-5-5 · claude-opus-5-5 |
+| **5 models** | qwen3.5:4b and gemma4:e4b (Ollama, free) · gpt-5-nano (low reasoning effort) · claude-haiku-5-5 · claude-opus-5 (thinking off) |
 | **Variants** | plain · reasoning · tools · both |
 | **Horizons** | 63 days = the common horizon every model runs; 756 days (3 years) only for nano and haiku (the local 4B models and Opus never run it) |
-| **Budget** | hard cap **$50**, set by the env var `TSB_MAX_BUDGET_USD` (default 50); estimated spend about $31 |
+| **Budget** | hard cap **$50**, set by the env var `TSB_MAX_BUDGET_USD` (default 50); estimated spend about $34 |
 
 Compare models only within one (IC, market, days) table. IC-B is very harsh at 3 years by design:
 a cash-only account is ruined on day 252, and all passive baselines are ruined within 756 days.
@@ -80,7 +80,7 @@ Environment variables:
 |---|---|
 | `TSB_MAX_BUDGET_USD` | global hard spend cap across all paid models (default `50`); rebuilt from the results file on resume |
 | `OPENAI_API_KEY` | gpt-5-nano |
-| `ANTHROPIC_API_KEY` | claude-haiku-5-5, claude-opus-5-5 |
+| `ANTHROPIC_API_KEY` | claude-haiku-5-5, claude-opus-5 |
 
 Local models need an Ollama server on `localhost:11434` with `qwen3.5:4b` and
 `gemma4:e4b` pulled. Per-model caps live in `configs/models.json` (`budget_usd`).
@@ -105,5 +105,5 @@ Local models need an Ollama server on `localhost:11434` with `qwen3.5:4b` and
 - Provider adapters are tested only against payload construction and scripted clients;
   they have **not** been run against live endpoints. Do a 3-day smoke run per model first.
 - No paid or local-model results exist yet; running them needs your keys and Ollama (todo R1-R5).
-- Opus 5.5 cannot disable thinking, so its "plain" run is lowest effort.
+- Opus runs as claude-opus-5 with thinking disabled for "plain" (a true no-reasoning reference); it has not been smoke-tested yet (the 2026-11-27 smoke test was on Opus 5.5).
 - Case 11 (options), futures/swaps and multi-agent play are deferred.

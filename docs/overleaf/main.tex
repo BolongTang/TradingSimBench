@@ -61,7 +61,7 @@ the provider adapters were unit-tested but have never been run against live endp
 Setup and tests & 15 minutes \\
 Local smoke test (per model) & 5--15 minutes, plus model download \\
 API smoke test (per model) & 5 minutes, under \$0.10 in total for the three paid models \\
-Official run, paid stages & several hours wall-clock (rate limits), estimated \$31 of the \$50 cap \\
+Official run, paid stages & several hours wall-clock (rate limits), estimated \$34 of the \$50 cap \\
 Official run, local stages & depends on hardware: about 10{,}400 calls (7{,}560 gemma4 and 2{,}845 qwen35); about 45--48 hours of continuous running on an M4 Pro for the whole plan, about 28 hours for seed 0 alone (teammates' estimates) \\
 \bottomrule
 \end{tabularx}
@@ -211,7 +211,7 @@ The \cmd{gpt-5-nano} price was taken from public trackers; check it on OpenAI's 
 \begin{lstlisting}
 python -m tradingsimbench budget configs/official.json --models configs/models.json
 \end{lstlisting}
-Expect a table per stage and model, then a line \cmd{Estimated paid total} near \$31 against the \$50 cap.
+Expect a table per stage and model, then a line \cmd{Estimated paid total} near \$34 against the \$50 cap.
 Prompt size is measured; output, reasoning and tool token counts are assumptions (800 reasoning tokens per
 call). After the smoke run, compare the estimate to the real \cmd{run\_usd} and, if they differ a lot, override
 the assumptions in the spec:
@@ -226,7 +226,7 @@ python -m tradingsimbench report results/smoke/smoke.jsonl
 \end{lstlisting}
 The report's last column shows dollars per run. \textbf{Pass criteria:} paid models return \cmd{ok}; each run costs
 cents; transcripts show valid JSON; \cmd{run\_usd} is non-zero for paid models and zero for local models.
-For Opus, remember that \cmd{plain} means lowest effort because thinking cannot be disabled.
+For Opus, \cmd{plain} runs claude-opus-5 with thinking disabled (a true no-reasoning reference). Opus 5 has not been smoke-tested yet, so run the Opus ping and smoke steps again.
 
 \subsection{What the cap does}
 The harness keeps one spend ledger across all paid models. After each call it adds the provider-reported cost; once

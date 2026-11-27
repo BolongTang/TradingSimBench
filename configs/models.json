@@ -1,5 +1,5 @@
 {
-  "_comment": "The five published models (design_bible sec. 10.4, roster changed 2026-11-27). Prices are USD per million tokens. gpt-5-nano: $0.05 in / $0.40 out / $0.005 cached, checked against OpenAI's pricing page on 2026-11-24 (teammate); nano reasoning and both use reasoning_effort=low since 2026-11-27 (medium spent 4,000-4,600 tokens thinking and often returned no JSON); plain/tools use 'minimal', which is not the same as reasoning disabled. Anthropic prices/IDs from the Claude API model table (2026-11-03). Ollama models are free. Base reply budget is 1,000 tokens (reasoning adds reasoning_extra_tokens, tools add 600). Keys come from OPENAI_API_KEY / ANTHROPIC_API_KEY; the global spend cap is TSB_MAX_BUDGET_USD (default 50). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the same weights. Their options reasoning_fallback, send_seed and temperature_with_reasoning come from the local-models-4b branch and are IGNORED (with a warning) until that branch is integrated.",
+  "_comment": "The five published models (design_bible sec. 10.4, roster changed 2026-11-27). Prices are USD per million tokens. gpt-5-nano: $0.05 in / $0.40 out / $0.005 cached, checked against OpenAI's pricing page on 2026-11-24 (teammate); nano reasoning and both use reasoning_effort=low since 2026-11-27 (medium spent 4,000-4,600 tokens thinking and often returned no JSON); plain/tools use 'minimal', which is not the same as reasoning disabled. Anthropic prices/IDs from the Claude API model table (2026-11-03). Ollama models are free. Base reply budget is 1,000 tokens (reasoning adds reasoning_extra_tokens, tools add 600). Keys come from OPENAI_API_KEY / ANTHROPIC_API_KEY; the global spend cap is TSB_MAX_BUDGET_USD (default 50). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the same weights. Their options reasoning_fallback, send_seed and temperature_with_reasoning come from the local-models-4b branch and are IGNORED (with a warning) until that branch is integrated. Opus: claude-opus-5 ($5 in / $25 out per the Claude API model table, 2026-11-03) with thinking DISABLED for plain (Opus 5 allows it at effort high or below; Opus 5.5 does not), so plain is a true no-reasoning reference. The smoke test of 2026-11-27 was on claude-opus-5-5 and must be repeated for claude-opus-5.",
   "qwen35": {
     "provider": "openai_compat",
     "base_url": "http://localhost:11434/v1",
@@ -92,19 +92,18 @@
   },
   "opus": {
     "provider": "anthropic",
-    "model": "claude-opus-5-5",
+    "model": "claude-opus-5",
     "api_key_env": "ANTHROPIC_API_KEY",
-    "price_in": 4.0,
-    "price_out": 20.0,
-    "price_cache_read": 0.2,
+    "price_in": 5.0,
+    "price_out": 25.0,
     "reasoning_on": {
       "thinking": {
         "type": "adaptive"
       }
     },
     "reasoning_off": {
-      "output_config": {
-        "effort": "low"
+      "thinking": {
+        "type": "disabled"
       }
     },
     "budget_usd": 22,
@@ -114,6 +113,6 @@
     "token_assumptions": {
       "plain_out_tokens": 270
     },
-    "token_assumptions_note": "Measured in the 2026-11-27 smoke test: 4 calls, 892 output tokens (294, 400 (cut off at the old 400-token limit), 75, 123); Opus 'plain' (lowest effort) writes prose before the JSON. Reasoning-token cost is NOT yet measured (default 800)."
+    "token_assumptions_note": "plain_out_tokens=270 was MEASURED on Opus 5.5 at effort low in the 2026-11-27 smoke test (4 calls, 892 output tokens: 294, 400 (cut off at the old 400-token limit), 75, 123); that figure includes hidden thinking tokens. Opus 5 with thinking disabled (owner decision 2026-11-27) is not measured yet: re-measure at its smoke test and update this value."
   }
 }
