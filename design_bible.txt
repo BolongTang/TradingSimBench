@@ -262,14 +262,13 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
   Stage 9     cheap API plain references: 63d, 3 ICs, M1-M5, seeds 0-4 (nano, haiku)
   Stage 10    opus plain: 63d, 3 ICs, M1-M5, seed 0
   Stage 11    cheap API variants: reasoning, tools, both (nano, haiku)
-  Stage 12    opus reasoning: 63d, IC-B only, M1-M5, seed 0
-  Stage 13    cheap API full 3 years: 756d, 3 ICs, M1-M5, seed 0, plain only
+  Stage 12    cheap API full 3 years: 756d, 3 ICs, M1-M5, seed 0, plain only
   Extended markets M6-M10 are NOT part of the official plan (local compute); they remain available.
   Opus never runs the full horizon; no local model runs it (about 12x the cost). Baselines run in every stage.
   Compare models ONLY within a (IC, market, days) table. Markets schedule events as a FRACTION of the
   horizon (crash dates, peg break, pattern break), so a 63-day market is not the first 63 days of a
   756-day market; do not splice horizons. Single-seed Opus cells borrow their variance band from the
-  cheaper tiers and must be labelled as such (P10, 8.2). Estimated paid spend about $40 of the $50 cap.
+  cheaper tiers and must be labelled as such (P10, 8.2). Estimated paid spend about $31 of the $50 cap.
 
 11. BUDGET (hard cap $50)
 ------------------------
@@ -280,7 +279,7 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
 11.2 Per-model caps (models.json budget_usd): nano 11, haiku 15, opus 22 (sum 48).
 11.3 Pre-flight: `tsb budget spec --models models.json`. Prompt size is measured on a
      real prompt; output, reasoning (800 tokens) and tool (1.5 calls/day) counts are
-     assumptions. Current estimate about $39 of $50 (Opus per-model token assumption, 2026-11-27). Real spend is read from provider
+     assumptions. Current estimate about $31 of $50 (Opus plain only, 2026-11-27). Real spend is read from provider
      usage and is the only authority.
 11.4 Cache is not assumed (the stable prefix is far below provider minimum cache sizes).
 
@@ -333,3 +332,7 @@ CHANGELOG
                   qwen3.5:4b + gemma4:e4b replacing the tiny models, local plan restaged from the local-models-4b
                   branch (63 days only); scoring-time prompt clarification declined; branches NOT integrated
                   (owner waits for a meeting). Local-only options of the other branch are ignored with a warning.
+2026-11-27  v0.6  Opus reasoning arm REMOVED from the plan (owner decision): Opus runs plain only (3 ICs x M1-M5,
+                  63 days, seed 0). Saves about $8.5; Opus about $10 of its $22 cap; planned paid total about $31.
+                  Opus 'plain' stays lowest effort. The design question "does reasoning help" is answered with
+                  nano, haiku and gemma4 only.

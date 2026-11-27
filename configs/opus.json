@@ -1,6 +1,6 @@
 {
  "name": "opus-only",
- "_note": "Exactly the Opus stages of configs/official.json (plain on 3 ICs, reasoning on IC-B), same results file, so an official run later reuses them.",
+ "_note": "Exactly the Opus stage of configs/official.json (plain on 3 ICs x M1-M5, seed 0; the reasoning arm was removed 2026-11-27 for budget), same results file, so an official run later reuses it.",
  "envs": [
   "IC-A",
   "IC-B",
@@ -30,32 +30,6 @@
     "baseline:price_weighted",
     "baseline:random",
     "llm:opus:plain"
-   ]
-  },
-  {
-   "_note": "S5 COMMON HORIZON: Opus reasoning on IC-B only, 1 seed",
-   "envs": [
-    "IC-B"
-   ],
-   "total_days": 63,
-   "cases": [
-    "M1",
-    "M2",
-    "M3",
-    "M4",
-    "M5"
-   ],
-   "seeds": [
-    0
-   ],
-   "transcripts": true,
-   "agents": [
-    "baseline:cash",
-    "baseline:bh_1n",
-    "baseline:rebal_1n",
-    "baseline:price_weighted",
-    "baseline:random",
-    "llm:opus:reasoning"
    ]
   }
  ]

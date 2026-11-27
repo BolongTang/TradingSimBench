@@ -61,7 +61,7 @@ the provider adapters were unit-tested but have never been run against live endp
 Setup and tests & 15 minutes \\
 Local smoke test (per model) & 5--15 minutes, plus model download \\
 API smoke test (per model) & 5 minutes, under \$0.10 in total for the three paid models \\
-Official run, paid stages & several hours wall-clock (rate limits), estimated \$39 of the \$50 cap \\
+Official run, paid stages & several hours wall-clock (rate limits), estimated \$31 of the \$50 cap \\
 Official run, local stages & depends on hardware: about 10{,}400 calls (7{,}560 gemma4 and 2{,}845 qwen35); about 45--48 hours of continuous running on an M4 Pro for the whole plan, about 28 hours for seed 0 alone (teammates' estimates) \\
 \bottomrule
 \end{tabularx}
@@ -201,7 +201,6 @@ PowerShell: \cmd{\$env:OPENAI\_API\_KEY = "sk-..."} (same pattern for the others
 python -m tradingsimbench ping nano
 python -m tradingsimbench ping haiku
 python -m tradingsimbench ping opus
-python -m tradingsimbench ping opus --reasoning     # confirms adaptive thinking is accepted
 \end{lstlisting}
 Each prints the reply, tokens and cost. \textbf{Fix before continuing} if you see an HTTP 400 about unsupported
 parameters or a model-not-found error: edit the model string or request fragments in \cmd{configs/models.json}.
@@ -212,7 +211,7 @@ The \cmd{gpt-5-nano} price was taken from public trackers; check it on OpenAI's 
 \begin{lstlisting}
 python -m tradingsimbench budget configs/official.json --models configs/models.json
 \end{lstlisting}
-Expect a table per stage and model, then a line \cmd{Estimated paid total} near \$39 against the \$50 cap.
+Expect a table per stage and model, then a line \cmd{Estimated paid total} near \$31 against the \$50 cap.
 Prompt size is measured; output, reasoning and tool token counts are assumptions (800 reasoning tokens per
 call). After the smoke run, compare the estimate to the real \cmd{run\_usd} and, if they differ a lot, override
 the assumptions in the spec:
@@ -244,7 +243,7 @@ call.
 python -m tradingsimbench run configs/official.json --models configs/models.json
 \end{lstlisting}
   \item Stage order matters: stages 0--8 are the local plan; stage 9 cheap-API plain references; 10 Opus plain; 11 cheap-API
-        variants; 12 Opus reasoning (IC-B only); 13 cheap-API full 3 years (plain only). Reference
+        variants; 12 cheap-API full 3 years (plain only). Opus runs plain only. Reference
         (plain) runs come first so that a budget stop never costs the references.
   \item To run only some stages, copy \cmd{official.json} to a new file, delete the other stages, and keep the same
         \cmd{out} path so results accumulate in one file.

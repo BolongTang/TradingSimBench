@@ -1,6 +1,6 @@
 {
  "name": "smoke-opus",
- "_note": "3-day Opus re-check after the 2026-11-27 changes (1,000-token reply budget, tool reminder). About $0.05.",
+ "_note": "3-day Opus re-check after the 2026-11-27 changes (1,000-token reply budget). Plain only. About $0.03.",
  "envs": [
   "IC-A"
  ],
@@ -16,7 +16,6 @@
  "out": "results/smoke/smoke_opus.jsonl",
  "agents": [
   "baseline:cash",
-  "llm:opus:plain",
-  "llm:opus:reasoning"
+  "llm:opus:plain"
  ]
 }

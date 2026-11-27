@@ -32,7 +32,7 @@ The reasoning switch is a request-body fragment in `models.json`:
 | gemma4 | `{"reasoning_effort": "medium"}` | `{"reasoning_effort": "none"}` | all four |
 | nano | `{"reasoning_effort": "low"}` (was medium until 2026-11-27) | `{"reasoning_effort": "minimal"}` | all four |
 | haiku | `{"thinking": {"type": "adaptive"}}` | `{"thinking": {"type": "disabled"}, "output_config": {"effort": "low"}}` | all four |
-| opus | `{"thinking": {"type": "adaptive"}}` | `{"output_config": {"effort": "low"}}` | plain (all ICs), reasoning (IC-B only) |
+| opus | `{"thinking": {"type": "adaptive"}}` | `{"output_config": {"effort": "low"}}` | plain only (3 ICs x M1-M5, 1 seed); the reasoning arm was removed 2026-11-27 for budget |
 
 Important per-model facts:
 - **Opus 5.5 cannot disable thinking.** Its "plain" run is *lowest effort* (`effort: low`), accepted by the
@@ -81,8 +81,8 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 **Per-model overrides.** A model's entry in `configs/models.json` may carry `token_assumptions`
 (keys of `tradingsimbench/budget.py` `DEFAULTS`, e.g. `plain_out_tokens`). Opus uses
 `plain_out_tokens: 270` (measured in the 2026-11-27 smoke test: 892 output tokens over 4 calls; 'plain' is
-lowest effort but still writes prose before the JSON, so the default of about 84 was too low). Opus's reasoning-token
-cost is still unmeasured (default 800 per call). The planner prints **OVER CAP** and a warning when a model's estimate
+lowest effort but still writes prose before the JSON, so the default of about 84 was too low). Opus runs plain only, so its
+reasoning-token cost is not needed. The planner prints **OVER CAP** and a warning when a model's estimate
 exceeds its `budget_usd`.
 
 **Cost per run (market M1, IC-A prompt size, estimates):**
@@ -110,11 +110,11 @@ exceeds its `budget_usd`.
 | gemma4 | 7,560 | 0 | - |
 | nano | 30,240 | 9.01 | 11 |
 | haiku | 30,240 | 12.46 | 15 |
-| opus | 1,260 | 18.49 | 22 |
-| **Total paid** | | **39.96** | hard cap 50 |
+| opus | 1,260 | 9.97 | 22 |
+| **Total paid** | | **31.43** | hard cap 50 |
 
 Why Opus has so few runs: one 756-day Opus run costs about $4.7 (plain) to $17+ (reasoning), so Opus
-runs only the 63-day common horizon, one seed, plain on all ICs and reasoning on IC-B only. Its variance
+runs only the 63-day common horizon, one seed, plain only on all ICs (the reasoning arm, planned on IC-B only, was removed on 2026-11-27 to save about $8.5 and the guesswork in its token cost). The opus reasoning/tools/both rows above are shown for reference only. Its variance
 band is borrowed from the cheaper models and must be labelled as such.
 
 ## 4. Candidates considered

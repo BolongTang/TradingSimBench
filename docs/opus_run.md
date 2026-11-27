@@ -1,8 +1,9 @@
 # Running Claude Opus 5.5 after the smoke test
 
-Scope: only `claude-opus-5-5` (key `opus`). 20 runs, 63 days each, one seed. Estimated cost about **$18.5**
-(plain on 3 ICs $10.0 + reasoning on IC-B $8.5); Opus's own cap in `configs/models.json` is **$22**.
-Opus "plain" means lowest effort (Opus 5.5 cannot switch thinking off). It never runs the 756-day horizon.
+Scope: only `claude-opus-5-5` (key `opus`), **plain variant only** (the reasoning arm was removed on 2026-11-27 to save
+about $8.5). 15 runs: IC-A, IC-B, IC-C x markets M1-M5, 63 days, seed 0. Estimated cost about **$10.0**; Opus's own cap in
+`configs/models.json` is **$22**. Opus "plain" means lowest effort (Opus 5.5 cannot switch thinking off). It never runs the
+756-day horizon.
 
 ## 1. Get the latest code (important)
 Your smoke test ran on older code. The branch now has the 1,000-token reply budget (the 400-token limit cut Opus off
@@ -15,15 +16,15 @@ python -m pytest -q                      # expect: all pass
 ## 2. Environment
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
-export TSB_MAX_BUDGET_USD=25             # hard stop for this session (default is 50)
+export TSB_MAX_BUDGET_USD=15             # hard stop for this session (default is 50); the run needs about $10
 ```
-Also set a monthly limit in the Anthropic console (about $25) as a second safety net.
+Also set a monthly limit in the Anthropic console (about $15) as a second safety net.
 
-## 3. Re-check Opus on the new prompt (about $0.05)
+## 3. Re-check Opus on the new prompt (about $0.03)
 ```bash
 python -m tradingsimbench run configs/smoke_opus.json --models configs/models.json
 ```
-Expect: `status ok`, `invalid-fallback-days=0`, and no reply cut off (day-2 replies used to hit the old 400-token limit).
+Plain only, 3 days. Expect: `status ok`, `invalid-fallback-days=0`, and no reply cut off (day-2 replies used to hit the old 400-token limit).
 Read the transcript with `gunzip -c` (not `zcat` on a Mac):
 ```bash
 gunzip -c results/smoke/transcripts/*opus*plain*.jsonl.gz | head -c 3000
@@ -33,14 +34,14 @@ gunzip -c results/smoke/transcripts/*opus*plain*.jsonl.gz | head -c 3000
 ```bash
 python -m tradingsimbench budget configs/opus.json --models configs/models.json
 ```
-Expect about $18.49 and no `OVER CAP` line. (The Opus reasoning-token cost is still a guess: 800 tokens per call.)
+Expect about $9.97 and no `OVER CAP` line. (The 270 output tokens per call it assumes were measured in your smoke test.)
 
 ## 5. Run it
 ```bash
 python -m tradingsimbench run configs/opus.json --models configs/models.json
 ```
-- Two stages: plain on IC-A/IC-B/IC-C x markets M1-M5 (15 runs), then reasoning on IC-B x M1-M5 (5 runs).
-- Plain should take roughly 40 minutes (about 2.6 s per call in your smoke test); reasoning is slower and not yet timed.
+- One stage: plain on IC-A/IC-B/IC-C x markets M1-M5 (15 runs, 945 calls).
+- It should take roughly 40 minutes (about 2.6 s per call in your smoke test).
 - Safe to interrupt (Ctrl-C) and re-run: finished runs are skipped. Use `tmux` or `nohup` for long sessions.
 - Results append to `results/official/official.jsonl`; paid-model transcripts go to `results/official/transcripts/`.
 - If the budget cap is reached, the interrupted run is recorded `incomplete` and the run stops. Raise

@@ -117,7 +117,8 @@ def test_site_placeholder_mode(H):
                H.borrowed_band_table):
         out = fn(df, 63).data
         assert "—" in out
-    assert "nano · plain" in H.perf_table(df, 63).data and "opus · reasoning" in H.perf_table(df, 63).data
+    assert "nano · plain" in H.perf_table(df, 63).data and "opus · plain" in H.perf_table(df, 63).data
+    assert "opus · reasoning" not in H.perf_table(df, 63).data  # removed from the plan 2026-11-27
     assert "opus" not in H.perf_table(df, 756).data  # Opus is not planned at the full horizon
     H.cost_table(df)
     for f in (H.fig_returns(df, 63), H.fig_survival(df, 63), H.fig_equity(df, 63, "IC-A", "M1")):
@@ -229,7 +230,7 @@ def test_opus_specs_match_official_and_fit_the_cap():
     _, per, _ = plan(opus, m, 50.0)
     assert set(per) == {"opus"} and per["opus"] <= m["opus"]["budget_usd"]
     smoke = json.loads(read("configs/smoke_opus.json"))
-    assert smoke["total_days"] == 3 and {a for a in smoke["agents"] if a.startswith("llm:")} == {"llm:opus:plain", "llm:opus:reasoning"}
+    assert smoke["total_days"] == 3 and {a for a in smoke["agents"] if a.startswith("llm:")} == {"llm:opus:plain"}
     doc = read("docs/opus_run.md")
     for needle in ("configs/opus.json", "configs/smoke_opus.json", "TSB_MAX_BUDGET_USD", "gunzip -c", f"${per['opus']:.1f}"):
         assert needle in doc, needle
