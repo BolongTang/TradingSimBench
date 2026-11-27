@@ -265,7 +265,7 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
   FRACTION of the horizon (crash dates, peg break, pattern break), so a 63-day market is
   not the first 63 days of a 756-day market; do not splice horizons.
   Single-seed Opus cells borrow their variance band from the cheaper tiers and must be
-  labelled as such in any report (P10, 8.2). Estimated paid spend about $33 of the $50 cap.
+  labelled as such in any report (P10, 8.2). Estimated paid spend about $39 of the $50 cap.
 
 11. BUDGET (hard cap $50)
 ------------------------
@@ -276,7 +276,7 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
 11.2 Per-model caps (models.json budget_usd): nano 11, haiku 15, opus 22 (sum 48).
 11.3 Pre-flight: `tsb budget spec --models models.json`. Prompt size is measured on a
      real prompt; output, reasoning (800 tokens) and tool (1.5 calls/day) counts are
-     assumptions. Current estimate about $33 of $50. Real spend is read from provider
+     assumptions. Current estimate about $39 of $50 (Opus per-model token assumption, 2026-11-27). Real spend is read from provider
      usage and is the only authority.
 11.4 Cache is not assumed (the stable prefix is far below provider minimum cache sizes).
 
@@ -320,3 +320,7 @@ CHANGELOG
                   (3) prompt A/B for the zero-share format example before the official run:
                   configs/ab_example.json + configs/models_ab.json (agent.format_example=false arm),
                   about $0.75 extra spend; the with-example arm shares keys with official stage S2.
+2026-11-27  v0.4a cost planner: per-model token assumptions (models.json "token_assumptions"); Opus plain
+                  assumed at 270 output tokens/call (measured). Planned paid total about $39 (Opus ~$18.5
+                  of its $22 cap). Planner now flags OVER CAP. Other branches' findings (haiku5.5, gpt-5-nano,
+                  local-models-4b) reviewed but NOT yet merged or encoded; see todo.

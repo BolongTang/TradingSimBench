@@ -63,6 +63,13 @@ instruments). **Output, reasoning and tool token counts are assumptions**: plain
 instrument (about 84 tokens), reasoning +800 tokens, tools 1.5 extra rounds per day (each +200 output,
 input x2.65), 3% retry overhead. Real spend comes from provider usage and is the only authority.
 
+**Per-model overrides.** A model's entry in `configs/models.json` may carry `token_assumptions`
+(keys of `tradingsimbench/budget.py` `DEFAULTS`, e.g. `plain_out_tokens`). Opus uses
+`plain_out_tokens: 270` (measured in the 2026-11-27 smoke test: 892 output tokens over 4 calls; 'plain' is
+lowest effort but still writes prose before the JSON, so the default of about 84 was too low). Opus's reasoning-token
+cost is still unmeasured (default 800 per call). The planner prints **OVER CAP** and a warning when a model's estimate
+exceeds its `budget_usd`.
+
 **Cost per run (market M1, IC-A prompt size, estimates):**
 
 | Model | Variant | Input tok/call | Output tok/call | $ per 63-day run | $ per 756-day run |
@@ -75,10 +82,10 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 | haiku | reasoning | 1,168 | 884 | 0.036 | 0.44 |
 | haiku | tools | 3,182 | 384 | 0.033 | 0.40 |
 | haiku | both | 3,182 | 1,184 | 0.059 | 0.71 |
-| opus | plain | 1,168 | 84 | 0.41 | 4.95 |
-| opus | reasoning | 1,168 | 884 | 1.45 | 17.40 |
-| opus | tools | 3,182 | 384 | 1.32 | 15.89 |
-| opus | both | 3,182 | 1,184 | 2.36 | 28.35 |
+| opus | plain | 1,168 | 270 | 0.65 | 7.84 |
+| opus | reasoning | 1,168 | 1,070 | 1.69 | 20.30 |
+| opus | tools | 3,182 | 570 | 1.57 | 18.79 |
+| opus | both | 3,182 | 1,370 | 2.60 | 31.25 |
 
 **Planned spend per model (configs/official.json, estimates):**
 
@@ -88,8 +95,8 @@ input x2.65), 3% retry overhead. Real spend comes from provider usage and is the
 | deepseek | 128,520 | 0 | - |
 | nano | 30,240 | 8.23 | 11 |
 | haiku | 30,240 | 12.46 | 15 |
-| opus | 1,260 | 13.67 | 22 |
-| **Total paid** | | **34.35** | hard cap 50 |
+| opus | 1,260 | 18.49 | 22 |
+| **Total paid** | | **39.18** | hard cap 50 |
 
 Why Opus has so few runs: one 756-day Opus run costs about $4.7 (plain) to $17+ (reasoning), so Opus
 runs only the 63-day common horizon, one seed, plain on all ICs and reasoning on IC-B only. Its variance

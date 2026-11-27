@@ -12,7 +12,7 @@ CONFIRM
      local models and the two cheap API models; Opus never runs it. The site computes both horizons
      from the data.
 [C3] Plan changes made for that: cheap API models get 5 seeds at 63 days, 1 seed at 756 days (plain only);
-     Opus 1 seed, reasoning on IC-B only. Estimated paid total about $33 of the $50 cap.
+     Opus 1 seed, reasoning on IC-B only. Estimated paid total about $39 of the $50 cap (2026-11-27 Opus update).
 
 WRITE BY HAND (site/)
 ---------------------
@@ -40,6 +40,27 @@ run the format-example A/B (configs/ab_example.json) before the official run, th
 
 DECIDED 2026-11-23: no prompt tuning on tiny models; strict parser, structured output stays off; no 7-8B local
 models (hardware). Expect qwen/deepseek to mostly measure instruction following and to use no tools.
+
+
+TEAM BRANCHES REVIEWED 2026-11-27 (opus5.5 = same commit as this branch; haiku5.5, gpt-5-nano, local-models-4b are
+separate lines of work by teammates, NOT merged here). Decisions needed from the owner:
+[T1] max_tokens base 400 -> 1000 (haiku5.5, gpt-5-nano, local-models-4b all made it; matches Opus smoke: a 400-token
+     reply was cut off). Safe: it is a ceiling. WAITING for owner go-ahead to apply here.
+[T2] Tool reminder line appended to the daily user message for tools/both only. Verified on haiku5.5 data:
+     without it 0 tool calls in 150 runs; with it haiku:tools 3,927 calls in 75/75 runs (haiku:both only 51 calls in
+     35/75 runs). Same text is already on the nano and local branches. WAITING.
+[T3] nano reasoning/both medium -> low (gpt-5-nano branch). Verified on its data: 3-day diag low $0.0028 vs medium
+     $0.0186, 3K vs 19-26K output tokens; at 63 days nano medium measured about $0.077 (reasoning) and $0.173 (both)
+     per run, so nano medium would cost about $21 against its $11 cap; low about $7. n is tiny (1 run per diag cell).
+     The medium truncation behaviour is a reportable finding. WAITING.
+[T4] Local models: local-models-4b documents gemma4:e4b + qwen3.5:4b (and a gemma4:26b Colab run) replacing
+     qwen2.5:0.5b/deepseek-r1:1.5b; qwen3.5:4b reasoning is cut off at the 3,000-token budget (reported as a finding).
+     This changes the published model roster (bible 10.4) and models.md. WAITING.
+[T5] Spend so far on teammate branches (from their results files): haiku about $14 (of which $3.4 was a superseded
+     tools run), nano about $3. Each branch has its own ledger, so the $50 cap is NOT shared yet; merging results into one
+     file makes the ledger rebuild from run_usd and fixes that.
+[T6] Integration: these branches edit the same files (llm.py, clients.py, runner.py, engine.py, sandbox.py).
+     Suggested order: haiku5.5 (small) -> gpt-5-nano (large: progress/checkpoint/runner) -> local-models-4b.
 
 UNVERIFIED / RISKS
 ------------------

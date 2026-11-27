@@ -16,7 +16,7 @@ scored on final net worth. MIT licensed.
 | **5 models** | qwen2.5:0.5b and deepseek-r1:1.5b (Ollama, free) · gpt-5-nano · claude-haiku-5-5 · claude-opus-5-5 |
 | **Variants** | plain · reasoning · tools · both |
 | **Horizons** | 63 days = the common horizon every model runs; 756 days (3 years) for local models and the two cheap API models; Opus never runs 3 years |
-| **Budget** | hard cap **$50**, set by the env var `TSB_MAX_BUDGET_USD` (default 50); estimated spend about $33 |
+| **Budget** | hard cap **$50**, set by the env var `TSB_MAX_BUDGET_USD` (default 50); estimated spend about $39 |
 
 Compare models only within one (IC, market, days) table. IC-B is very harsh at 3 years by design:
 a cash-only account is ruined on day 252, and all passive baselines are ruined within 756 days.

@@ -97,6 +97,10 @@
     "budget_usd": 22,
     "agent": {
       "reasoning_extra_tokens": 6000
-    }
+    },
+    "token_assumptions": {
+      "plain_out_tokens": 270
+    },
+    "token_assumptions_note": "Measured in the 2026-11-27 smoke test: 4 calls, 892 output tokens (294, 400 (cut off at the old 400-token limit), 75, 123); Opus 'plain' (lowest effort) writes prose before the JSON. Reasoning-token cost is NOT yet measured (default 800)."
   }
 }

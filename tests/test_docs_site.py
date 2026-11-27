@@ -193,3 +193,24 @@ def test_example_ab_config_differs_only_by_format_example():
     from tradingsimbench.agents import make_agent
     assert make_agent("llm:nano_noex:plain", m, {}).format_example is False
     assert make_agent("llm:nano:plain", m, {}).format_example is True
+
+
+def test_per_model_token_assumptions_and_over_cap_flag():
+    from tradingsimbench.budget import assumptions_for, plan, render
+    m = load_models(str(ROOT / "configs/models.json"))
+    spec = json.loads(read("configs/official.json"))
+    assert m["opus"]["token_assumptions"]["plain_out_tokens"] == 270
+    assert assumptions_for(spec, m["opus"])["plain_out_tokens"] == 270
+    assert assumptions_for(spec, m["nano"])["plain_out_tokens"] is None  # others keep the default
+    _, with_override, _ = plan(spec, m, 50.0)
+    m2 = json.loads(json.dumps(m))
+    m2["opus"].pop("token_assumptions")
+    _, without, _ = plan(spec, m2, 50.0)
+    assert with_override["opus"] > 1.2 * without["opus"]  # verbose prose before the JSON costs real money
+    assert with_override["nano"] == pytest.approx(without["nano"])
+    m3 = json.loads(json.dumps(m))
+    m3["opus"]["budget_usd"] = 5
+    rows, per, calls = plan(spec, m3, 50.0)
+    out = render(rows, per, calls, m3, 50.0)
+    assert "OVER CAP" in out and "WARNING" in out
+    assert "OVER CAP" not in render(*plan(spec, m, 50.0), m, 50.0)
