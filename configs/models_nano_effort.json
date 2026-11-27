@@ -1,5 +1,5 @@
 {
-  "_comment": "Diagnostic only. Not the published GPT-5 nano config. configs/models.json and configs/models_nano.json stay on reasoning_effort=medium with the same completion ceilings. nano_low and nano_medium differ only in reasoning_on.reasoning_effort. Prices are USD per million tokens, verified 2026-11-24. budget_usd is a per-client backstop; the run must also set TSB_MAX_BUDGET_USD=0.50 and TSB_BUDGET_MARGIN_USD=0.05 so both clients share one $0.50 cap.",
+  "_comment": "Diagnostic only. Not the published GPT-5 nano config. The published reasoning effort is low in configs/models.json and configs/models_nano.json. This file keeps the earlier low-versus-medium comparison. nano_low and nano_medium differ only in reasoning_on.reasoning_effort. Prices are USD per million tokens, verified 2026-11-24. budget_usd is a per-client backstop; the run must also set TSB_MAX_BUDGET_USD=0.50 and TSB_BUDGET_MARGIN_USD=0.05 so both clients share one $0.50 cap.",
   "nano_low": {
     "provider": "openai_compat",
     "model": "gpt-5-nano",

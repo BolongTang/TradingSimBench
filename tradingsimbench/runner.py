@@ -143,7 +143,8 @@ def _completion_from_wal(row: dict) -> Completion:
     )
 
 
-def progress_report(spec: dict, out: str | None = None) -> str:
+def progress_report(spec: dict, out: str | None = None, *, follow: bool = True,
+                    borrowed: dict | None = None) -> str:
     out = out or spec.get("out", "results/run.jsonl")
     records = _read(out)
     done = {r["key"] for r in records if r.get("status") == "ok"}
@@ -170,6 +171,11 @@ def progress_report(spec: dict, out: str | None = None) -> str:
     incomplete = [r for r in records if r.get("status") != "ok" and r.get("key") not in done]
     if incomplete:
         lines.append(f"result lines that are not ok: {len(incomplete)} (a later ok line supersedes the same key)")
+    try:
+        from .progress import progress_lines
+        lines.extend(progress_lines(spec, follow=follow, borrowed=borrowed, out=out))
+    except Exception as exc:
+        lines.append(f"progress detail unavailable ({type(exc).__name__})")
     return "\n".join(lines)
 
 
@@ -191,43 +197,62 @@ def run_grid(spec: dict, models_path: str | None = None, log=print, *,
     skipped_variants: set = set()
     fails: dict = {}  # model -> consecutive failed runs
     control = RunControl()
+    session_started = time.time()
     previous_sigint = signal.getsignal(signal.SIGINT) if handle_sigint else None
     if handle_sigint:
         signal.signal(signal.SIGINT, control.request_stop)
 
     try:
         with open(out, "a") as fout:
-            for st in stages_of(spec):
-                days = st.get("total_days")
-                note = st.get("_note") or st.get("name") or ""
-                if note:
-                    log(f"[stage] {note}")
-                envs = resolve_envs(st["envs"], days)
-                budgets = st.get("budget_usd", {})
-                tdir = os.path.join(os.path.dirname(out) or ".", "transcripts") if st.get("transcripts") else None
-                if tdir:
-                    os.makedirs(tdir, exist_ok=True)
-                for env_name, env in envs.items():
-                    for case_key in st["cases"]:
-                        for agent_spec in st["agents"]:
-                            for seed in st["seeds"]:
-                                if control.stop:
-                                    raise Interrupted(control.completed_day, "stopped between runs")
-                                key = run_key(env_name, case_key, agent_spec, seed, env.total_days)
-                                if key in done:
-                                    continue
-                                model = agent_spec.split(":")[1] if agent_spec.startswith("llm:") else None
-                                if model in exhausted:
-                                    continue
-                                _run_one(
-                                    spec_out=out, fout=fout, key=key, env_name=env_name, env=env,
-                                    case_key=case_key, agent_spec=agent_spec, seed=seed, st=st,
-                                    models=models, clients=clients, budgets=budgets, ledger=ledger,
-                                    tdir=tdir, log=log, exhausted=exhausted, skipped_variants=skipped_variants,
-                                    fails=fails, control=control, stop_before_day=stop_before_day,
-                                    stop_after_completions=stop_after_completions)
-                                if rec_done(out, key):
-                                    done.add(key)
+            for recovery in range(4):
+                for st in stages_of(spec):
+                    days = st.get("total_days")
+                    note = st.get("_note") or st.get("name") or ""
+                    if note and recovery == 0:
+                        log(f"[stage] {note}")
+                    envs = resolve_envs(st["envs"], days)
+                    budgets = st.get("budget_usd", {})
+                    tdir = os.path.join(os.path.dirname(out) or ".", "transcripts") if st.get("transcripts") else None
+                    if tdir:
+                        os.makedirs(tdir, exist_ok=True)
+                    for env_name, env in envs.items():
+                        for case_key in st["cases"]:
+                            for agent_spec in st["agents"]:
+                                for seed in st["seeds"]:
+                                    if control.stop:
+                                        raise Interrupted(control.completed_day, "stopped between runs")
+                                    key = run_key(env_name, case_key, agent_spec, seed, env.total_days)
+                                    if key in done:
+                                        continue
+                                    model = agent_spec.split(":")[1] if agent_spec.startswith("llm:") else None
+                                    if model in exhausted:
+                                        continue
+                                    _run_one(
+                                        spec_out=out, fout=fout, key=key, env_name=env_name, env=env,
+                                        case_key=case_key, agent_spec=agent_spec, seed=seed, st=st,
+                                        models=models, clients=clients, budgets=budgets, ledger=ledger,
+                                        tdir=tdir, log=log, exhausted=exhausted, skipped_variants=skipped_variants,
+                                        fails=fails, control=control, stop_before_day=stop_before_day,
+                                        stop_after_completions=stop_after_completions, spec=spec,
+                                        session_started=session_started)
+                                    if rec_done(out, key):
+                                        done.add(key)
+                unfinished = []
+                for key in jobs:
+                    if key in done:
+                        continue
+                    agent_spec = key.split("|")[2]
+                    model = agent_spec.split(":")[1] if agent_spec.startswith("llm:") else None
+                    if model in exhausted:
+                        continue
+                    unfinished.append(key)
+                if not unfinished or recovery == 3:
+                    if unfinished:
+                        log(f"[incomplete] {len(unfinished)} runs are still not ok. "
+                            "Checkpoints were kept. Resume the same command to continue.")
+                    break
+                log(f"[recover] {len(unfinished)} runs are not ok. "
+                    "Resuming them from the last checkpoint, without repeating saved calls.")
     except Interrupted as exc:
         log(f"[pause] {exc}. Re-run the same command to continue from the last completed day. "
             "Checkpoints were not deleted.")
@@ -242,9 +267,26 @@ def rec_done(out: str, key: str) -> bool:
     return any(r.get("key") == key and r.get("status") == "ok" for r in _read(out))
 
 
+def _is_transient(exc: BaseException) -> bool:
+    """A dropped connection or timeout. The checkpoint is still valid, so the run can resume."""
+    return isinstance(exc, (ConnectionError, TimeoutError))
+
+
+def _emit_progress(log, spec, *, session_started, current=None) -> None:
+    """Progress display must never stop a paid run."""
+    try:
+        from .progress import progress_lines
+        now = time.time()
+        for line in progress_lines(spec, follow=True, session_started=session_started,
+                                   current=current, now=now):
+            log("[progress] " + line)
+    except Exception as exc:
+        log(f"[progress] display skipped ({type(exc).__name__})")
+
+
 def _run_one(*, spec_out, fout, key, env_name, env, case_key, agent_spec, seed, st, models, clients,
              budgets, ledger, tdir, log, exhausted, skipped_variants, fails, control,
-             stop_before_day, stop_after_completions):
+             stop_before_day, stop_after_completions, spec=None, session_started=None):
     model = agent_spec.split(":")[1] if agent_spec.startswith("llm:") else None
     ckpt_path, wal_path = checkpoint_paths(spec_out, key)
     tfile = None
@@ -323,6 +365,16 @@ def _run_one(*, spec_out, fout, key, env_name, env, case_key, agent_spec, seed, 
            "seed": seed, "days": env.total_days, "title": get_case(case_key).title,
            "git": head}
     outcome = None
+
+    def progress_now(day: int, *, in_progress: bool) -> None:
+        if spec is None:
+            return
+        saved = day - 1 if in_progress else day
+        _emit_progress(log, spec, session_started=session_started, current={
+            "env": env_name, "case": str(case_key), "agent": agent_spec, "seed": seed,
+            "day": day, "saved": max(saved, 0), "total": env.total_days, "in_progress": in_progress,
+        })
+
     try:
         def on_day(state, fp=current_fp):
             state = dict(state)
@@ -331,13 +383,15 @@ def _run_one(*, spec_out, fout, key, env_name, env, case_key, agent_spec, seed, 
                          identity={"env": env.to_dict(), "case": str(case_key), "agent": agent_spec,
                                    "seed": seed, "days": env.total_days})
             save_checkpoint(ckpt_path, state)
+            if model:
+                progress_now(day_box["day"], in_progress=False)
 
         res = simulate(
             get_case(case_key), agent, env, seed, max_retries=st.get("max_retries", 2),
             replay_targets=(saved or {}).get("targets") or [],
             verify_state=saved, agent_restore=(saved or {}).get("agent"),
-            on_day_complete=on_day, stop_control=control, stop_before_day=stop_before_day,
-            day_box=day_box)
+            on_day_complete=on_day, stop_control=control,
+            stop_before_day=stop_before_day, day_box=day_box)
         rec.update(status="ok", **res.to_dict(st.get("include_history", True)))
         outcome = "ok"
     except BudgetExceeded as e:
@@ -346,13 +400,17 @@ def _run_one(*, spec_out, fout, key, env_name, env, case_key, agent_spec, seed, 
         exhausted.add(model)
         log(f"[budget] {e}; skipping remaining runs for {model}")
     except Interrupted:
+        if spec is not None and day_box["day"] >= 1:
+            progress_now(day_box["day"], in_progress=True)
         raise
     except CheckpointError:
         raise
     except Exception as e:  # keep the grid going; record the failure
         rec.update(status="error", error=f"{type(e).__name__}: {e}")
         outcome = "error"
-        if model:
+        if model and _is_transient(e):
+            log(f"[retry-later] {key}: {e}. The checkpoint was kept.")
+        elif model:
             fails[model] = fails.get(model, 0) + 1
             if fails[model] >= 3:
                 exhausted.add(model)
@@ -388,3 +446,5 @@ def _run_one(*, spec_out, fout, key, env_name, env, case_key, agent_spec, seed, 
                  f" truncated={usage.get('truncated', 0)} reasoning-tokens={usage.get('reasoning_tokens', 0)}]")
     log(f"{key}: {rec['status']}" + (f" score={rec['score']:.2f}" if rec["status"] == "ok" else "") + extra
         + (f" ${rec['run_usd']:.4f}" if rec["run_usd"] else ""))
+    if spec is not None:
+        _emit_progress(log, spec, session_started=session_started)

@@ -30,7 +30,7 @@ The reasoning switch is a request-body fragment in `models.json`:
 |---|---|---|---|
 | qwen | `{}` (no reasoning mode exists) | `{}` | plain, tools only |
 | deepseek | `{"reasoning_effort": "medium"}` | `{"reasoning_effort": "none"}` (unverified: Ollama may ignore it) | all four |
-| nano | `{"reasoning_effort": "medium"}` | `{"reasoning_effort": "minimal"}` | all four |
+| nano | `{"reasoning_effort": "low"}` | `{"reasoning_effort": "minimal"}` | all four |
 | haiku | `{"thinking": {"type": "adaptive"}}` | `{"thinking": {"type": "disabled"}, "output_config": {"effort": "low"}}` | all four |
 | opus | `{"thinking": {"type": "adaptive"}}` | `{"output_config": {"effort": "low"}}` | plain (all ICs), reasoning (IC-B only) |
 
@@ -40,8 +40,10 @@ Important per-model facts:
   default effort (`medium`).
 - Claude 5.5 models reject `budget_tokens` and non-default sampling parameters, so no temperature is sent
   to them; `thinking: adaptive` is used instead.
-- Reasoning variants get extra output room: `reasoning_extra_tokens` = 3,000 (nano, haiku, deepseek) and 6,000 (opus)
-  on top of 1,000 base tokens; the tool variants get +600. Thinking is billed as output.
+- Reasoning variants get extra output room: `reasoning_extra_tokens` = 7,000 (gpt-5-nano), 3,000 (haiku, deepseek) and 6,000 (opus)
+  on top of 1,000 base tokens; the tool variants get +600. Thinking is billed as output. Nano's 7,000 was set on
+  2026-11-25 after a five-day medium pilot: 4,000/4,600 cut off the visible JSON, and 8,000/8,600 let every pilot day
+  return a portfolio. Haiku, DeepSeek, and Opus are unchanged.
   (Base raised from 400 to 1,000 on 2026-11-23, before any official run: in the smoke test Haiku's plain
   replies wrote analysis before the JSON and were cut off at 400 tokens; Opus "plain" also spends its
   low-effort thinking from this budget. `max_tokens` is a ceiling, so this barely changes cost.)
@@ -52,9 +54,10 @@ Important per-model facts:
   input/output tokens, cached input $0.005. The published id remains `gpt-5-nano` (snapshot
   `gpt-5-nano-2025-08-07`). The model page marks that alias deprecated; do not silently switch to a newer
   nano id, because the price and behavior differ. `reasoning_effort=minimal` (plain and tools) is the lowest
-  published setting and still allows reasoning tokens. It is not "reasoning off". Those tokens count against
-  `max_completion_tokens` and are billed as output. Ceilings sent to the API: plain 1000, tools 1600,
-  reasoning 4000, both 4600.
+  published setting and still allows reasoning tokens. It is not "reasoning off". Reasoning and both use
+  `reasoning_effort=low` as of 2026-11-25. Those tokens count against
+  `max_completion_tokens` and are billed as output. Ceilings sent to the API, after the 2026-11-25 pilot: plain 1000,
+  tools 1600, reasoning 8000, both 8600.
 - A model may be listed in `variants` to restrict what can run; unsupported variants are skipped, not failed.
 
 ### Optional: structured output for local models

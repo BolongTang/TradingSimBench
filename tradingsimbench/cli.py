@@ -66,8 +66,8 @@ def main(argv=None) -> int:
     u = sub.add_parser("resume", help="continue a run from day checkpoints (same as run)")
     u.add_argument("spec")
     u.add_argument("--models")
-    s = sub.add_parser("status", help="completed runs, open checkpoints, and recorded spend")
-    s.add_argument("spec")
+    s = sub.add_parser("status", help="completed runs, open checkpoints, recorded spend, and ETA")
+    s.add_argument("spec", nargs="+")
     p = sub.add_parser("report")
     p.add_argument("results")
     g = sub.add_parser("ping", help="send one tiny request to a configured model (connectivity + cost check)")
@@ -105,8 +105,12 @@ def main(argv=None) -> int:
     elif a.cmd in ("run", "resume"):
         return _run(a.spec, a.models)
     elif a.cmd == "status":
-        with open(a.spec) as handle:
-            print(progress_report(json.load(handle)))
+        if len(a.spec) == 1:
+            with open(a.spec[0]) as handle:
+                print(progress_report(json.load(handle)))
+        else:
+            from .progress import sequence_report
+            print(sequence_report(a.spec))
     elif a.cmd == "report":
         print(summarize(load(a.results)))
     elif a.cmd == "ping":

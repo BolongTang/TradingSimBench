@@ -255,6 +255,67 @@ def test_quota_is_not_retried_and_rate_limit_is(monkeypatch):
     assert seen["n"] == 3
 
 
+def test_remote_disconnected_is_retried_without_a_saved_response(monkeypatch):
+    import http.client
+    monkeypatch.setattr("tradingsimbench.agents.clients.time.sleep", lambda _s: None)
+    seen = {"n": 0}
+
+    class Resp:
+        def read(self):
+            return b'{"choices":[{"message":{"content":"{}"}}],"usage":{}}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def flaky(req, timeout=None):
+        seen["n"] += 1
+        if seen["n"] == 1:
+            raise http.client.RemoteDisconnected("Remote end closed connection without response")
+        return Resp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", flaky)
+    out = http_post("https://api.openai.com/v1/chat/completions", {}, {"model": "gpt-5-nano"})
+    assert out["choices"][0]["message"]["content"] == "{}"
+    assert seen["n"] == 2
+
+    seen["n"] = 0
+
+    def always(req, timeout=None):
+        seen["n"] += 1
+        raise http.client.RemoteDisconnected("Remote end closed connection without response")
+
+    monkeypatch.setattr(urllib.request, "urlopen", always)
+    with pytest.raises(http.client.RemoteDisconnected):
+        http_post("https://api.openai.com/v1/chat/completions", {}, {"model": "gpt-5-nano"}, retries=1)
+    assert seen["n"] == 2
+
+
+def test_dropped_connections_are_resumed_and_do_not_skip_the_model(tmp_path, monkeypatch):
+    import http.client
+    calls = {"n": 0}
+
+    def fn(system, messages, reasoning):
+        calls["n"] += 1
+        if calls["n"] <= 3:
+            raise http.client.RemoteDisconnected("Remote end closed connection without response")
+        market = json.loads(messages[0]["content"].split("market=")[1].split("\n")[0])
+        return json.dumps({sorted(market)[0]: 1})
+
+    _install(monkeypatch, fn)
+    spec = _spec(tmp_path, "drops", days=1)
+    spec["seeds"] = [0, 1, 2]
+    logs = []
+    run_grid(spec, _models(tmp_path), log=logs.append, handle_sigint=False)
+    rows = [r for r in load(spec["out"]) if r.get("status") == "ok"]
+    assert calls["n"] == 6
+    assert len(rows) == 3
+    assert any(line.startswith("[recover]") for line in logs)
+    assert not any(line.startswith("[abort]") for line in logs)
+
+
 def test_openai_truncation_is_logged_and_reasoning_text_is_not_the_answer():
     def tr(url, headers, body):
         return {"id": "x", "model": "gpt-5-nano-2025-08-07",
@@ -306,7 +367,7 @@ def test_nano_specs_match_the_official_nano_slice():
     assert nano["price_in"] == 0.05 and nano["price_out"] == 0.4 and nano["price_cache_read"] == 0.005
     assert nano["token_param"] == "max_completion_tokens"
     assert nano["reasoning_off"] == {"reasoning_effort": "minimal"}
-    assert nano["reasoning_on"] == {"reasoning_effort": "medium"}
+    assert nano["reasoning_on"] == {"reasoning_effort": "low"}
     assert nano["agent"]["truncation_retry_hint"] is True
     smoke = json.load(open("configs/smoke_nano.json"))
     assert smoke["total_days"] == 3 and smoke["envs"] == ["IC-A"] and smoke["cases"] == ["M1"]
@@ -323,8 +384,24 @@ def test_nano_specs_match_the_official_nano_slice():
     assert part63["nano"] + part756["nano"] == pytest.approx(off["nano"], rel=1e-9)
     assert part63["nano"] + part756["nano"] < nano["budget_usd"]
     shared = load_models("configs/models.json")["nano"]
-    assert shared["reasoning_on"] == {"reasoning_effort": "medium"}
-    assert shared["agent"]["reasoning_extra_tokens"] == 3000
+    assert shared["reasoning_on"] == {"reasoning_effort": "low"}
+    low_grid = json.load(open("configs/nano_63_low.json"))
+    medium_grid = json.load(open("configs/nano_63.json"))
+    assert low_grid["out"] == "results/nano_low/nano_63_low.jsonl"
+    assert medium_grid["out"] == "results/nano/nano_63.jsonl"
+    assert low_grid["envs"] == medium_grid["envs"] == ["IC-A", "IC-B", "IC-C"]
+    assert low_grid["stages"][0]["cases"] == medium_grid["stages"][0]["cases"]
+    assert low_grid["stages"][0]["seeds"] == [0, 1, 2, 3, 4]
+    assert low_grid["stages"][1]["agents"] == ["llm:nano:reasoning", "llm:nano:tools", "llm:nano:both"]
+    assert low_grid["stages"][0]["total_days"] == 63
+    assert shared["reasoning_off"] == {"reasoning_effort": "minimal"}
+    assert shared["agent"]["reasoning_extra_tokens"] == 7000
+    assert shared["agent"]["truncation_retry_hint"] is True
+    published = load_models("configs/models.json")
+    assert published["haiku"]["agent"]["reasoning_extra_tokens"] == 3000
+    assert published["deepseek"]["agent"]["reasoning_extra_tokens"] == 3000
+    assert published["opus"]["agent"]["reasoning_extra_tokens"] == 6000
+    assert "truncation_retry_hint" not in published["haiku"]["agent"]
     from tradingsimbench.agents.clients import ScriptedClient
     from tradingsimbench.agents.llm import LLMAgent
 
@@ -334,8 +411,9 @@ def test_nano_specs_match_the_official_nano_slice():
 
     assert ceiling(nano, "plain") == 1000
     assert ceiling(nano, "tools") == 1600
-    assert ceiling(nano, "reasoning") == 4000
-    assert ceiling(nano, "both") == 4600
+    assert ceiling(nano, "reasoning") == 8000
+    assert ceiling(nano, "both") == 8600
+    assert ceiling(shared, "reasoning") == 8000 and ceiling(shared, "both") == 8600
     pilot_models = load_models("configs/models_nano_medium_pilot.json")
     assert set(pilot_models) == {"nano"}
     pilot_cfg = pilot_models["nano"]

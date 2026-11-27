@@ -1,6 +1,6 @@
 {
   "name": "nano-63",
-  "_note": "GPT-5 nano portion of the official 63-day common horizon (official.json stages S2 and S4). Plain runs first. Results stay in results/nano/, separate from other models. Same IC, market, seed, and horizon definitions as the official plan.",
+  "_note": "Preserved medium 63-day grid. Do not resume this file for the live experiment: reasoning_effort is now low, and these checkpoints belong to the stopped medium run. The live grid is configs/nano_63_low.json. Results stay in results/nano/.",
   "envs": ["IC-A", "IC-B", "IC-C"],
   "max_retries": 2,
   "out": "results/nano/nano_63.jsonl",

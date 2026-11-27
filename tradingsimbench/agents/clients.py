@@ -148,7 +148,9 @@ def http_post(url: str, headers: dict, body: dict, timeout: float = 600.0, retri
                 time.sleep(min(2 ** attempt, 30))
                 continue
             raise RuntimeError(f"HTTP {e.code} from {url}: {raw[:500]!r}") from e
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            # RemoteDisconnected is a ConnectionError, not a URLError. Retrying it
+            # resends one request that returned no response. Saved days are not repeated.
             if attempt < retries:
                 time.sleep(min(2 ** attempt, 30))
                 continue
