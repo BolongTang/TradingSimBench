@@ -8,15 +8,21 @@
     "price_in": 0.05,
     "price_out": 0.4,
     "reasoning_on": {
-      "reasoning_effort": "medium"
+      "reasoning_effort": "low"
     },
     "reasoning_off": {
       "reasoning_effort": "minimal"
     },
     "budget_usd": 11,
     "agent": {
-      "reasoning_extra_tokens": 3000
-    }
+      "reasoning_extra_tokens": 7000
+    },
+    "price_cache_read": 0.005,
+    "token_param": "max_completion_tokens",
+    "token_assumptions": {
+      "reasoning_tokens": 1000
+    },
+    "token_assumptions_note": "reasoning_tokens=1000 from the gpt-5-nano branch's 3-day effort diagnostic at reasoning_effort=low (about 1,100 output tokens per day incl. the answer; one run per cell, so rough). At medium it measured about 2,800-3,800 per call and cost about 3x more."
   },
   "nano_noex": {
     "provider": "openai_compat",
@@ -26,16 +32,22 @@
     "price_in": 0.05,
     "price_out": 0.4,
     "reasoning_on": {
-      "reasoning_effort": "medium"
+      "reasoning_effort": "low"
     },
     "reasoning_off": {
       "reasoning_effort": "minimal"
     },
     "budget_usd": 11,
     "agent": {
-      "reasoning_extra_tokens": 3000,
+      "reasoning_extra_tokens": 7000,
       "format_example": false
-    }
+    },
+    "price_cache_read": 0.005,
+    "token_param": "max_completion_tokens",
+    "token_assumptions": {
+      "reasoning_tokens": 1000
+    },
+    "token_assumptions_note": "reasoning_tokens=1000 from the gpt-5-nano branch's 3-day effort diagnostic at reasoning_effort=low (about 1,100 output tokens per day incl. the answer; one run per cell, so rough). At medium it measured about 2,800-3,800 per call and cost about 3x more."
   },
   "haiku": {
     "provider": "anthropic",

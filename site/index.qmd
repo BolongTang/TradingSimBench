@@ -43,10 +43,10 @@ This is the most important paragraph on the site. State the purpose plainly; do 
 f = H.facts()
 import pandas as pd
 glance = pd.DataFrame({
-  "Item": ["Initial conditions", "Core markets (all models)", "Extended markets (free local models only)",
+  "Item": ["Initial conditions", "Core markets (all models)", "Extended markets (not in the official plan)",
            "Models", "Variants", "Baselines", "Planned horizons (trading days)", "Budget"],
   "Value": ["3: IC-A clean room, IC-B the grind, IC-C leverage", "5: M1–M5 (see Reference)", "5: M6–M10",
-            "5: qwen2.5:0.5b, deepseek-r1:1.5b, gpt-5-nano, claude-haiku-5-5, claude-opus-5-5",
+            "5: qwen3.5:4b, gemma4:e4b, gpt-5-nano, claude-haiku-5-5, claude-opus-5-5",
             "plain, reasoning, tools, both", "cash, buy-and-hold 1/n, rebalanced 1/n, price-weighted, random",
             ", ".join(str(h) for h in f["horizons"]) + "  (63 = common to all models; 756 = full three years)",
             "hard cap $50 (environment variable TSB_MAX_BUDGET_USD)"]})

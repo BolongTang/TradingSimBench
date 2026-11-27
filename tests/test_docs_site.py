@@ -77,9 +77,11 @@ def test_plan_has_a_real_common_horizon_and_a_full_horizon():
         for a in st["agents"]:
             if a.startswith("llm:"):
                 by_model.setdefault(a.split(":")[1], set()).add(st["total_days"])
-    assert set(by_model) == {"qwen", "deepseek", "nano", "haiku", "opus"}
+    assert set(by_model) == {"qwen35", "gemma4", "nano", "haiku", "opus"}
     assert set.intersection(*by_model.values()) == {63}  # the shortest common horizon is 63, not 126
-    assert 756 in by_model["qwen"] and 756 in by_model["nano"] and 756 not in by_model["opus"]
+    # full 3 years only where affordable: the two cheap API models (local 4B models and Opus never run it)
+    assert 756 in by_model["nano"] and 756 in by_model["haiku"]
+    assert not any(756 in by_model[m] for m in ("qwen35", "gemma4", "opus"))
 
 
 def test_smoke_spec_runs_baseline_and_is_valid_json():
@@ -154,11 +156,12 @@ def test_local_specs_only_use_ollama_models_and_match_official():
         sts = spec.get("stages") or [spec]
         for st in sts:
             for a in st["agents"]:
-                assert a.startswith("baseline:") or a.split(":")[1] in ("qwen", "deepseek"), (name, a)
+                assert a.startswith("baseline:") or a.split(":")[1] in ("qwen35", "gemma4"), (name, a)
     local = json.loads(read("configs/local.json"))
     assert local["out"] == off["out"]  # same keys/file: an official run later resumes instead of repeating
-    assert local["stages"] == [s for s in off["stages"] if s["total_days"] in (63, 756)
-                               and all(a.startswith("baseline:") or a.split(":")[1] in ("qwen", "deepseek") for a in s["agents"])]
+    assert local["stages"] == [s for s in off["stages"]
+                               if all(a.startswith("baseline:") or a.split(":")[1] in ("qwen35", "gemma4") for a in s["agents"])]
+    assert len(local["stages"]) == 9  # the teammates' local plan (local_5day.json), restaged
     from tradingsimbench.budget import plan
     _, per_model, _ = plan(local, load_models(str(ROOT / "configs/models.json")), 50.0)
     assert sum(per_model.values()) == 0

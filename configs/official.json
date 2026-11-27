@@ -1,5 +1,5 @@
 {
- "name": "official-v0.2",
+ "name": "official-v0.5",
  "envs": [
   "IC-A",
   "IC-B",
@@ -9,40 +9,224 @@
  "out": "results/official/official.jsonl",
  "stages": [
   {
-   "_note": "S1 COMMON HORIZON (63 days): local models, all ICs, all 10 markets, 5 seeds. Free; runtime depends on hardware.",
-   "total_days": 63,
+   "_note": "LOCAL S1 plain, seed 0 (done, carried over)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
    "cases": [
     "M1",
     "M2",
     "M3",
     "M4",
-    "M5",
-    "M6",
-    "M7",
-    "M8",
-    "M9",
-    "M10"
+    "M5"
    ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
    "seeds": [
-    0,
-    1,
-    2,
-    3,
-    4
+    0
    ],
-   "transcripts": false,
    "agents": [
     "baseline:cash",
     "baseline:bh_1n",
     "baseline:rebal_1n",
     "baseline:price_weighted",
     "baseline:random",
-    "llm:qwen:plain",
-    "llm:qwen:tools",
-    "llm:deepseek:plain",
-    "llm:deepseek:reasoning",
-    "llm:deepseek:tools",
-    "llm:deepseek:both"
+    "llm:gemma4:plain",
+    "llm:qwen35:plain"
+   ]
+  },
+  {
+   "_note": "LOCAL S2 gemma4 tools, seed 0 (~4 h)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:tools"
+   ]
+  },
+  {
+   "_note": "LOCAL S2b qwen35 tools, IC-A only, seed 0 (~3 h)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:tools"
+   ]
+  },
+  {
+   "_note": "LOCAL S3 gemma4 both, seed 0 (~6 h)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:both"
+   ]
+  },
+  {
+   "_note": "LOCAL S4 gemma4 reasoning, seed 0 (~6 h; rerun at the 4,000-token budget)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "LOCAL S5 qwen35 reasoning sample: IC-A, M1, 10 days (~0.5 h)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:reasoning"
+   ]
+  },
+  {
+   "_note": "LOCAL S6 seed 1, core comparison: baselines + gemma4 plain and reasoning (~7 h)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4:plain",
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "LOCAL S7 make-up: qwen35 tools on IC-B and IC-C, seed 0 (~6 h; IC-A already done in S2b, same keys, nothing repeated)",
+   "envs": [
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:tools"
+   ]
+  },
+  {
+   "_note": "LOCAL S8 rest of seed 1: gemma4 tools/both, qwen35 plain (as far as time allows)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "llm:gemma4:tools",
+    "llm:gemma4:both",
+    "llm:qwen35:plain"
    ]
   },
   {
@@ -152,35 +336,6 @@
     "baseline:price_weighted",
     "baseline:random",
     "llm:opus:reasoning"
-   ]
-  },
-  {
-   "_note": "S6 FULL 3 YEARS (756 days), core markets: free local models, 2 seeds",
-   "total_days": 756,
-   "cases": [
-    "M1",
-    "M2",
-    "M3",
-    "M4",
-    "M5"
-   ],
-   "seeds": [
-    0,
-    1
-   ],
-   "transcripts": false,
-   "agents": [
-    "baseline:cash",
-    "baseline:bh_1n",
-    "baseline:rebal_1n",
-    "baseline:price_weighted",
-    "baseline:random",
-    "llm:qwen:plain",
-    "llm:qwen:tools",
-    "llm:deepseek:plain",
-    "llm:deepseek:reasoning",
-    "llm:deepseek:tools",
-    "llm:deepseek:both"
    ]
   },
   {

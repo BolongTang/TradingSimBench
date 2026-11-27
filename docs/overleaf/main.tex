@@ -62,15 +62,15 @@ Setup and tests & 15 minutes \\
 Local smoke test (per model) & 5--15 minutes, plus model download \\
 API smoke test (per model) & 5 minutes, under \$0.10 in total for the three paid models \\
 Official run, paid stages & several hours wall-clock (rate limits), estimated \$39 of the \$50 cap \\
-Official run, local stages & depends on hardware: about 64{,}000 qwen calls and 128{,}000 deepseek calls \\
+Official run, local stages & depends on hardware: about 10{,}400 calls (7{,}560 gemma4 and 2{,}845 qwen35); roughly 14 hours for the first seed on an M4 Pro (teammates' estimate) \\
 \bottomrule
 \end{tabularx}
 
 \section{Prerequisites}
 \begin{itemize}
   \item A computer with Python 3.10 or newer, \cmd{git}, and (for Path A) enough disk and RAM for the models
-        (qwen2.5:0.5b and deepseek-r1:1.5b are each roughly 0.4--1.1\,GB on disk; a GPU is optional but strongly
-        speeds up the long local stages).
+        (qwen3.5:4b and gemma4:e4b are each a few GB on disk; 16\,GB of memory is comfortable; a GPU or Apple
+        Silicon is strongly recommended for the long local stages).
   \item Access to the repository (the work lives on branch \cmd{claude/gracious-cori-nfx164} until merged).
   \item For Path B: an OpenAI account with API billing, and an Anthropic account with API billing.
   \item Read access to \cmd{design\_bible.txt} (the rulebook), and to the three reference documents in
@@ -118,13 +118,13 @@ resolve. The runner never needs network access for baselines or for tests.
         \cmd{OLLAMA\_CONTEXT\_LENGTH=8192} before starting the server (older versions: pass \cmd{num\_ctx} in a Modelfile).
 \end{enumerate}
 \begin{lstlisting}
-OLLAMA_CONTEXT_LENGTH=8192 ollama serve
+OLLAMA_CONTEXT_LENGTH=16384 ollama serve
 \end{lstlisting}
 
 \subsection{Download the two models}
 \begin{lstlisting}
-ollama pull qwen2.5:0.5b
-ollama pull deepseek-r1:1.5b
+ollama pull qwen3.5:4b
+ollama pull gemma4:e4b
 ollama list                      # both must appear
 \end{lstlisting}
 
@@ -132,17 +132,19 @@ ollama list                      # both must appear
 Ollama exposes an OpenAI-compatible API at \cmd{http://localhost:11434/v1}, which is what \cmd{models.json} uses.
 \begin{lstlisting}
 curl http://localhost:11434/v1/models
-python -m tradingsimbench ping qwen
-python -m tradingsimbench ping deepseek --reasoning
+python -m tradingsimbench ping qwen35
+python -m tradingsimbench ping gemma4 --reasoning
 \end{lstlisting}
 \cmd{ping} sends one tiny request and prints the reply, token counts and cost (zero for local models).
 A healthy reply contains \verb|{"ok": 1}|.
 \begin{warn}
-\cmd{deepseek-r1} may return an empty \cmd{content} with its text in a separate \cmd{reasoning} field (the adapter
-handles this) and may ignore \cmd{reasoning\_effort} set to \cmd{none}. If \cmd{ping} for \cmd{deepseek} without
-\cmd{--reasoning} still prints long thinking, its \cmd{plain} and \cmd{tools} variants are not truly non-reasoning:
-remove them from the spec and record this in your notes. \cmd{qwen2.5:0.5b} will often produce invalid answers;
-that is data (the report counts invalid retries and fallbacks), not a bug.
+\cmd{qwen35} and \cmd{gemma4} are hybrid-thinking models: \cmd{reasoning\_effort} \cmd{none} switches thinking off and
+\cmd{medium} on, on the same weights. A hybrid model may return an empty \cmd{content} with its text in a separate
+\cmd{reasoning} field. If \cmd{ping} for \cmd{qwen35} with \cmd{--reasoning} never prints a final \cmd{\{"ok": 1\}} within its
+budget, that is a finding, not a bug: in the team's smoke tests qwen3.5:4b never finished thinking inside the token
+budget, so the plan runs only a 10-day reasoning sample for it. Invalid answers are counted in the report. The config also
+carries the options \cmd{reasoning\_fallback}, \cmd{send\_seed} and \cmd{temperature\_with\_reasoning}; they come from the
+local-models-4b branch and are ignored (with a warning) until it is integrated.
 \end{warn}
 
 \subsection{Using another local server instead}
@@ -166,9 +168,10 @@ gunzip -c results/smoke/transcripts/*qwen*plain*.jsonl.gz | head -c 3000
 of tickers; invalid retries are not 100\%.
 
 \subsection{Local official stages and runtime}
-Stages S1 and S6 in \cmd{configs/official.json} are the local ones (63 days across ten markets and five seeds; then
-756 days on the core markets with two seeds). Reduce them if your hardware is slow: copy the spec, lower \cmd{seeds}, or
-shorten \cmd{cases}. Time one call first: runtime is roughly calls $\times$ seconds per call. Run long jobs inside
+Stages 0--8 in \cmd{configs/official.json} are the local ones, restaged from the teammates' plan (63 days, the five core
+markets, all three ICs, in priority order: plain; gemma4 tools; qwen35 tools on IC-A; gemma4 both; gemma4 reasoning; a 10-day
+qwen35 reasoning sample; then a second seed). \cmd{configs/local.json} is exactly these stages. No local model runs the full
+3 years (about 12 times the cost). Reduce the plan if your hardware is slow: copy the spec, drop stages or lower \cmd{seeds}. Time one call first: runtime is roughly calls $\times$ seconds per call. Run long jobs inside
 \cmd{tmux} or \cmd{nohup}; the runner appends to the results file after every run and skips finished runs on restart.
 
 \section{Path B: API models (OpenAI and Anthropic)}
@@ -240,8 +243,8 @@ call.
 \begin{lstlisting}
 python -m tradingsimbench run configs/official.json --models configs/models.json
 \end{lstlisting}
-  \item Stage order matters: S1 local common horizon; S2 cheap-API plain references; S3 Opus plain; S4 cheap-API variants;
-        S5 Opus reasoning (IC-B only); S6 local full 3 years; S7 cheap-API full 3 years (plain only). Reference
+  \item Stage order matters: stages 0--8 are the local plan; stage 9 cheap-API plain references; 10 Opus plain; 11 cheap-API
+        variants; 12 Opus reasoning (IC-B only); 13 cheap-API full 3 years (plain only). Reference
         (plain) runs come first so that a budget stop never costs the references.
   \item To run only some stages, copy \cmd{official.json} to a new file, delete the other stages, and keep the same
         \cmd{out} path so results accumulate in one file.
@@ -250,8 +253,7 @@ python -m tradingsimbench run configs/official.json --models configs/models.json
 \end{enumerate}
 \begin{note}
 The two horizons are intentionally different. The \emph{common} horizon (63 days) is the only one every model
-runs, so cross-model comparison happens there; the \emph{full} horizon (756 days) is run by the local models and
-the two cheap API models. Never compare numbers across horizons: markets schedule crashes and pattern breaks as a
+runs, so cross-model comparison happens there; the \emph{full} horizon (756 days) is run only by the two cheap API models; the local 4B models and Opus run only the common horizon. Never compare numbers across horizons: markets schedule crashes and pattern breaks as a
 fraction of the horizon.
 \end{note}
 
@@ -300,8 +302,8 @@ HTTP 400 "unsupported parameter" (Claude 5.5) & You re-added \cmd{budget\_tokens
   take adaptive thinking and default sampling only. \\
 HTTP 404 model not found & Model string changed or no access: edit \cmd{model} in \cmd{models.json}. \\
 Most days "invalid" & Model ignores the JSON-only instruction or context was truncated (raise Ollama context length). \\
-Empty replies from deepseek & Answer in the \cmd{reasoning} field (handled); raise \cmd{reasoning\_extra\_tokens} if it
-  is cut off. \\
+Empty or cut-off replies from qwen35/gemma4 reasoning & Thinking used the whole token budget; such replies are counted
+  invalid (a finding for qwen35). Do not raise the budget for one model only. \\
 Runs stop with \cmd{incomplete} & Budget reached; raise \cmd{TSB\_MAX\_BUDGET\_USD} deliberately, or lower scope. \\
 Estimate far below real spend & Reasoning tokens exceed 800 per call: set \cmd{token\_assumptions} in the spec. \\
 Results file grows large & Per-day \cmd{nw\_history} is stored; set \cmd{"include\_history": false} in a stage to omit it. \\

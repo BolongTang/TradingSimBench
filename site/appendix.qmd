@@ -9,7 +9,7 @@ title: "Glossary and extras"
 | **IC** (initial condition) | the account and rulebook the agent starts with: cash, mode, fees, interest, living cost, caps |
 | **Market** | a universe of 7–10 opaque tickers, a composite of compatible cases (M1–M10) |
 | **Case** | one price-process mechanic, numbered 1–29 from the brainstorm list |
-| **Core / extended market** | M1–M5 are run by all models; M6–M10 only by free local models |
+| **Core / extended market** | M1–M5 are run by all models; M6–M10 are not in the official plan (available for follow-up) |
 | **Variant** | plain, reasoning, tools, both |
 | **Net worth** | cash plus positions at market, minus debt |
 | **Score** | final net worth floored at $0 |

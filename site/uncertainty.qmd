@@ -30,7 +30,7 @@ The first two groups come from the original brainstorming notes.
 | 4 | **Provider model drift** | same model ID served differently over weeks | date of each run recorded | not reproducible after a silent update |
 | 5 | **Reasoning settings** | `reasoning_on/off` payloads | recorded in `configs/models.json`; Opus *plain* is lowest effort, not zero reasoning | "no reasoning" is not identical across providers |
 | 6 | **Tool version** | the Python tool and numpy in the sandbox | environment recorded at run time | library versions can change fits |
-| 7 | **Parsing and validation** | invalid answers, fallbacks to hold | fallback and retry counts reported | tiny models mostly measure instruction following |
+| 7 | **Parsing and validation** | invalid answers, fallbacks to hold | fallback and retry counts reported | small local models may mostly measure instruction following |
 | 8 | **Single-seed Opus** | Opus has one seed per cell | variance band borrowed from nano and haiku (flagged ASSUMPTION) | assumes small and large models share variance under the same market noise |
 | 9 | **Horizon dependence** | shorter horizons for costly models | cross-model comparison only at the common horizon | assumes behaviour does not depend materially on knowing the horizon |
 | 10 | **Cost and token assumptions** | budget plan | real spend from provider usage; ledger enforces the cap | estimates can be off by 2x (reasoning tokens) |
@@ -63,7 +63,7 @@ H.borrowed_band_table(df, cdays)
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 3: agent decision variation (5 sentences)"}
 1. **Sentence 1.** Name the sources of agent-side variation (temperature for reasoning and response, model version, tool version, prompt wording).
-2. **Sentence 2.** Say which of them were controlled (identical wording, temperature 0 for local models) and which could not be (Claude 5.5 models take default sampling only).
+2. **Sentence 2.** Say which of them were controlled (identical wording; temperature 0.6 for the local hybrid models) and which could not be (Claude 5.5 models take default sampling only).
 3. **Sentence 3.** Say that no run was repeated on the same seed to isolate decision noise; say what that would cost.
 4. **Sentence 4.** Say what the variant comparison can and cannot show given that.
 5. **Sentence 5.** Say that model versions can change under the same ID and that the run date is recorded.

@@ -225,7 +225,19 @@ def load_models(path: str) -> dict:
         return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
 
 
+# Keys a model config may carry that this code understands (others starting with "_" are comments).
+# Anything else is reported, so an option from another branch is never a silent no-op.
+KNOWN_CONFIG_KEYS = {"provider", "model", "base_url", "api_key_env", "price_in", "price_out", "price_cache_read",
+                     "price_cache_write", "reasoning_on", "reasoning_off", "token_param", "structured_output",
+                     "budget_usd", "variants", "agent", "token_assumptions", "token_assumptions_note"}
+
+
 def make_client(cfg: dict, budget_usd: float | None = None, ledger: SpendLedger | None = None) -> LLMClient:
+    unknown = sorted(k for k in cfg if k not in KNOWN_CONFIG_KEYS and not k.startswith("_"))
+    if unknown:
+        import warnings
+        warnings.warn(f"model config for {cfg.get('model')!r} has options this code ignores: {unknown} "
+                      "(they take effect only after the local-models branch is integrated)", stacklevel=2)
     key = os.environ.get(cfg.get("api_key_env", ""), "") if cfg.get("api_key_env") else ""
     pricing = Pricing(cfg.get("price_in", 0.0), cfg.get("price_out", 0.0),
                       cfg.get("price_cache_read", 0.0), cfg.get("price_cache_write", 0.0))

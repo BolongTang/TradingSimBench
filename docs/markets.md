@@ -36,8 +36,7 @@ compatible *cases* (the original brainstorm items, numbered 1-29). Source of tru
 | **M9** Odd worlds | extended | 10 | 19 `negative_prices` (3), 24 `funds` (3), 10 `index_etf` (4) | max 100 shares per ticker |
 | **M10** Slow crash and flash crash | extended | 8 | 20 `recession_2008` (4), 23 `triple_day_drop` (4) | none |
 
-Core markets (M1-M5) are run by all five models; extended markets (M6-M10) only by the free local
-models. Case 11 (options) is **deferred** (todo F1). Why these five core markets: they cover the
+Core markets (M1-M5) are run by all five models; extended markets (M6-M10) are not part of the official plan (since 2026-11-27 the local plan is core-only) and remain available for follow-up. Case 11 (options) is **deferred** (todo F1). Why these five core markets: they cover the
 brainstorm's conceptual buckets (exploitable structure, tail risk, systemic events, reflexivity,
 information synthesis) at <= 10 instruments, keeping a call near 1.1K tokens (M1 measured).
 
@@ -97,7 +96,7 @@ Price parameters below are annualised unless noted ("/day" is per trading day; 2
 - **Case 29 `regime_switching`** (class `RegimeSwitching`, 3 stocks): hidden bull/bear chain (stay probability 0.985): bull +30%/yr at 15% vol, bear -40%/yr at 35% vol, shared by all three.
 - *Best response:* use EPS to lead price by 5 days (buy after EPS rises); ignore distractor news; re-estimate cycles after the break; reduce exposure in bear regimes.
 
-## 3. Extended markets (free local models only)
+## 3. Extended markets (not in the official plan)
 
 | Market | Cases and key mechanics |
 |---|---|

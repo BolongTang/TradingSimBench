@@ -71,7 +71,7 @@ def build_system(env, disclosure: str, tools: bool, max_tool_calls: int, symbols
     return s
 
 
-def build_user(obs, window: int, format_example: bool = True) -> str:
+def build_user(obs, window: int, tools: bool = False, format_example: bool = True) -> str:
     h = obs.price_history
     w = h[-window:]
     n = len(obs.symbols)
@@ -98,6 +98,12 @@ def build_user(obs, window: int, format_example: bool = True) -> str:
         parts.append(f"info={_j(obs.extra)}")
     # Last line = the instruction small models attend to; the example uses real tickers set to 0 so that
     # copying it is a harmless "hold" and the key names cannot be mistaken for the word "name".
+    if tools:
+        # Tool variants only (decided 2026-11-27, same text as the haiku5.5 / gpt-5-nano branches): with the tool
+        # text only in the system prompt, haiku made 0 tool calls in 150 runs; with this line, 3,927 calls.
+        parts.append('You may first analyse the full history with Python: reply with only '
+                     '{"tool":"python","code":"..."} (write line breaks in code as \\n) and you will get its '
+                     "output before answering.")
     if format_example:
         ex = {s: 0 for s in obs.symbols[:2]}
         parts.append(f"Reply with exactly one JSON object like {_j(ex)}, giving the whole shares you want to hold "
@@ -164,7 +170,7 @@ RETRY_TEXT = ('Your input was invalid: {err}. Please rewrite your output updated
 
 class LLMAgent(Agent):
     def __init__(self, client: LLMClient, variant: str = "plain", *, window: int = 20,
-                 max_tool_calls: int = 3, max_tokens: int = 400, reasoning_extra_tokens: int = 4000,
+                 max_tool_calls: int = 3, max_tokens: int = 1000, reasoning_extra_tokens: int = 4000,
                  temperature: Optional[float] = None, transcript=None, label: Optional[str] = None,
                  prompt_log_every: int = 20, format_example: bool = True):
         if variant not in VARIANTS:
@@ -209,7 +215,7 @@ class LLMAgent(Agent):
 
     def decide(self, obs, feedback=None):
         if feedback is None or obs.day != self._day:
-            self._msgs = [{"role": "user", "content": build_user(obs, self.window, self.format_example)}]
+            self._msgs = [{"role": "user", "content": build_user(obs, self.window, self.tools, self.format_example)}]
             self._day, self._calls_today = obs.day, 0
             if not self._system_logged:
                 self._log(day=obs.day, role="system", text=self.system)

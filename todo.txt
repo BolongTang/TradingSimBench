@@ -25,7 +25,7 @@ WRITE BY HAND (site/)
 TO RUN (I could not do these here: no API keys, no Ollama)
 -----------------------------------------------------------
 [R1] export OPENAI_API_KEY=... ANTHROPIC_API_KEY=...; optionally TSB_MAX_BUDGET_USD=50.
-[R2] ollama pull qwen2.5:0.5b && ollama pull deepseek-r1:1.5b  (server on localhost:11434).
+[R2] ollama pull qwen3.5:4b && ollama pull gemma4:e4b  (server on localhost:11434, OLLAMA_CONTEXT_LENGTH=16384).
 [R2b] python -m tradingsimbench ping <model>; then python -m tradingsimbench run configs/smoke.json --models configs/models.json
      (full walk-through: docs/overleaf/main.tex, upload testing_with_real_models.zip to Overleaf)
 [R3] python -m tradingsimbench budget configs/official.json --models configs/models.json
@@ -41,6 +41,14 @@ run the format-example A/B (configs/ab_example.json) before the official run, th
 DECIDED 2026-11-23: no prompt tuning on tiny models; strict parser, structured output stays off; no 7-8B local
 models (hardware). Expect qwen/deepseek to mostly measure instruction following and to use no tools.
 
+
+
+DONE 2026-11-27 (owner decisions): [T1] base max_tokens 1000; [T2] tool reminder for tools/both; [T3] nano reasoning and both at low
+(8,000-token budget); [T4] local roster qwen3.5:4b + gemma4:e4b with the teammates' local plan (63 days, core markets).
+Owner declined: scoring-time clarification in the prompt. NOT done, waiting for the owner's meeting: [T5] shared ledger and [T6]
+integration of haiku5.5, gpt-5-nano, local-models-4b. Until integration the local-only options reasoning_fallback / send_seed /
+temperature_with_reasoning are ignored with a warning (empty reply falls back to the reasoning text; seed not sent).
+OPEN: A/B on the format example (configs/ab_example.json) still precedes the official run.
 
 TEAM BRANCHES REVIEWED 2026-11-27 (opus5.5 = same commit as this branch; haiku5.5, gpt-5-nano, local-models-4b are
 separate lines of work by teammates, NOT merged here). Decisions needed from the owner:
@@ -66,7 +74,7 @@ UNVERIFIED / RISKS
 ------------------
 [V1] Provider adapters have never run against live endpoints (unit-tested payloads only).
      Do a 1-day smoke run per model first: spec with total_days=3, one market, one seed.
-[V2] Ollama: deepseek-r1 on /v1 may return empty `content` with text in a `reasoning` field
+[V2] (superseded 2026-11-27: the tiny models are retired) Ollama: deepseek-r1 on /v1 may return empty `content` with text in a `reasoning` field
      (handled) and may ignore reasoning_effort "none" (then its plain/tools variants are not
      truly non-reasoning; drop them from the spec). qwen2.5:0.5b will likely produce many
      invalid answers; that is data (invalid counts are reported), not a bug.

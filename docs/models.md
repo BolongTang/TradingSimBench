@@ -4,20 +4,20 @@ Source of truth: `configs/models.json` (exact request settings), `tradingsimbenc
 (adapters, pricing, ledger), `design_bible.txt` section 10.4 and 11. Prices are USD per million
 tokens. **Every number here that depends on a provider price should be re-checked before a paid run**:
 Anthropic prices and model IDs come from the Claude API model table (cached 2026-11-03);
-the gpt-5-nano price comes from public price trackers (confirmed acceptable by the owner on 2026-11-23).
+the gpt-5-nano price ($0.05 in / $0.40 out / $0.005 cached input) was checked against OpenAI's pricing page by a teammate on 2026-11-24.
 
 ## 1. The five published models
 
 | Key | Model (exact ID) | Where it runs | Input $/M | Output $/M | Role | Per-model cap |
 |---|---|---|---|---|---|---|
-| `qwen` | `qwen2.5:0.5b` | Ollama, `http://localhost:11434/v1` | 0 | 0 | free, tiny, non-reasoning | none (free) |
-| `deepseek` | `deepseek-r1:1.5b` | Ollama, `http://localhost:11434/v1` | 0 | 0 | free, tiny, always-reasoning | none (free) |
+| `qwen35` | `qwen3.5:4b` | Ollama, `http://localhost:11434/v1` | 0 | 0 | free, small, hybrid thinking | none (free) |
+| `gemma4` | `gemma4:e4b` | Ollama, `http://localhost:11434/v1` | 0 | 0 | free, small, hybrid thinking | none (free) |
 | `nano` | `gpt-5-nano` | OpenAI, `https://api.openai.com/v1` (`OPENAI_API_KEY`) | 0.05 | 0.40 | cheapest API | $11 |
 | `haiku` | `claude-haiku-5-5` | Anthropic, `https://api.anthropic.com/v1` (`ANTHROPIC_API_KEY`) | 0.10 (<=100K-token prompts; 0.50 beyond) | 0.50 (2.50 beyond) | cheap, usable modern model | $15 |
 | `opus` | `claude-opus-5-5` | Anthropic, same endpoint | 4.00 | 20.00 | the one "slightly expensive" model | $22 |
 
 Global hard cap: **$50** via the environment variable `TSB_MAX_BUDGET_USD` (default 50). Per-model caps sum to
-$48. Cache pricing: Opus cache reads $0.20/M (not assumed in estimates: our stable prefix, about 300
+$48. The roster of local models changed on 2026-11-27 (see section 4): the first two tiny models were too small to follow the tool protocol. Cache pricing: Opus cache reads $0.20/M (not assumed in estimates: our stable prefix, about 300
 tokens, is far below providers' minimum cacheable size); Haiku/nano cache prices are not used.
 
 ## 2. Variants and how they map to each provider
@@ -28,9 +28,9 @@ The reasoning switch is a request-body fragment in `models.json`:
 
 | Model | `reasoning_on` (reasoning, both) | `reasoning_off` (plain, tools) | Variants run |
 |---|---|---|---|
-| qwen | `{}` (no reasoning mode exists) | `{}` | plain, tools only |
-| deepseek | `{"reasoning_effort": "medium"}` | `{"reasoning_effort": "none"}` (unverified: Ollama may ignore it) | all four |
-| nano | `{"reasoning_effort": "medium"}` | `{"reasoning_effort": "minimal"}` | all four |
+| qwen35 | `{"reasoning_effort": "medium"}` | `{"reasoning_effort": "none"}` | plan: plain and tools; reasoning only a 10-day sample (see below) |
+| gemma4 | `{"reasoning_effort": "medium"}` | `{"reasoning_effort": "none"}` | all four |
+| nano | `{"reasoning_effort": "low"}` (was medium until 2026-11-27) | `{"reasoning_effort": "minimal"}` | all four |
 | haiku | `{"thinking": {"type": "adaptive"}}` | `{"thinking": {"type": "disabled"}, "output_config": {"effort": "low"}}` | all four |
 | opus | `{"thinking": {"type": "adaptive"}}` | `{"output_config": {"effort": "low"}}` | plain (all ICs), reasoning (IC-B only) |
 
@@ -40,14 +40,29 @@ Important per-model facts:
   default effort (`medium`).
 - Claude 5.5 models reject `budget_tokens` and non-default sampling parameters, so no temperature is sent
   to them; `thinking: adaptive` is used instead.
-- Reasoning variants get extra output room: `reasoning_extra_tokens` = 3,000 (nano, haiku, deepseek) and 6,000 (opus)
-  on top of 400 base tokens; the tool variants get +600. Thinking is billed as output.
-- Local models use `max_tokens`, temperature 0; deepseek returns its answer in a `reasoning` field on some
-  Ollama versions (handled by the adapter).
+- **Reply budget (decided 2026-11-27):** the base is **1,000 output tokens** (was 400: Haiku and Opus wrote analysis
+  before the JSON and were cut off, which produced invalid retries). Reasoning variants add `reasoning_extra_tokens`
+  on top: 7,000 (nano, low effort), 3,000 (haiku, qwen35, gemma4) and 6,000 (opus). Tool variants add 600. Thinking is
+  billed as output; the limit is a ceiling, so unused room costs nothing.
+- **Tool reminder (decided 2026-11-27):** tools and both variants get one extra line at the end of each daily message
+  ("You may first analyse the full history with Python: reply with only {"tool":"python","code":"..."} ..."). With the
+  tool text only in the system prompt, Haiku made 0 tool calls in 150 runs; with the line, `haiku:tools` made 3,927 calls
+  in 75 of 75 runs (`haiku:both` 51 calls in 35 of 75 runs). Source: the haiku5.5 branch's results.
+- **nano uses low reasoning effort (decided 2026-11-27):** at medium, gpt-5-nano often spent its whole 4,000-4,600-token
+  budget thinking and returned no JSON (retries, sometimes fallbacks). A 3-day diagnostic (one run per cell) cost
+  $0.0028 at low and $0.0186 at medium, with about 3K versus 19-26K output tokens. The medium behaviour is a finding to
+  report, not a bug. Source: the gpt-5-nano branch.
+- **Local models:** `qwen35` and `gemma4` are hybrid-thinking: `reasoning_effort` none/medium switches thinking off/on
+  on the same weights; temperature 0.6 (greedy decoding can make thinking loop). In the teammates' smoke test qwen3.5:4b
+  never finished thinking inside its budget, so its reasoning variants are reported as a finding (a 10-day sample), and
+  the plan runs qwen35 plain and tools only (tools on IC-A first). The config also carries `reasoning_fallback`,
+  `send_seed` and `temperature_with_reasoning`: these come from the local-models-4b branch and are **ignored, with a
+  warning, until that branch is integrated** (until then an empty reply falls back to the `reasoning` text and the seed
+  is not sent).
 - A model may be listed in `variants` to restrict what can run; unsupported variants are skipped, not failed.
 
-### Optional: structured output for local models
-`configs/models_local_structured.json` adds `qwen_s` and `deepseek_s` (the same Ollama models) with
+### Optional (legacy): structured output for the original tiny models
+`configs/models_local_structured.json` adds `qwen_s` and `deepseek_s` (qwen2.5:0.5b and deepseek-r1:1.5b, now retired from the plan; their entries live in `configs/models_tiny_legacy.json`) with
 `"structured_output": true`. For the *plain* variant the request carries an OpenAI-style `response_format`
 JSON schema (keys = the listed tickers, values = non-negative integers, no other keys), which Ollama enforces
 by constrained decoding, so format failures disappear. Not the published setup, and its invalid-action rates
@@ -75,9 +90,9 @@ exceeds its `budget_usd`.
 | Model | Variant | Input tok/call | Output tok/call | $ per 63-day run | $ per 756-day run |
 |---|---|---|---|---|---|
 | nano | plain | 1,168 | 84 | 0.006 | 0.07 |
-| nano | reasoning | 1,168 | 884 | 0.027 | 0.32 |
+| nano | reasoning | 1,168 | 1,084 | 0.032 | 0.38 |
 | nano | tools | 3,182 | 384 | 0.020 | 0.24 |
-| nano | both | 3,182 | 1,184 | 0.041 | 0.49 |
+| nano | both | 3,182 | 1,384 | 0.046 | 0.55 |
 | haiku | plain | 1,168 | 84 | 0.010 | 0.12 |
 | haiku | reasoning | 1,168 | 884 | 0.036 | 0.44 |
 | haiku | tools | 3,182 | 384 | 0.033 | 0.40 |
@@ -91,12 +106,12 @@ exceeds its `budget_usd`.
 
 | Model | API calls | Estimated USD | Cap |
 |---|---|---|---|
-| qwen | 64,260 | 0 | - |
-| deepseek | 128,520 | 0 | - |
-| nano | 30,240 | 8.23 | 11 |
+| qwen35 | 2,845 | 0 | - |
+| gemma4 | 7,560 | 0 | - |
+| nano | 30,240 | 9.01 | 11 |
 | haiku | 30,240 | 12.46 | 15 |
 | opus | 1,260 | 18.49 | 22 |
-| **Total paid** | | **39.18** | hard cap 50 |
+| **Total paid** | | **39.96** | hard cap 50 |
 
 Why Opus has so few runs: one 756-day Opus run costs about $4.7 (plain) to $17+ (reasoning), so Opus
 runs only the 63-day common horizon, one seed, plain on all ICs and reasoning on IC-B only. Its variance
@@ -106,14 +121,21 @@ band is borrowed from the cheaper models and must be labelled as such.
 
 | Model | Price (in / out, per M) | Decision |
 |---|---|---|
-| qwen2.5:0.5b (Ollama) | free | **picked**: smallest usable local model; expect many invalid answers (that is data) |
-| deepseek-r1:1.5b (Ollama) | free | **picked**: small local reasoning model |
-| llama3.2:1b (Ollama) | free | not picked: redundant with qwen |
-| gpt-5-nano | 0.05 / 0.40 | **picked**: cheapest API model; price from trackers; owner accepted |
+| qwen3.5:4b (Ollama) | free | **picked 2026-11-27**: small hybrid-thinking model; plain and tools in the plan, reasoning reported as a finding |
+| gemma4:e4b (Ollama) | free | **picked 2026-11-27**: small hybrid-thinking model; all four variants (the team's main local model) |
+| gemma4:26b (cloud GPU, Colab) | free to us | explored on the local-models-4b branch (all variants, 7K reasoning budget); not part of this plan |
+| qwen2.5:0.5b, deepseek-r1:1.5b (Ollama) | free | **retired 2026-11-27**: too small to follow the tool protocol or finish reasoning (kept in `configs/models_tiny_legacy.json`) |
+| gpt-5-nano | 0.05 / 0.40 | **picked**: cheapest API model; price checked by a teammate 2026-11-24; reasoning effort low |
 | claude-haiku-5-5 | 0.10 / 0.50 | **picked**: cheap, modern, can fully disable thinking |
 | claude-sonnet-5-5 | 2.00 / 10.00 | not picked: natural sixth model if the budget is raised |
 | claude-opus-5-5 | 4.00 / 20.00 | **picked**: the one pricier model (owner's example "Opus 5") |
 | claude-fable-5-2 | 8.00 / 40.00 | not picked: outside the budget |
+
+## 4b. Local run time (from the teammates' notes, local-models-4b branch)
+On an M4 Pro, one seed of the 63-day, 3-IC, M1-M5 plan took roughly 14 hours for the gemma4 and qwen35 stages together,
+and a second seed about 11 hours. A 756-day local run would be about 12 times longer, which is why no local model runs the
+full horizon. Record the setup (Ollama version, model digests, quantization, context length, chip) next to the results; that
+`env-info` command is on the local-models-4b branch and is not integrated here yet.
 
 ## 5. Reproducibility notes per model
 Record in every result file: model ID string, variant, `reasoning_on/off` payloads, date of the run,
