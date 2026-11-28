@@ -1,5 +1,5 @@
 TODO (for the user). Items marked RESOLVED 2026-11-23: living cost = max(5% of starting cash, 20% of cash at hand) per 21 days (IC-B);
-gpt-5-nano accepted; Opus lowest effort accepted as "no reasoning"; licence MIT.
+gpt-5-nano accepted; Opus lowest effort accepted as "no reasoning" (superseded 2026-11-27: Opus 5 with thinking disabled); licence MIT.
 
 CONFIRM
 -------
@@ -12,7 +12,7 @@ CONFIRM
      local models and the two cheap API models; Opus never runs it. The site computes both horizons
      from the data.
 [C3] Plan changes made for that: cheap API models get 5 seeds at 63 days, 1 seed at 756 days (plain only);
-     Opus 1 seed, reasoning on IC-B only. Estimated paid total about $33 of the $50 cap.
+     Opus 1 seed, plain only (reasoning arm removed 2026-11-27). Estimated paid total about $34 of the $50 cap.
 
 WRITE BY HAND (site/)
 ---------------------
@@ -25,7 +25,7 @@ WRITE BY HAND (site/)
 TO RUN (I could not do these here: no API keys, no Ollama)
 -----------------------------------------------------------
 [R1] export OPENAI_API_KEY=... ANTHROPIC_API_KEY=...; optionally TSB_MAX_BUDGET_USD=50.
-[R2] ollama pull qwen2.5:0.5b && ollama pull deepseek-r1:1.5b  (server on localhost:11434).
+[R2] ollama pull qwen3.5:4b && ollama pull gemma4:e4b  (server on localhost:11434, OLLAMA_CONTEXT_LENGTH=16384).
 [R2b] python -m tradingsimbench ping <model>; then python -m tradingsimbench run configs/smoke.json --models configs/models.json
      (full walk-through: docs/overleaf/main.tex, upload testing_with_real_models.zip to Overleaf)
 [R3] python -m tradingsimbench budget configs/official.json --models configs/models.json
@@ -35,14 +35,52 @@ TO RUN (I could not do these here: no API keys, no Ollama)
 [R5] python -m tradingsimbench report results/official/official.jsonl > results/official/REPORT.md
      then commit results/ (JSONL + gzipped transcripts), then: cd site && quarto render.
 
+DECIDED 2026-11-27: tool data gets info-channel history (done); window stays 20 days; agent stays stateless;
+run the format-example A/B (configs/ab_example.json) before the official run, then decide whether to change the example.
+
 DECIDED 2026-11-23: no prompt tuning on tiny models; strict parser, structured output stays off; no 7-8B local
 models (hardware). Expect qwen/deepseek to mostly measure instruction following and to use no tools.
+
+
+
+DONE 2026-11-27 (owner decisions): [T1] base max_tokens 1000; [T2] tool reminder for tools/both; [T3] nano reasoning and both at low
+(8,000-token budget); [T4] local roster qwen3.5:4b + gemma4:e4b with the teammates' local plan (63 days, core markets).
+Owner declined: scoring-time clarification in the prompt. NOT done, waiting for the owner's meeting: [T5] shared ledger and [T6]
+integration of haiku5.5, gpt-5-nano, local-models-4b. Until integration the local-only options reasoning_fallback / send_seed /
+temperature_with_reasoning are ignored with a warning (empty reply falls back to the reasoning text; seed not sent).
+OPEN: A/B on the format example (configs/ab_example.json) still precedes the official run.
+
+TEAM BRANCHES REVIEWED 2026-11-27 (opus5.5 = same commit as this branch; haiku5.5, gpt-5-nano, local-models-4b are
+separate lines of work by teammates, NOT merged here). Decisions needed from the owner:
+[T1] max_tokens base 400 -> 1000 (haiku5.5, gpt-5-nano, local-models-4b all made it; matches Opus smoke: a 400-token
+     reply was cut off). Safe: it is a ceiling. WAITING for owner go-ahead to apply here.
+[T2] Tool reminder line appended to the daily user message for tools/both only. Verified on haiku5.5 data:
+     without it 0 tool calls in 150 runs; with it haiku:tools 3,927 calls in 75/75 runs (haiku:both only 51 calls in
+     35/75 runs). Same text is already on the nano and local branches. WAITING.
+[T3] nano reasoning/both medium -> low (gpt-5-nano branch). Verified on its data: 3-day diag low $0.0028 vs medium
+     $0.0186, 3K vs 19-26K output tokens; at 63 days nano medium measured about $0.077 (reasoning) and $0.173 (both)
+     per run, so nano medium would cost about $21 against its $11 cap; low about $7. n is tiny (1 run per diag cell).
+     The medium truncation behaviour is a reportable finding. WAITING.
+[T4] Local models: local-models-4b documents gemma4:e4b + qwen3.5:4b (and a gemma4:26b Colab run) replacing
+     qwen2.5:0.5b/deepseek-r1:1.5b; qwen3.5:4b reasoning is cut off at the 3,000-token budget (reported as a finding).
+     This changes the published model roster (bible 10.4) and models.md. WAITING.
+[T5] Spend so far on teammate branches (from their results files): haiku about $14 (of which $3.4 was a superseded
+     tools run), nano about $3. Each branch has its own ledger, so the $50 cap is NOT shared yet; merging results into one
+     file makes the ledger rebuild from run_usd and fixes that.
+[T6] Integration: these branches edit the same files (llm.py, clients.py, runner.py, engine.py, sandbox.py).
+     Suggested order: haiku5.5 (small) -> gpt-5-nano (large: progress/checkpoint/runner) -> local-models-4b.
+
+[V5] claude-opus-5 with thinking disabled has never been called: run ping + configs/smoke_opus.json first, check it accepts
+     {"thinking":{"type":"disabled"}}, then re-measure output tokens per call (assumed 270) and update models.json.
+
+DECIDED 2026-11-27: Opus stays plain only (no tools/reasoning arm). Opus plain run finished by the owner; its results still need to be
+committed (results/official/official.jsonl + transcripts) and the Opus 5 output-token assumption (270) re-checked against them.
 
 UNVERIFIED / RISKS
 ------------------
 [V1] Provider adapters have never run against live endpoints (unit-tested payloads only).
      Do a 1-day smoke run per model first: spec with total_days=3, one market, one seed.
-[V2] Ollama: deepseek-r1 on /v1 may return empty `content` with text in a `reasoning` field
+[V2] (superseded 2026-11-27: the tiny models are retired) Ollama: deepseek-r1 on /v1 may return empty `content` with text in a `reasoning` field
      (handled) and may ignore reasoning_effort "none" (then its plain/tools variants are not
      truly non-reasoning; drop them from the spec). qwen2.5:0.5b will likely produce many
      invalid answers; that is data (invalid counts are reported), not a bug.

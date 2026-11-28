@@ -51,7 +51,8 @@ def describe_rules(env) -> str:
 
 TOOL_TEXT = ('You may analyse the full history with Python: reply with only {{"tool":"python","code":"..."}}. '
              "Variables: day, symbols, prices (list of daily rows, columns follow symbols), networth "
-             "(list), np (numpy). Use print(). At most {n} tool calls per day; then give your final answer.")
+             "(list), info (list of daily dicts of extra information channels such as EPS or news; {{}} when "
+             "the market has none), np (numpy). Use print(). At most {n} tool calls per day; then give your final answer.")
 
 
 def build_system(env, disclosure: str, tools: bool, max_tool_calls: int, symbols=None) -> str:
@@ -70,7 +71,7 @@ def build_system(env, disclosure: str, tools: bool, max_tool_calls: int, symbols
     return s
 
 
-def build_user(obs, window: int, tools: bool = False) -> str:
+def build_user(obs, window: int, tools: bool = False, format_example: bool = True) -> str:
     h = obs.price_history
     w = h[-window:]
     n = len(obs.symbols)
@@ -97,15 +98,19 @@ def build_user(obs, window: int, tools: bool = False) -> str:
         parts.append(f"info={_j(obs.extra)}")
     # Last line = the instruction small models attend to; the example uses real tickers set to 0 so that
     # copying it is a harmless "hold" and the key names cannot be mistaken for the word "name".
-    ex = {s: 0 for s in obs.symbols[:2]}
     if tools:
-        # Tool variants only (v0.4): in the 63-day Haiku run the system-prompt tool text alone was never used
-        # (0 tool calls in 9,412 replies), because this last line asked only for the portfolio.
+        # Tool variants only (decided 2026-11-27, same text as the haiku5.5 / gpt-5-nano branches): with the tool
+        # text only in the system prompt, haiku made 0 tool calls in 150 runs; with this line, 3,927 calls.
         parts.append('You may first analyse the full history with Python: reply with only '
                      '{"tool":"python","code":"..."} (write line breaks in code as \\n) and you will get its '
                      "output before answering.")
-    parts.append(f"Reply with exactly one JSON object like {_j(ex)}, giving the whole shares you want to hold "
-                 "for each ticker you name.")
+    if format_example:
+        ex = {s: 0 for s in obs.symbols[:2]}
+        parts.append(f"Reply with exactly one JSON object like {_j(ex)}, giving the whole shares you want to hold "
+                     "for each ticker you name.")
+    else:  # prompt A/B arm: same instruction, no example that could anchor answers
+        parts.append("Reply with exactly one JSON object whose keys are ticker symbols and whose values are the "
+                     "whole shares you want to hold.")
     return "\n".join(parts)
 
 
@@ -167,7 +172,7 @@ class LLMAgent(Agent):
     def __init__(self, client: LLMClient, variant: str = "plain", *, window: int = 20,
                  max_tool_calls: int = 3, max_tokens: int = 1000, reasoning_extra_tokens: int = 4000,
                  temperature: Optional[float] = None, transcript=None, label: Optional[str] = None,
-                 prompt_log_every: int = 20):
+                 prompt_log_every: int = 20, format_example: bool = True):
         if variant not in VARIANTS:
             raise ValueError(f"variant must be one of {sorted(VARIANTS)}")
         self.client, self.variant = client, variant
@@ -177,6 +182,7 @@ class LLMAgent(Agent):
         self.tools_max_tokens_bonus = 600 if self.tools else 0
         self.temperature = temperature
         self.transcript = transcript  # callable(dict) or None
+        self.format_example = format_example  # False only in the example A/B (configs/models_ab.json)
         self.prompt_log_every = prompt_log_every  # prompts are near-duplicates: log day 1 and every Nth day
         self.name = label or f"{client.model}:{variant}"
         self._msgs: list[dict] = []
@@ -209,7 +215,7 @@ class LLMAgent(Agent):
 
     def decide(self, obs, feedback=None):
         if feedback is None or obs.day != self._day:
-            self._msgs = [{"role": "user", "content": build_user(obs, self.window, self.tools)}]
+            self._msgs = [{"role": "user", "content": build_user(obs, self.window, self.tools, self.format_example)}]
             self._day, self._calls_today = obs.day, 0
             if not self._system_logged:
                 self._log(day=obs.day, role="system", text=self.system)
@@ -234,7 +240,8 @@ class LLMAgent(Agent):
                     self.tool_calls_total += 1
                     data = {"day": obs.day, "symbols": obs.symbols,
                             "prices": obs.price_history.tolist(),
-                            "networth": obs.nw_history.tolist()}
+                            "networth": obs.nw_history.tolist(),
+                            "info": obs.extra_history}
                     out = run_python(str(last.get("code", "")), data)
                     self._msgs.append({"role": "user", "content": f"tool output:\n{out}"})
                     self._log(day=obs.day, role="tool", text=out)

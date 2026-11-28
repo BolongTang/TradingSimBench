@@ -16,7 +16,7 @@ SPEC = json.loads((ROOT / "configs" / "official.json").read_text())
 MODELS = {k: v for k, v in json.loads((ROOT / "configs" / "models.json").read_text()).items() if not k.startswith("_")}
 ICS = ["IC-A", "IC-B", "IC-C"]
 CORE = ["M1", "M2", "M3", "M4", "M5"]
-MODEL_ORDER = ["qwen", "deepseek", "nano", "haiku", "opus"]
+MODEL_ORDER = ["qwen35", "gemma4", "nano", "haiku", "opus"]
 VARIANTS = ["plain", "reasoning", "tools", "both"]
 BASE_ORDER = ["cash", "bh_1n", "rebal_1n", "price_weighted", "random"]
 DASH = "—"
@@ -54,6 +54,17 @@ def rows_for(days: int, o: pd.DataFrame) -> list[str]:
 
 def plan_horizons() -> list[int]:
     return sorted({st["total_days"] for st in SPEC["stages"]})
+
+
+def plan_common_days() -> int:
+    """Shortest horizon that every LLM model in the plan runs (a short sample stage for one model is ignored)."""
+    per: dict[str, set] = {}
+    for st in SPEC["stages"]:
+        for a in st["agents"]:
+            if a.startswith("llm:"):
+                per.setdefault(a.split(":")[1], set()).add(st["total_days"])
+    inter = set.intersection(*per.values()) if per else set()
+    return min(inter) if inter else min(plan_horizons())
 
 
 def load() -> pd.DataFrame:
@@ -105,7 +116,7 @@ def common_days(df: pd.DataFrame) -> tuple[int, str]:
     o = ok(df)
     o = o[o["model"] != "baseline"] if len(o) else o
     if not len(o):
-        return min(plan_horizons()), "plan (no results yet)"
+        return plan_common_days(), "plan (no results yet)"
     sets = [set(g["days"].astype(int)) for _, g in o.groupby("model")]
     inter = set.intersection(*sets)
     if inter:

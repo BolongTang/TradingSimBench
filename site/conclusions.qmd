@@ -40,7 +40,7 @@ Fill one row per claim you make below. If a claim has no row, delete it from the
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: scale, reasoning and tools (4 sentences)"}
-1. **Sentence 1.** Say how performance changed from the tiny local models to the cheap API models to Opus.
+1. **Sentence 1.** Say how performance changed from the small local models to the cheap API models to Opus.
 2. **Sentence 2.** Say whether reasoning helped, hurt or did nothing, with the size in points.
 3. **Sentence 3.** Say the same for tools.
 4. **Sentence 4.** Say what this implies for spending more on test-time compute in this setting, and no more than that.

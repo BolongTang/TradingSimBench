@@ -1,0 +1,21 @@
+{
+ "name": "smoke-opus",
+ "_note": "3-day Opus re-check after the 2026-11-27 changes (1,000-token reply budget). Plain only. About $0.03.",
+ "envs": [
+  "IC-A"
+ ],
+ "cases": [
+  "M1"
+ ],
+ "seeds": [
+  0
+ ],
+ "total_days": 3,
+ "max_retries": 2,
+ "transcripts": true,
+ "out": "results/smoke/smoke_opus.jsonl",
+ "agents": [
+  "baseline:cash",
+  "llm:opus:plain"
+ ]
+}

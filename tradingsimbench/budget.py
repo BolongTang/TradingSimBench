@@ -13,7 +13,14 @@ from .markets import get_case
 from .runner import resolve_envs, stages_of
 
 DEFAULTS = {"chars_per_token": 3.0, "reasoning_tokens": 800, "tool_calls_per_day": 1.5,
-            "tool_round_out_tokens": 200, "retry_overhead": 1.03, "window": 20}
+            "tool_round_out_tokens": 200, "retry_overhead": 1.03, "window": 20,
+            "plain_out_tokens": None}  # None -> 12 + 8 per instrument (JSON-only reply)
+
+
+def assumptions_for(spec: dict, cfg: dict) -> dict:
+    """Token assumptions for one model: defaults < spec["token_assumptions"] < model config "token_assumptions".
+    A model that writes prose before its JSON (Opus 'plain') sets plain_out_tokens from a measured run."""
+    return {**DEFAULTS, **spec.get("token_assumptions", {}), **cfg.get("token_assumptions", {})}
 
 
 class _Probe(Agent):
@@ -38,7 +45,7 @@ def prompt_chars(case_key, env, window=20, day=25):
 def per_call(variant, sys_c, user_c, n, a, pricing: Pricing):
     reasoning, tools = VARIANTS[variant]
     base_in = (sys_c + user_c) / a["chars_per_token"]
-    out = 12 + 8 * n
+    out = a["plain_out_tokens"] if a.get("plain_out_tokens") else 12 + 8 * n
     k = a["tool_calls_per_day"] if tools else 0.0
     in_tok = base_in * (1 + k * 1.15)
     out_tok = out + (a["reasoning_tokens"] if reasoning else 0) + k * a["tool_round_out_tokens"]
@@ -46,7 +53,6 @@ def per_call(variant, sys_c, user_c, n, a, pricing: Pricing):
 
 
 def plan(spec: dict, models: dict, limit: float):
-    a = {**DEFAULTS, **spec.get("token_assumptions", {})}
     rows, per_model, total_calls = [], {}, {}
     for i, st in enumerate(stages_of(spec)):
         envs = resolve_envs(st["envs"], st.get("total_days"))
@@ -58,6 +64,7 @@ def plan(spec: dict, models: dict, limit: float):
             cfg = models[model]
             if cfg.get("variants") is not None and variant not in cfg["variants"]:
                 continue
+            a = assumptions_for(spec, cfg)
             pr = Pricing(cfg.get("price_in", 0), cfg.get("price_out", 0))
             runs, usd, calls = 0, 0.0, 0
             for env in envs.values():
@@ -79,8 +86,17 @@ def render(rows, per_model, total_calls, models, limit) -> str:
     for i, m, v, runs, days, calls, usd in rows:
         lines.append(f"| {i} | {m} | {v} | {runs} | {days} | {calls:,} | {usd:.2f} |")
     lines += ["", "| model | calls | est. USD | per-model cap |", "|---|---|---|---|"]
+    over = []
     for m, usd in per_model.items():
-        lines.append(f"| {m} | {total_calls[m]:,} | {usd:.2f} | {models[m].get('budget_usd', '-')} |")
+        cap = models[m].get("budget_usd")
+        flag = ""
+        if cap is not None and usd > cap:
+            flag = "  **OVER CAP**"
+            over.append(m)
+        lines.append(f"| {m} | {total_calls[m]:,} | {usd:.2f} | {cap if cap is not None else '-'}{flag} |")
     total = sum(per_model.values())
     lines += ["", f"Estimated paid total: ${total:.2f}  (hard cap ${limit:.2f}; headroom ${limit - total:.2f})"]
+    if over:
+        lines.append("WARNING: estimate exceeds the per-model cap for: " + ", ".join(over)
+                     + ". The ledger would stop those runs as incomplete; shrink the plan or raise the cap.")
     return "\n".join(lines)

@@ -246,10 +246,17 @@ def test_variant_restrictions_from_model_config():
 def test_shipped_models_config_is_valid():
     from tradingsimbench.agents.clients import load_models
     m = load_models("configs/models.json")
-    assert set(m) == {"qwen", "deepseek", "nano", "haiku", "opus"}
-    for name, cfg in m.items():
-        make_agent("llm:%s:plain" % name, m, {})  # constructs client; no network
-    assert m["opus"]["price_in"] == 4.0 and m["haiku"]["price_out"] == 0.5
+    assert set(m) == {"qwen35", "gemma4", "nano", "haiku", "opus"}
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # qwen35/gemma4 carry options from the unmerged local-models branch
+        for name, cfg in m.items():
+            make_agent("llm:%s:plain" % name, m, {})  # constructs client; no network
+    assert m["qwen35"]["model"] == "qwen3.5:4b" and m["gemma4"]["model"] == "gemma4:e4b"
+    assert m["nano"]["reasoning_on"] == {"reasoning_effort": "low"}  # medium wasted its tokens on thinking
+    assert m["nano"]["agent"]["reasoning_extra_tokens"] == 7000 and m["nano"]["price_cache_read"] == 0.005
+    assert m["opus"]["price_in"] == 5.0 and m["opus"]["price_out"] == 25.0 and m["haiku"]["price_out"] == 0.5
+    assert m["opus"]["model"] == "claude-opus-5" and m["opus"]["reasoning_off"] == {"thinking": {"type": "disabled"}}
     # current Claude 5.5 models reject budget_tokens
     for k in ("haiku", "opus"):
         assert "budget_tokens" not in json.dumps(m[k])
@@ -358,3 +365,84 @@ def test_structured_output_is_opt_in_and_only_for_plain_variant():
             assert rf["strict"] is True and len(rf["schema"]["properties"]) == 5
     m = {"cfg": {"provider": "openai_compat", "model": "x", "structured_output": True}}
     assert make_client(m["cfg"]).structured_output is True
+
+
+def test_tool_data_includes_info_channel_history():
+    """Decided 2026-11-27: the Python tool gets one info dict per day (EPS/news), so M5's lead-lag is findable."""
+    outs = []
+
+    def fn(system, messages, reasoning):
+        if len(messages) == 1:
+            return json.dumps({"tool": "python", "code": "print(len(info), len(prices), day, sorted(info[-1]))"})
+        outs.append(messages[-1]["content"])
+        return "{}"
+    client = ScriptedClient(fn)
+    # day 1 is enough to see the shape; run 3 days on M5 which has eps + news channels
+    seen = []
+
+    class Probe(LLMAgent):
+        def decide(self, obs, feedback=None):
+            seen.append((len(obs.extra_history), obs.day))
+            return super().decide(obs, feedback)
+    simulate(get_case("M5"), Probe(client, "tools"), EnvConfig(total_days=3), 0)
+    assert seen == [(1, 1), (2, 2), (3, 3)]
+    assert any("3 3 3 ['eps', 'news']" in o for o in outs)  # day 3: 3 info rows, 3 price rows
+    from tradingsimbench.agents.llm import TOOL_TEXT
+    assert "info (list of daily dicts" in TOOL_TEXT
+
+
+def test_format_example_ab_switch_changes_only_the_last_line():
+    seen = {}
+
+    def run(flag):
+        def fn(system, messages, reasoning):
+            seen[flag] = messages[0]["content"]
+            return "{}"
+        simulate(get_case(3), LLMAgent(ScriptedClient(fn), "plain", format_example=flag), EnvConfig(total_days=1), 0)
+    run(True)
+    run(False)
+    a, b = seen[True].splitlines(), seen[False].splitlines()
+    assert a[:-1] == b[:-1] and a[-1] != b[-1]
+    assert "like {" in a[-1] and "{" not in b[-1] and "keys are ticker symbols" in b[-1]
+
+
+def test_tool_reminder_only_in_tool_variants_and_text_matches_team_branches():
+    seen = {}
+    for v in ("plain", "reasoning", "tools", "both"):
+        def fn(system, messages, reasoning, v=v):
+            seen[v] = messages[0]["content"]
+            return "{}"
+        simulate(get_case(3), LLMAgent(ScriptedClient(fn), v), EnvConfig(total_days=1), 0)
+    reminder = ('You may first analyse the full history with Python: reply with only {"tool":"python","code":"..."} '
+                '(write line breaks in code as \\n) and you will get its output before answering.')
+    for v in ("tools", "both"):
+        assert reminder in seen[v].splitlines()
+        assert seen[v].splitlines()[-2] == reminder  # directly above the final reply instruction
+    for v in ("plain", "reasoning"):
+        assert "analyse the full history" not in seen[v]
+    # everything except the reminder line is identical to the non-tool prompt
+    assert [l for l in seen["tools"].splitlines() if l != reminder] == seen["plain"].splitlines()
+
+
+def test_base_max_tokens_is_1000_and_reasoning_adds_on_top():
+    import inspect
+    assert inspect.signature(LLMAgent.__init__).parameters["max_tokens"].default == 1000
+    plain = LLMAgent(ScriptedClient(lambda s, m, r: "{}"), "plain")
+    tools = LLMAgent(ScriptedClient(lambda s, m, r: "{}"), "tools")
+    reasoning = LLMAgent(ScriptedClient(lambda s, m, r: "{}"), "reasoning", reasoning_extra_tokens=3000)
+    assert plain.max_tokens == 1000 and reasoning.max_tokens == 4000
+    assert tools.max_tokens + tools.tools_max_tokens_bonus == 1600
+
+
+def test_unsupported_config_options_warn_instead_of_silently_doing_nothing():
+    import warnings
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        make_client({"provider": "openai_compat", "model": "x", "send_seed": True, "reasoning_fallback": False,
+                     "_comment": "ok"})
+    assert w and "send_seed" in str(w[0].message) and "reasoning_fallback" in str(w[0].message)
+    assert "_comment" not in str(w[0].message)
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        make_client({"provider": "openai_compat", "model": "x", "token_assumptions": {"plain_out_tokens": 1}})
+    assert not w

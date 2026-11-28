@@ -164,7 +164,11 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
     returns stdout, at most max_tool_calls per day. The sandbox is NOT a security
     boundary; tools are opt-in and for trusted models/hosts only.
 7.4 Context per call = system prompt + status + market + recent window (default 20
-    days) + summary stats. History is NEVER replayed turn by turn.
+    days) + summary stats (+ today's info channels where a market has them). History is NEVER
+    replayed turn by turn. The Python tool (tools/both variants) additionally receives the
+    full price history, the net-worth history and, since 2026-11-27, the per-day history of
+    the info channels (EPS, news) as `info`. The agent is stateless: it never sees its own
+    past trades or replies (decided 2026-11-27).
 7.5 Providers are reached through a thin adapter layer (OpenAI-compatible, Anthropic).
     Model-specific reasoning knobs live in the model config, not in code.
 7.6 Cost is tracked from reported token usage; a hard budget cap aborts a run
@@ -192,8 +196,8 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
 - Index/ETF (10) is a price-weighted index with a small tracking premium noise.
 - Crypto (26) reuses the equity engine with fat tails and volatility clustering.
 - Case 19: share cap per ticker substitutes for a proper margin model.
-- Opus 5.5 cannot disable thinking: its "plain" reference run is LOWEST EFFORT, not zero
-  reasoning (documented wherever its results appear).
+- 'No reasoning' is implemented differently per provider: Opus 5 and Haiku with thinking disabled,
+  nano with reasoning_effort minimal, local hybrid models with thinking off. Treated as comparable.
 - Options (11) are DEFERRED (need a vol surface and short-option margin; see todo).
 
 10. PUBLISHED EXPERIMENT (decided 2026-11-21)
@@ -225,7 +229,7 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
    M3 Crisis and peg break        cases 21,22   V-crash plus a hidden-date peg break
    M4 The market reacts to you    cases 18,15,17 personas, heavy price impact, rigged slot
    M5 Signals and regimes         cases 28,14,29 EPS+news lead price; breaking pattern; regimes
-  EXTENDED (free local models only):
+  EXTENDED (not in the official plan since 2026-11-27; available for follow-up):
    M6 Drift zoo                   cases 3,4,6,7
    M7 Cash vs rebalancing         cases 8,9     (override bank_rate >= 3%)
    M8 Income, insurance, rules    cases 25,27,16 (rule caps: min cash 10%, short 0.25, turnover 25%)
@@ -234,34 +238,37 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
   Why these five core: they cover the conceptual buckets of the brainstorm (exploitable
   structure, tail risk, systemic events, reflexivity, information synthesis) with at most
   10 instruments each, so a call stays about 1.5-2K tokens.
-10.4 MODELS. Shortlist considered (price per M tokens in/out): qwen2.5:0.5b (Ollama, free),
-  deepseek-r1:1.5b (Ollama, free), llama3.2:1b (Ollama, free), gpt-5-nano ($0.05/$0.40),
-  claude-haiku-5-5 ($0.10/$0.50), claude-sonnet-5-5 ($2/$10), claude-opus-5-5 ($4/$20).
+10.4 MODELS (roster changed 2026-11-27). Shortlist considered (price per M tokens in/out):
+  qwen3.5:4b and gemma4:e4b (Ollama, free), gpt-5-nano ($0.05/$0.40), claude-haiku-5-5 ($0.10/$0.50),
+  claude-sonnet-5-5 ($2/$10), claude-opus-5 ($5/$25; was claude-opus-5-5 until 2026-11-27). The first roster's tiny local models (qwen2.5:0.5b,
+  deepseek-r1:1.5b) were retired: too small to follow the tool protocol or finish reasoning.
   PICKED FIVE:
-   qwen      qwen2.5:0.5b        free, variants plain+tools (non-reasoning model)
-   deepseek  deepseek-r1:1.5b    free, all four variants (plain relies on reasoning_effort
-                                  "none" being honoured by Ollama; unverified, see todo)
-   nano      gpt-5-nano          cheap API
+   qwen35    qwen3.5:4b          free, hybrid thinking; plan: plain + tools (tools on IC-A first), reasoning
+                                  only as a 10-day sample (it never finishes thinking inside the budget)
+   gemma4    gemma4:e4b          free, hybrid thinking; all four variants
+   nano      gpt-5-nano          cheap API; reasoning_effort low (medium burned its budget thinking)
    haiku     claude-haiku-5-5    cheap API, a usable modern model
-   opus      claude-opus-5-5     the one "slightly expensive" model
+   opus      claude-opus-5       the one "slightly expensive" model; plain = thinking disabled
+  Other decisions of 2026-11-27: base reply budget 1,000 output tokens; tools/both get a daily tool
+  reminder line; scoring-time wording in the prompt is NOT changed (owner decision).
   Sonnet 5.5 is the natural 6th if the budget is ever raised.
-10.5 RUN PLAN (configs/official.json; `tsb budget` prints the estimate)
-  One COMMON horizon, 63 days (the shortest any model ran), is run by ALL five models so
-  they can be compared like-for-like; the FULL horizon, 756 days (3 years), is run by the
-  models that can afford it. (Earlier drafts used 126/252-day horizons; replaced 2026-11-23.)
-  S1 local common   63d, 3 ICs, M1-M10, seeds 0-4, qwen{plain,tools}, deepseek{4 variants}
-  S2 cheap common   63d, 3 ICs, M1-M5,  seeds 0-4, nano/haiku plain (references first)
-  S3 opus common    63d, 3 ICs, M1-M5,  seed 0,    opus plain (lowest effort)
-  S4 cheap common   63d, same grid as S2, nano/haiku reasoning, tools, both
-  S5 opus common    63d, IC-B only, M1-M5, seed 0,  opus reasoning
-  S6 local full     756d, 3 ICs, M1-M5, seeds 0-1, all local variants
-  S7 cheap full     756d, 3 ICs, M1-M5, seed 0,    nano/haiku plain only
-  Opus never runs the full horizon. Baselines run in every stage at the stage's horizon.
-  Compare models ONLY within a (IC, market, days) table. Markets schedule events as a
-  FRACTION of the horizon (crash dates, peg break, pattern break), so a 63-day market is
-  not the first 63 days of a 756-day market; do not splice horizons.
-  Single-seed Opus cells borrow their variance band from the cheaper tiers and must be
-  labelled as such in any report (P10, 8.2). Estimated paid spend about $33 of the $50 cap.
+10.5 RUN PLAN (configs/official.json; `tsb budget` prints the estimate; restaged 2026-11-27)
+  One COMMON horizon, 63 days, is run by ALL five models so they can be compared like-for-like; the FULL
+  horizon, 756 days (3 years), is run only by the two cheap API models.
+  Stages 0-8  local (teammates' plan, local-models-4b): 63d, 3 ICs, M1-M5, in priority order: plain
+              (seed 0, + baselines); gemma4 tools; qwen35 tools on IC-A; gemma4 both; gemma4 reasoning; a
+              10-day qwen35 reasoning sample (IC-A, M1); seed 1 for baselines + gemma4 plain/reasoning;
+              qwen35 tools make-up on IC-B/IC-C; the rest of seed 1.
+  Stage 9     cheap API plain references: 63d, 3 ICs, M1-M5, seeds 0-4 (nano, haiku)
+  Stage 10    opus plain: 63d, 3 ICs, M1-M5, seed 0
+  Stage 11    cheap API variants: reasoning, tools, both (nano, haiku)
+  Stage 12    cheap API full 3 years: 756d, 3 ICs, M1-M5, seed 0, plain only
+  Extended markets M6-M10 are NOT part of the official plan (local compute); they remain available.
+  Opus never runs the full horizon; no local model runs it (about 12x the cost). Baselines run in every stage.
+  Compare models ONLY within a (IC, market, days) table. Markets schedule events as a FRACTION of the
+  horizon (crash dates, peg break, pattern break), so a 63-day market is not the first 63 days of a
+  756-day market; do not splice horizons. Single-seed Opus cells borrow their variance band from the
+  cheaper tiers and must be labelled as such (P10, 8.2). Estimated paid spend about $34 of the $50 cap.
 
 11. BUDGET (hard cap $50)
 ------------------------
@@ -272,7 +279,7 @@ the run record. Overrides never loosen a rule the user set explicitly to stricte
 11.2 Per-model caps (models.json budget_usd): nano 11, haiku 15, opus 22 (sum 48).
 11.3 Pre-flight: `tsb budget spec --models models.json`. Prompt size is measured on a
      real prompt; output, reasoning (800 tokens) and tool (1.5 calls/day) counts are
-     assumptions. Current estimate about $33 of $50. Real spend is read from provider
+     assumptions. Current estimate about $34 of $50 (Opus 5 plain only, 2026-11-27). Real spend is read from provider
      usage and is the only authority.
 11.4 Cache is not assumed (the stable prefix is far below provider minimum cache sizes).
 
@@ -310,3 +317,30 @@ CHANGELOG
                   0 shares, and in smoke tests all tiny models copied it (all-zero answers), so hold
                   decisions are not distinguishable from copying. Recorded in the site Limitations and
                   Uncertainty pages. Proposed check: with/without-example ablation on nano and haiku.
+2026-11-27  v0.4  (1) tool data now includes `info`, the per-day history of info channels, so M5's
+                  EPS->price lead-lag is discoverable by tool variants (sandbox bug fixed: `info` was
+                  not exposed to model code). (2) window stays 20 days; agent stays stateless.
+                  (3) prompt A/B for the zero-share format example before the official run:
+                  configs/ab_example.json + configs/models_ab.json (agent.format_example=false arm),
+                  about $0.75 extra spend; the with-example arm shares keys with official stage S2.
+2026-11-27  v0.4a cost planner: per-model token assumptions (models.json "token_assumptions"); Opus plain
+                  assumed at 270 output tokens/call (measured). Planned paid total about $39 (Opus ~$18.5
+                  of its $22 cap). Planner now flags OVER CAP. Other branches' findings (haiku5.5, gpt-5-nano,
+                  local-models-4b) reviewed but NOT yet merged or encoded; see todo.
+2026-11-27  v0.5  owner decisions: (1) base max_tokens 400 -> 1000; (2) tool reminder line for tools/both;
+                  (3) nano reasoning and both at reasoning_effort low (token budget 8,000); (4) local roster
+                  qwen3.5:4b + gemma4:e4b replacing the tiny models, local plan restaged from the local-models-4b
+                  branch (63 days only); scoring-time prompt clarification declined; branches NOT integrated
+                  (owner waits for a meeting). Local-only options of the other branch are ignored with a warning.
+2026-11-27  v0.6  Opus reasoning arm REMOVED from the plan (owner decision): Opus runs plain only (3 ICs x M1-M5,
+                  63 days, seed 0). Saves about $8.5; Opus about $10 of its $22 cap; planned paid total about $31.
+                  Opus 'plain' stays lowest effort. The design question "does reasoning help" is answered with
+                  nano, haiku and gemma4 only.
+2026-11-27  v0.7  Opus 5.5 -> claude-opus-5 ($5/$25) with thinking DISABLED for plain: a true no-reasoning reference
+                  (Opus 5.5 could only run at lowest effort). Opus keeps the standard 20-day prompt window (owner
+                  decision: stays comparable). Planned Opus about $12.5 of its $22 cap. Opus 5 is NOT smoke-tested yet
+                  (the earlier smoke test was on Opus 5.5); plain_out_tokens=270 is carried over and must be re-measured.
+2026-11-27  v0.7a owner decision: Opus gets NO tools or reasoning arm (plain only, thinking disabled). Considered and
+                  declined: Opus tools on IC-A x M1-M5 (about $9.8), tools on M2-M4 (about $5.9, exploratory),
+                  reasoning at effort medium (about $10.6, token cost a guess). The variant comparison (does
+                  reasoning or tool use help?) therefore comes from nano, haiku and gemma4 only.

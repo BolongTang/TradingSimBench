@@ -27,7 +27,7 @@ These are properties of the simulated markets, not predictions about any model. 
 
 Write one of **above / near / below** the best baseline for the 63-day common horizon, then a few words of mechanism.
 
-| Market | Tiny local (qwen, deepseek) | Cheap API (nano, haiku) | Opus |
+| Market | Small local (qwen3.5:4b, gemma4:e4b) | Cheap API (nano, haiku) | Opus |
 |---|---|---|---|
 | M1 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
 | M2 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
@@ -48,8 +48,8 @@ Write one of **above / near / below** the best baseline for the 63-day common ho
 | both vs the better of the two | [PREDICT: additive, redundant, or harmful] |
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: reasoning behind the model-class predictions (6 sentences)"}
-1. **Sentence 1.** State the capability gradient you assume (tiny local, cheap API, Opus) and the evidence for it (parameter counts, public benchmarks), citing sources.
-2. **Sentence 2.** Say what you expect the tiny models to fail at first (valid JSON, respecting caps); say this will show up as invalid-action counts before it shows up as returns.
+1. **Sentence 1.** State the capability gradient you assume (small local 4B, cheap API, Opus) and the evidence for it (parameter counts, public benchmarks), citing sources.
+2. **Sentence 2.** Say what you expect the small local models to fail at first (valid JSON, respecting caps); say this will show up as invalid-action counts before it shows up as returns.
 3. **Sentence 3.** Say what you expect the cheap API models to get right (valid output, diversification) and wrong (lures, regime breaks).
 4. **Sentence 4.** Say what you expect Opus to do better, and name the market where you expect the gap to be largest and why.
 5. **Sentence 5.** Say what the 63-day horizon allows and forbids: little time for slow regime effects to pay off, so name one prediction you hold *weaker* for that reason.
@@ -65,7 +65,7 @@ Write one of **above / near / below** the best baseline for the 63-day common ho
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: what would change our mind (4 sentences)"}
-1. **Sentence 1.** Name one result that would contradict the capability gradient (for example a tiny model beating Opus on three or more markets).
+1. **Sentence 1.** Name one result that would contradict the capability gradient (for example a small local model beating Opus on three or more markets).
 2. **Sentence 2.** Say what you would check first if that happened (invalid-action rate, seeds, the market's reference behaviour).
 3. **Sentence 3.** Name one result that would show reasoning *hurts* and say what mechanism you would suspect (overtrading, chasing patterns).
 4. **Sentence 4.** Say that unexpected results are kept and reported, with the suspected cause labelled as a hypothesis.

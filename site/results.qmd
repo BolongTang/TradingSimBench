@@ -124,7 +124,7 @@ H.variant_table(df, cdays)
 1. **Sentence 1.** Say, for each model that has several variants, whether reasoning raised, lowered or did not change mean return versus plain (quote the change in points).
 2. **Sentence 2.** Do the same for tools.
 3. **Sentence 3.** Say whether *both* was better than the best single variant.
-4. **Sentence 4.** Remind the reader Opus *plain* is lowest effort, not zero reasoning, and that its reasoning variant ran only on IC-B.
+4. **Sentence 4.** Remind the reader that Opus ran as Opus 5 with thinking disabled (one seed) and has no reasoning variant in this benchmark (removed for budget).
 5. **Sentence 5.** Say whether differences exceed the seed-to-seed spread on the [Uncertainty](uncertainty.qmd) page; if not, say "not distinguishable from noise".
 :::
 

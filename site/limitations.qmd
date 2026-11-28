@@ -13,18 +13,18 @@ title: "Limitations"
 | Group | Limitation | Evidence in the repository | What would fix it | Rough cost |
 |---|---|---|---|---|
 | Design | **Budget constraint: not enough initial conditions.** Only 3 ICs; many plausible ones are unpublished | `docs/initial_conditions.md` (menu of six more) | run the menu ICs | small for cheap models |
-| Design | **Not enough models.** 5 models, two of them tiny; no Sonnet, no Fable, no non-US providers | `docs/models.md` | add models in `models.json` | Sonnet 5.5 about 1/2 of Opus cost |
-| Design | **Not enough horizons.** 63 days is the only common horizon; 756 days only for local and two cheap models; Opus never runs three years | `configs/official.json` | raise the cap, run Opus longer | one Opus 756-day run is about $4.7 (plain) to $17 (reasoning) |
+| Design | **Not enough models.** 5 models, two of them small (4B) local models; no Sonnet, no Fable, no non-US providers | `docs/models.md` | add models in `models.json` | Sonnet 5.5 about 1/2 of Opus cost |
+| Design | **Not enough horizons.** 63 days is the only common horizon; 756 days only for the two cheap API models; the local 4B models and Opus never run three years | `configs/official.json` | raise the cap, run Opus longer | one Opus 756-day run is about $4.7 (plain) to $17 (reasoning) |
 | Design | **Few seeds.** 3 to 5 per cell; Opus 1 | `configs/official.json` | more seeds | linear in seeds |
-| Design | **Extended markets only for free models** | `docs/markets.md` | run M6–M10 on paid models | modest |
+| Design | **Extended markets (M6–M10) are not in the official plan** | `docs/markets.md` | run M6–M10 on any model | modest |
 | Realism | **Cases may be too simple.** Mostly GBM-like or scripted processes; no order book, no news richness beyond templated headlines | `markets/cases.py` | richer generators, real-data replay | engineering time |
 | Realism | **Not representative of real markets.** No volatility smile, no microstructure, no correlation breakdowns beyond a single factor, no regulation beyond margin and caps | `design_bible.txt` section 9 | calibrate to data | substantial |
 | Realism | **Same-day fills at quoted prices, infinite liquidity except one case, no bid/ask, no borrow fees, no taxes** | `engine.py` | add frictions | engineering time |
 | Realism | **Case 11 (options), futures, swaps, multi-agent play not implemented** | `todo.txt` F1–F3 | implement | substantial |
 | Realism | **Composite markets blur attribution:** a result in M4 cannot be assigned to one case | `composites.py` | run single cases (supported) | small |
 | Method | **IC-B is very harsh at 756 days** (cash-only ruined at day 252; all passive baselines ruined) | `docs/initial_conditions.md` | soften the living-cost rule | none |
-| Method | **Opus "plain" is lowest effort, not zero reasoning** | `configs/models.json` | no fix available for that model | n/a |
-| Method | **Tiny local models mostly measure instruction following** | invalid counts in results | add a mid-size local model | hardware |
+| Method | **"No reasoning" is implemented differently per provider** (Opus 5 and Haiku: thinking disabled; nano: minimal effort; local models: thinking off) | `configs/models.json` | none needed beyond reporting it | n/a |
+| Method | **Small local models may mostly measure instruction following** (qwen3.5:4b never finishes reasoning inside its budget) | invalid counts in results | add a mid-size local model | hardware |
 | Method | **Provider adapters were never exercised live before the run**; smoke tests are required | `todo.txt` V1 | live smoke tests (done in the run) | cents |
 | Method | **Prompt wording fixed; the format example may anchor answers.** The user prompt ends with a format example whose shares are all 0. In smoke tests every tiny local model answered all zeros, so "chose to hold" cannot be told from "copied the example" | `tradingsimbench/agents/llm.py` (`build_user`), smoke transcripts | run a with/without-example ablation on a cheap paid model | under $1 for nano and haiku at 63 days |
 | Method | **Possible training-data familiarity** with famous scenarios (2008, 2020, peg break) | market names are opaque, but the dynamics are archetypal | novel scenario generators | engineering time |
@@ -59,7 +59,7 @@ This is the limitation the benchmark owner wants stated most clearly.
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 5: method limits (4 sentences)"}
 1. **Sentence 1.** Say that the prompt wording was fixed and not tuned per model, so a model that needs different wording is disadvantaged.
-2. **Sentence 2.** Say that tiny local models mostly test instruction following; report their invalid-action rates.
-3. **Sentence 3.** Say that "no reasoning" means different things across providers and that Opus's plain variant is lowest effort.
+2. **Sentence 2.** Say that small local models may mostly test instruction following; report their invalid-action rates.
+3. **Sentence 3.** Say that "no reasoning" means different things across providers (list the three settings) and that Opus ran as Opus 5 with thinking disabled.
 4. **Sentence 4.** Say that no runs were repeated to isolate decision noise from seed noise.
 :::

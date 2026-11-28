@@ -77,9 +77,11 @@ def test_plan_has_a_real_common_horizon_and_a_full_horizon():
         for a in st["agents"]:
             if a.startswith("llm:"):
                 by_model.setdefault(a.split(":")[1], set()).add(st["total_days"])
-    assert set(by_model) == {"qwen", "deepseek", "nano", "haiku", "opus"}
+    assert set(by_model) == {"qwen35", "gemma4", "nano", "haiku", "opus"}
     assert set.intersection(*by_model.values()) == {63}  # the shortest common horizon is 63, not 126
-    assert 756 in by_model["qwen"] and 756 in by_model["nano"] and 756 not in by_model["opus"]
+    # full 3 years only where affordable: the two cheap API models (local 4B models and Opus never run it)
+    assert 756 in by_model["nano"] and 756 in by_model["haiku"]
+    assert not any(756 in by_model[m] for m in ("qwen35", "gemma4", "opus"))
 
 
 def test_smoke_spec_runs_baseline_and_is_valid_json():
@@ -115,7 +117,8 @@ def test_site_placeholder_mode(H):
                H.borrowed_band_table):
         out = fn(df, 63).data
         assert "—" in out
-    assert "nano · plain" in H.perf_table(df, 63).data and "opus · reasoning" in H.perf_table(df, 63).data
+    assert "nano · plain" in H.perf_table(df, 63).data and "opus · plain" in H.perf_table(df, 63).data
+    assert "opus · reasoning" not in H.perf_table(df, 63).data  # removed from the plan 2026-11-27
     assert "opus" not in H.perf_table(df, 756).data  # Opus is not planned at the full horizon
     H.cost_table(df)
     for f in (H.fig_returns(df, 63), H.fig_survival(df, 63), H.fig_equity(df, 63, "IC-A", "M1")):
@@ -154,11 +157,12 @@ def test_local_specs_only_use_ollama_models_and_match_official():
         sts = spec.get("stages") or [spec]
         for st in sts:
             for a in st["agents"]:
-                assert a.startswith("baseline:") or a.split(":")[1] in ("qwen", "deepseek"), (name, a)
+                assert a.startswith("baseline:") or a.split(":")[1] in ("qwen35", "gemma4"), (name, a)
     local = json.loads(read("configs/local.json"))
     assert local["out"] == off["out"]  # same keys/file: an official run later resumes instead of repeating
-    assert local["stages"] == [s for s in off["stages"] if s["total_days"] in (63, 756)
-                               and all(a.startswith("baseline:") or a.split(":")[1] in ("qwen", "deepseek") for a in s["agents"])]
+    assert local["stages"] == [s for s in off["stages"]
+                               if all(a.startswith("baseline:") or a.split(":")[1] in ("qwen35", "gemma4") for a in s["agents"])]
+    assert len(local["stages"]) == 9  # the teammates' local plan (local_5day.json), restaged
     from tradingsimbench.budget import plan
     _, per_model, _ = plan(local, load_models(str(ROOT / "configs/models.json")), 50.0)
     assert sum(per_model.values()) == 0
@@ -172,3 +176,61 @@ def test_structured_local_configs_are_valid_and_separate_from_published():
     assert all(a.startswith("baseline:") or a.split(":")[1] in m for a in spec["agents"])
     from tradingsimbench.agents import make_agent
     assert make_agent("llm:qwen_s:plain", m, {}).client.structured_output is True
+
+
+def test_example_ab_config_differs_only_by_format_example():
+    m = load_models(str(ROOT / "configs/models_ab.json"))
+    assert set(m) == {"nano", "haiku", "nano_noex", "haiku_noex"}
+    for k in ("nano", "haiku"):
+        a, b = dict(m[k]), dict(m[k + "_noex"])
+        assert a.get("agent", {}).get("format_example", True) is True
+        assert b["agent"]["format_example"] is False
+        b["agent"] = {x: y for x, y in b["agent"].items() if x != "format_example"}
+        a["agent"] = {x: y for x, y in a.get("agent", {}).items() if x != "format_example"}
+        assert a == b
+    spec = json.loads(read("configs/ab_example.json"))
+    off = json.loads(read("configs/official.json"))
+    assert spec["out"] == off["out"] and spec["total_days"] == 63
+    from tradingsimbench.budget import plan
+    _, per, _ = plan(spec, m, 50.0)
+    assert 0 < sum(per.values()) < 2.5  # cheap by design
+    from tradingsimbench.agents import make_agent
+    assert make_agent("llm:nano_noex:plain", m, {}).format_example is False
+    assert make_agent("llm:nano:plain", m, {}).format_example is True
+
+
+def test_per_model_token_assumptions_and_over_cap_flag():
+    from tradingsimbench.budget import assumptions_for, plan, render
+    m = load_models(str(ROOT / "configs/models.json"))
+    spec = json.loads(read("configs/official.json"))
+    assert m["opus"]["token_assumptions"]["plain_out_tokens"] == 270
+    assert assumptions_for(spec, m["opus"])["plain_out_tokens"] == 270
+    assert assumptions_for(spec, m["nano"])["plain_out_tokens"] is None  # others keep the default
+    _, with_override, _ = plan(spec, m, 50.0)
+    m2 = json.loads(json.dumps(m))
+    m2["opus"].pop("token_assumptions")
+    _, without, _ = plan(spec, m2, 50.0)
+    assert with_override["opus"] > 1.2 * without["opus"]  # verbose prose before the JSON costs real money
+    assert with_override["nano"] == pytest.approx(without["nano"])
+    m3 = json.loads(json.dumps(m))
+    m3["opus"]["budget_usd"] = 5
+    rows, per, calls = plan(spec, m3, 50.0)
+    out = render(rows, per, calls, m3, 50.0)
+    assert "OVER CAP" in out and "WARNING" in out
+    assert "OVER CAP" not in render(*plan(spec, m, 50.0), m, 50.0)
+
+
+def test_opus_specs_match_official_and_fit_the_cap():
+    off = json.loads(read("configs/official.json"))
+    opus = json.loads(read("configs/opus.json"))
+    assert opus["out"] == off["out"]
+    assert opus["stages"] == [s for s in off["stages"] if any(a.startswith("llm:opus") for a in s["agents"])]
+    from tradingsimbench.budget import plan
+    m = load_models(str(ROOT / "configs/models.json"))
+    _, per, _ = plan(opus, m, 50.0)
+    assert set(per) == {"opus"} and per["opus"] <= m["opus"]["budget_usd"]
+    smoke = json.loads(read("configs/smoke_opus.json"))
+    assert smoke["total_days"] == 3 and {a for a in smoke["agents"] if a.startswith("llm:")} == {"llm:opus:plain"}
+    doc = read("docs/opus_run.md")
+    for needle in ("configs/opus.json", "configs/smoke_opus.json", "TSB_MAX_BUDGET_USD", "gunzip -c", f"${per['opus']:.1f}"):
+        assert needle in doc, needle
