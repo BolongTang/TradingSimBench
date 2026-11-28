@@ -11,3 +11,12 @@ docs/overleaf/*.fls
 docs/overleaf/*.fdb_latexmk
 docs/overleaf/*.out
 docs/overleaf/*.toc
+
+# macOS
+.DS_Store
+
+# Open-model working copies: everything needed is merged into results/official/ (raw files stay on Harry's machine)
+results/local/
+results/cloud/
+results/smoke/
+results/_to_delete/

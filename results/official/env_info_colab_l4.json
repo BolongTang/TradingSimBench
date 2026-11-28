@@ -1,0 +1,30 @@
+{
+ "recorded_at": "2026-11-25T21:52:38+00:00",
+ "_note": "Reconstructed 2026-11-27 from the env-info output of the Colab L4 session that ran gemma4_26b plain, tools and the 10-day reasoning samples. The original file was overwritten by the later G4 session; values copied from that output.",
+ "machine": {
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "python": "3.13.16",
+  "gpu": "NVIDIA L4, 23034 MiB, 580.82.07"
+ },
+ "servers": {
+  "http://localhost:11434": {
+   "version": "0.40.18"
+  }
+ },
+ "models": {
+  "gemma4_26b": {
+   "model": "gemma4:26b",
+   "digest": "001e5dafc3c77684c2307ebc6ab8e336e10c9b18eca52acf547d72fc83c3ca8c",
+   "size_bytes": 18731025629,
+   "details": {
+    "format": "gguf",
+    "family": "gemma4",
+    "parameter_size": "25.2B",
+    "quantization_level": "Q4_K_M",
+    "runner": "llamacpp"
+   },
+   "loaded_context_length": 16384
+  }
+ }
+}
