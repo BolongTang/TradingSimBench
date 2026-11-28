@@ -1,6 +1,8 @@
-"""Data helpers for the Quarto site. Reads results/official/official.jsonl (or $TSB_RESULTS)
-and builds every table/figure. With no results file everything degrades to labelled
-PLACEHOLDERS (rows come from configs/official.json), so the site always renders."""
+"""Build Quarto tables and figures from the benchmark result files.
+
+An explicit TSB_RESULTS path overrides the default sources. With no results,
+tables use the planned rows from configs/official.json.
+"""
 from __future__ import annotations
 
 import json
@@ -12,6 +14,10 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = Path(os.environ.get("TSB_RESULTS", ROOT / "results" / "official" / "official.jsonl"))
+NANO_RESULTS = (
+    ROOT / "results" / "nano_low" / "nano_63_low.jsonl",
+    ROOT / "results" / "nano" / "nano_756.jsonl",
+)
 SPEC = json.loads((ROOT / "configs" / "official.json").read_text())
 MODELS = {k: v for k, v in json.loads((ROOT / "configs" / "models.json").read_text()).items() if not k.startswith("_")}
 ICS = ["IC-A", "IC-B", "IC-C"]
@@ -56,12 +62,20 @@ def plan_horizons() -> list[int]:
     return sorted({st["total_days"] for st in SPEC["stages"]})
 
 
+def result_sources() -> tuple[Path, ...]:
+    if "TSB_RESULTS" in os.environ:
+        return (RESULTS,)
+    return (RESULTS, *NANO_RESULTS)
+
+
 def load() -> pd.DataFrame:
     cols = ["label", "model", "variant", "ic", "market", "seed", "days", "status", "score", "ret", "ruined",
             "ruin_day", "days_played", "max_dd", "fees", "retries", "fallbacks", "margin_calls", "usd", "nw"]
     rows = []
-    if RESULTS.exists():
-        for line in RESULTS.read_text().splitlines():
+    for source in result_sources():
+        if not source.exists():
+            continue
+        for line in source.read_text().splitlines():
             if not line.strip():
                 continue
             r = json.loads(line)
@@ -77,7 +91,13 @@ def load() -> pd.DataFrame:
                 max_dd=r.get("max_drawdown", np.nan), fees=r.get("fees_paid", np.nan),
                 retries=r.get("n_invalid_retries", np.nan), fallbacks=r.get("n_invalid_fallbacks", np.nan),
                 margin_calls=r.get("margin_calls", np.nan), usd=r.get("run_usd", 0.0), nw=r.get("nw_history")))
-    return pd.DataFrame(rows, columns=cols)
+    df = pd.DataFrame(rows, columns=cols)
+    if len(result_sources()) == 1:
+        return df
+    completed = df["status"].eq("ok")
+    run_key = ["label", "ic", "market", "seed", "days"]
+    duplicates = df[completed].duplicated(run_key, keep="last")
+    return df.drop(index=duplicates[duplicates].index)
 
 
 def ok(df: pd.DataFrame) -> pd.DataFrame:
@@ -89,14 +109,16 @@ def has_data(df: pd.DataFrame) -> bool:
 
 
 def banner(df: pd.DataFrame) -> str:
+    sources = result_sources()
+    names = ", ".join(f"`{source.name}`" for source in sources if source.exists())
     if not has_data(df):
-        return (f"> **PLACEHOLDER.** No results were found at `{RESULTS}`. Every table below shows the planned rows "
+        return ("> **PLACEHOLDER.** No completed results were found. Every table below shows the planned rows "
                 "with — until the official run is committed. See the *Reproduce* page.")
     o = ok(df)
     bad = len(df) - len(o)
-    return (f"> Loaded **{len(o):,}** completed runs from `{RESULTS.name}` ({o['label'].nunique()} agents, "
+    return (f"> Loaded **{len(o):,}** completed runs from {names} ({o['label'].nunique()} agents, "
             f"{o['market'].nunique()} markets, horizons {[int(x) for x in sorted(o['days'].dropna().astype(int).unique())]})"
-            + (f"; **{bad}** incomplete/failed runs excluded." if bad else "."))
+            + (f"; **{bad}** incomplete/failed attempts excluded from performance tables." if bad else "."))
 
 
 # ---------------------------------------------------------------- horizons
