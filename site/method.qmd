@@ -207,7 +207,6 @@ Markdown("**System prompt**\n\n```\n" + g.sample[0] + "\n```\n\n**User prompt (d
 : The four variants each model can run. {#tbl-variants}
 
 5. **Sentence 5.** Say which variants each model actually ran (Opus plain only; qwen3.5 plain and tools, with reasoning only as a 10-day sample), and point to [Models and costs](models.qmd).
-:::
 
 Each model is run in up to four variants (@tbl-variants), while the prompt wording is exactly the same for every model.
 The prompt will differ for variants: prompt will turn on thinking if we want to test on reasoning mode, for the two tool variants, a short description of the Python tool plus a one-line reminder in each daily prompt.
