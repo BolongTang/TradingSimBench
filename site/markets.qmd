@@ -1,5 +1,0 @@
----
-pagetitle: "Simulated markets"
----
-
-{{< include ../docs/markets.md >}}

@@ -72,9 +72,9 @@ Write this only after the Results page is final. Every number must be copied fro
 
 ## Where to go next
 
-- [Method](method.qmd): how a simulated day works, what the agent sees, the variants, the baselines.
+- [Method](method.qmd): how the benchmark is organised, the initial conditions and markets, a simulated day, what the agent sees, the variants, the baselines.
 - [Expectations](expectations.qmd): what we predicted before looking, and why.
 - [Results](results.qmd): the tables and figures.
 - [Conclusions](conclusions.qmd), [Uncertainty](uncertainty.qmd), [Limitations](limitations.qmd).
-- Reference: [initial conditions](ics.qmd), [simulated markets](markets.qmd), [models and costs](models.qmd).
+- Reference: [models and costs](models.qmd), [glossary and extras](appendix.qmd).
 - [Reproduce](reproduce.qmd): run it yourself, local or API.

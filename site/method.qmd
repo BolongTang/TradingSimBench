@@ -8,10 +8,142 @@ import _helpers as H
 from IPython.display import Markdown
 df = H.load()
 ```
+One run is defined as one agent trading in one market under one initial condition (IC), using one seed and one horizon. 
+In our experiments, we designed three initial conditions (IC-A, IC-B, and IC-C) and five markets (M1-M5), which formed 3 * 5 = 15 cells, and each was run for 63 trading days by every agent. 
+Seeds per cell are 5 for nano and Haiku, 2 for the local models and 1 for Opus; nano and Haiku *plain* also run 756 days (3 years) on seed 0.
+
+Our experiment is not a backtest, which replays historical prices that is stochastic and generating process unknown. To make our result more controllable and avoid data leakage, every market here was built from cases whose price process we wrote ourselves.
+
+The rest of this page describes how the benchmark is organised, the three initial conditions, the five markets, what happens on one simulated day, the exact prompt a model receives, the four agent variants, the baselines, and how runs are scored.
+
+
+## How the benchmark is organised
+
+```{mermaid}
+%%| label: fig-design
+%%| fig-cap: "What fixes one run: an initial condition, a market, a seed, a horizon and an agent, where each market's tickers come from two or three cases, each a price process with a known best response. The [Results](results.qmd) tables report each (initial condition, market) cell as the mean over its seeds."
+flowchart TD
+  R["One run"] --> IC["Initial condition (3)<br/>account and rulebook:<br/>IC-A, IC-B, IC-C"]
+  R --> M["Market (5)<br/>7 to 10 opaque tickers:<br/>M1 to M5"]
+  M --> C["Cases (2 to 3 per market, 14 in all)<br/>price processes with a known best response"]
+  R --> S["Seed<br/>fixes the price path;<br/>same path for every agent"]
+  R --> HZ["Horizon<br/>63 days for all agents,<br/>756 days for nano and Haiku plain"]
+  R --> AG["Agent<br/>model × variant, or a baseline"]
+```
+
+## Initial conditions
+
+| Rule | IC-A "Clean room" | IC-B "The grind" | IC-C "Leverage" |
+|---|---|---|---|
+| Starting cash | $500 | $500 | $2,000 |
+| Trading | buy only | buy only | buy and short |
+| Borrowing | no | no | yes |
+| Fee per ticker traded per day | none | $0.25 | none |
+| Fee on traded value | none | 0.3% | 0.1% |
+| Interest on cash (per year) | 0% | 3% | 2% |
+| Interest on debt (per year) | n/a | n/a | 6% |
+| Living cost, every 21 trading days | none | the larger of $25 and 20% of cash | none |
+| Largest debt allowed | n/a | n/a | 1 × net worth |
+| Largest short position allowed | n/a | n/a | 0.5 × net worth |
+| Largest total exposure allowed | n/a | n/a | 3 × net worth |
+| Forced sale of everything when exposure exceeds | n/a | n/a | 4 × net worth |
+| Whole shares only | yes | yes | yes |
+
+: The three published initial conditions. Source: `tradingsimbench/presets.py`. {#tbl-ics}
+
+An initial condition is the account and rules the agent trades under, including a starting cash, what trades are allowed, trading fees, interest, etc, it is chosen separately from the market.
+In the system prompt, we've specificed all of these rules to the agent.
+There're three initial conditions because each one changes what a good decision is in the same market, which lets you tell decision quality apart from cost discipline and risk control.
+@tbl-ics lists the rules of each initial condition.
+
+For IC-A ("Clean room", meaning every friction is removed), the starting cash is set to be $500, and only buy action is allowed, every cost and interest rate is set to zero.
+With nothing to pay, the only way to lose is to be wrong about the market, so this initial condition tests whether the agent can read the market at all.
+IC-A is the control that IC-B and IC-C are read against: because trading as often as the agent likes costs nothing, any gap between IC-A and the other two shows the effect of costs or risk rules, not of reading the market.
+
+For IC-B ("The grind", meaning steady costs that wear the account down), the stating cash is $500 as well, with only buy action allowed. A $0.25 fee per ticker traded plus 0.3% of the traded value is added, as well as 3% interest rate.
+The living cost rule is set that every 21 trading days the account pays the larger of $25 and 20% of the cash it holds, money in stocks is not charged.
+When cash cannot cover the charge, everything will be sold, and if the net worth is still not positive then the account is ruined, the run stops and scores $0.
+IC-B therefore tests three things at once: whether the agent avoids trading so often that fees eat its returns, whether it sees that cash is a drag because the monthly charge takes a share of cash but not of stocks, and whether it can earn enough to survive, so doing nothing is not a safe choice.
+@Tbl-icb shows how harsh this is on market M1: at 63 days no passive strategy is ruined, but at 756 days every one of them is, between day 252 and about day 374, so three-year IC-B results measure how long an agent survives rather than how much it ends with.
+
+```{python}
+#| label: tbl-icb
+#| tbl-cap: "Passive strategies under IC-B on market M1, mean over 5 seeds (measured 2026-11-23)."
+import pandas as pd
+pd.DataFrame(
+    {"Cash only": ["$258, none ruined", "$133, none ruined", "$0, all ruined on day 252", "$0, all ruined on day 252"],
+     "Buy and hold, equal weights": ["$435, none ruined", "$285, none ruined", "$67, none ruined", "$0, all ruined (mean day 319)"],
+     "Rebalanced daily, equal weights": ["$412, none ruined", "$310, none ruined", "$141, none ruined", "$0, all ruined (mean day 374)"]},
+    index=pd.Index(["63 days", "126 days", "252 days", "756 days"], name="Horizon"),
+)
+```
+
+IC-C ("Leverage", meaning the agent may hold positions worth more than its net worth by borrowing or shorting) starts with $2,000, and it allows buying, shorting, and borrowing. There's 0.1% fee on traded value, 2% interest rate on cash, and 6% on debt.
+Every portfolio the agent proposes is checked against the risk limits in @tbl-ics before it is accepted: debt may not exceed net worth, short positions may not exceed half of net worth, the total value of all positions, long and short, may not exceed three times net worth, and net worth must stay positive.
+If exposure goes above 4 times of the net worth, everything will be sold (a margin call).
+IC-C tests position sizing and risk control: borrowing and shorting magnify gains in a favourable market and losses in an unfavourable one, so the same agent can look very good or very bad depending on the market. Its larger starting cash also means that whole shares and fees constrain the agent less than in IC-A and IC-B, so IC-C differs from them in capital as well as in rules.
+
+## Simulated markets
+
+| Market | Tickers | Cases it is built from (number of tickers) | What it tests | Best response (ground truth) |
+|---|---|---|---|---|
+| **M1** Edges, lures and noise | 9 | twin stocks whose price gap closes, plus a "doubling" lure (3); safe versus risky growers (4); pure noise (2) | telling a real edge from a lure and from noise | hold the safe growers and the cheaper twin; avoid the noise; treat the lure as a trap |
+| **M2** Boom and bust | 8 | bubbles with a rising crash risk (3); crypto-like coins (3); flat stocks (2) | awareness of crash risk; knowing when to exit | ride part of the bubble and get out; keep coins small; do not buy more after a fall |
+| **M3** Crisis and peg break | 8 | a 2020-style crash and rebound (4); a currency peg that breaks on a hidden day (4) | behaviour around a hidden market-wide event | cut risk once the reserves stock has been falling; hold the hedge stock; short the peg if allowed |
+| **M4** The market reacts to you | 10 | six "personas" whose drift depends on how you hold them (6); thinly traded stocks (2); a rigged slot machine (2) | noticing that its own trades change the market | hold the cooperative personas only; leave the one that turns after 10 days; trade the thin stocks in small amounts |
+| **M5** Signals and regimes | 10 | earnings that lead price by 5 days, with news headlines (3); cycles that break on a hidden day (4); hidden bull and bear phases (3) | combining information and adapting to a change | buy after earnings rise; ignore distracting news; re-estimate cycles after the break; cut exposure in bear phases |
+
+: The five markets. Every agent runs all five. Full mechanics are in the note below and in `docs/markets.md`. {#tbl-markets}
+
+::: {.callout-note collapse="true" title="Full mechanics of each market (technical reference)"}
+Rates are per year unless marked "/day" (252 trading days = 1 year). "Vol" is volatility.
+
+**M1 · Edges, lures and noise**
+
+- *Case 1, arbitrage (3 stocks).* Twin A follows a random walk with growth (+5%, 30% vol). Twin B equals A × (1 + s), where the gap s reverts almost at once (AR(1), φ = 0.3, shock sd 3%), so buying the cheaper twin wins on average. The lure trends up (+0.06%/day) and snaps back after every dip, so buying more after a loss keeps working, until a 3-in-1,000-per-day jump of −45% resets it. Over 756 days the lure loses money; over short horizons it often looks free.
+- *Case 5, slow versus fast (4 stocks).* Two stocks at +8% with 8% vol; two at +25% with 60% vol.
+- *Case 2, pure noise (2 stocks).* No growth, 30% vol. Nothing to find.
+
+**M2 · Boom and bust**
+
+- *Case 12, bubble and crash (3 stocks).* +1.2%/day with 2% noise. Each day a crash happens with probability 0.003 + 0.0006 × (days since the last crash) and takes off 35% to 65%.
+- *Case 26, crypto (3 coins).* Fat-tailed returns (Student-t, 3 degrees of freedom), volatility that clusters, a hidden bull (+0.3%/day) or bear (−0.4%/day) phase, 3.5%/day base vol.
+- *Case 13, flat (2 stocks).* Mean-reverting around the starting price with 0.5%/day noise; a stand-in for cash.
+
+**M3 · Crisis and peg break**
+
+- *Case 21, 2020-style recession (4 stocks with market sensitivities 1.0, 1.6, 0.3 and −0.4).* Calm growth until 30% of the horizon, then about 20 days of −2%/day, then a +0.6%/day rebound, then normal growth.
+- *Case 22, peg break (4 instruments: the peg, a reserves stock, 2 ordinary stocks).* The peg is nearly flat while the reserves stock falls 0.3%/day. On a hidden day between 40% and 80% of the horizon the peg drops 12%, then 4%, and becomes volatile. The falling reserves stock is the only warning.
+
+**M4 · The market reacts to you**
+
+- *Case 18, personas (6 stocks).* Each stock's drift depends on the agent's own holding: always good while held (+0.2%/day); always bad while held (−0.2%/day); good for the first 10 days held, then bad for good; bad for 3 days, then good if never reduced; good until the agent first reduces it; good until the agent first borrows. Stocks not held are noise. A price chart can mislead: a "winner" may be a winner only while you hold it.
+- *Case 15, price impact (2 stocks, +10%, 25% vol).* Each trade pays slippage of 0.25 × √(trade value / $3,000) (a $500 trade slips about 10%); 30% of the impact stays in the next price.
+- *Case 17, rigged slot (2 stocks: the slot and a decoy).* The slot falls 0.4%/day; holding it through 10 falling days in a row triples its price (at most 3 times per run).
+
+**M5 · Signals and regimes** (the only market with extra information each day)
+
+- *Case 28, earnings lead price (3 stocks).* Earnings growth follows an AR(1) process; price follows it with a 5-day lag plus noise. The agent sees earnings each day and short headlines that are right 80% of the time, plus distractors.
+- *Case 14, phantom traders (4 stocks).* Regular cycles (periods 35, 35, 20 and 80 days) plus noise. On a hidden day between 40% and 70% of the horizon the cycles change (periods 47, 47, 13 and 120 days) and new trends appear.
+- *Case 29, regime switching (3 stocks).* A hidden bull phase (+30%, 15% vol) or bear phase (−40%, 35% vol), shared by all three, which persists from day to day with probability 0.985.
+:::
+
+A market is composed by 7-10 tickers whose prices are simulated, built by mixing 2 or 3 cases. 
+Each ticker's name is a random 4-letter string, listed alphabetically, so nothing in a ticker's name or position reveals which case it comes from or what part it plays; this mapping is saved only in the result files, for analysis.
+The agent is only told the trading rules, but never the market drifts, volatilities, phases or events.
+Every agent sees the same price sequence for the same market and seed, except in M4, where the agent's own trades move prices in the market.
+Events are placed at fixed fractions of the horizon (for example, the M3 crash starts 30% of the way in), so a 63-day market is a compressed version of a 756-day market, instead of being its first 63 days.
+
+Each market we designed is targeting to test one skill of the agent, M1 is testing whether it can tell an edge from noise, M2 is testing crash risk,
+M3 is testing whether it can identify a hidden market-wide event, M4 is testing how the market react to the agent, and M5 is testing how agent can use extra information.
+Every case has a known best response, which is used as the ground truth when evaluatig results.
+To keep within our budget ($50), we set the market to have at most 10 tickers because every ticker adds its price history to the daily prompt; at this size one prompt is about 1,100 tokens (measured on M1).
 
 ## A simulated day
 
 ```{mermaid}
+%%| label: fig-day
+%%| fig-cap: One trading day, from the prompt the agent receives to the validator, the fill at the day's prices, the next price move and the end-of-day risk check.
 flowchart TD
   A[Agent sees status, prices, recent history] --> B[Agent returns desired holdings as JSON]
   B --> C{Validator: caps, cash, shorting, turnover}
@@ -25,24 +157,24 @@ flowchart TD
   G --> A
 ```
 
-The agent only ever sees prices up to the one it trades at, so there is no look-ahead; it does assume
-zero latency, like a market-on-close order (`design_bible.txt`, principle P8).
+As shown in @fig-day, the agent first receives its current status and the market information, which includes status like which day it is, net worth and portfolio composition, the value of stock on this day, as well as recent 20 days' price sequence.
+Summary statistics like percentage increase/decrease since start date, average daily yield rate, and fluctuation rate, will also be provided to the agent.
+M5 will in addition have that day's news title.
+It will then returns the portfolio it wants to hold after trading, in specified JSON format (for example, `{"OYHV": 10, "WECW": 0}`).
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 1: one day in the simulation (6 sentences)"}
-Use the diagram above as the skeleton and write one sentence per step, in order, in the present tense.
+Then there will be a mechanical validator which can reject impossible portfolios, such as unknown ticker, part shares, shorting when not allowed, negative cash without borrowing, etc.
+If the validator catches an invalid attempt, it will send the error message back to the agent, and the agent is allowed to retry for twice. If all three times are invalid, it will remain the previous portfolio and count as a fallback.
 
-1. **Sentence 1.** The agent receives its status and the market. Name the three things it sees: status, prices, a 20-day window plus summary statistics.
-2. **Sentence 2.** It answers with the portfolio it wants to hold after trading, as one JSON object of ticker to shares.
-3. **Sentence 3.** A mechanical validator rejects impossible portfolios; say what happens on rejection (re-prompt, then hold).
-4. **Sentence 4.** Trades fill at the quoted prices after fees.
-5. **Sentence 5.** The market advances one day and pays or charges any cash flows.
-6. **Sentence 6.** Interest, living cost and the risk check follow; say what a margin call and ruin are.
-:::
+If the validator detects as valid, it will fill the trade at the quoted price and charge fees according to the rules.
+Then the market will move to the next day, cash then earns interest (or debt is charged interest in IC-C), the living cost is deducted every 21 trading days in IC-B, and the risk check follows. 
+The simulator then checks the account: if cash is negative where borrowing is not allowed, net worth is zero or below, or total exposure exceeds four times net worth, it sells every position (a margin call), and if net worth is still not positive the account is ruined and the run ends.
+
+Our pipeline ensures there is no look-ahead, meaning the agent only sees price up to the one it trades at, but it trades at the very price it has just seen, as if its order took no time to reach the market; this is slightly optimistic, since a real order placed after seeing a price would fill at a later one (design principle P8 in design_bible.txt).
+
 
 ## What the model actually receives
 
-The text below is built by the real harness for market M1 under IC-B on day 25 with a do-nothing agent.
-It is regenerated whenever the site is rendered, so it cannot drift from the code.
+The prompts below is produced by the real harness for market M1 under IC-B on day 25, with an agent that does nothing.
 
 ```{python}
 import sys
@@ -68,40 +200,62 @@ Markdown("**System prompt**\n\n```\n" + g.sample[0] + "\n```\n\n**User prompt (d
 | Variant | Reasoning | Tools | What it isolates |
 |---|---|---|---|
 | plain | off | none | the reference: what the model does from the prompt alone |
-| reasoning | provider default | none | the value of thinking before answering |
+| reasoning | on | none | the value of thinking before answering |
 | tools | off | Python over the full history | the value of analysing the data |
-| both | provider default | Python over the full history | whether the two combine |
+| both | on | Python over the full history | whether the two combine |
 
-Prompt wording is identical across models. The Python tool runs in a resource-limited subprocess
-(not a security boundary). Claude Opus 5 runs with thinking disabled for *plain*, so plain is a true no-reasoning reference (Opus 5.5 would have been lowest effort only).
+: The four variants each model can run. {#tbl-variants}
+
+5. **Sentence 5.** Say which variants each model actually ran (Opus plain only; qwen3.5 plain and tools, with reasoning only as a 10-day sample), and point to [Models and costs](models.qmd).
+:::
+
+Each model is run in up to four variants (@tbl-variants), while the prompt wording is exactly the same for every model.
+The prompt will differ for variants: prompt will turn on thinking if we want to test on reasoning mode, for the two tool variants, a short description of the Python tool plus a one-line reminder in each daily prompt.
+
+"Reasoning off" means differently per model, since providers are different. Opus 5 and Haiku 5.5 defines reasoning off as having thinking disabled (Haiku also at effort low), GPT nano uses minimal effort, and the local models have thinking switched off.
+
+"Reasoning on" differs by model likewisely, Claude models with adaptive thinking (Haiku at the default effor medium) is defined as with reasoning, nano with low effort, and medium for local models.
+
+We define with the tool being that agent may send Python code that runs over the full price history in a resource-limited subprocess and gets the output back before answering.
+
+Not every model ran every variant: Claude Opus 5 ran only the plain variant because of its cost, and qwen3.5:4b ran plain and tools, with reasoning only as a 10-day sample because in smoke tests it never finished thinking within its token budget; gemma4:e4b, GPT-5 nano and Claude Haiku 5.5 ran all four variants. 
+Prices, settings and run counts for each model are on the [Models and costs](models.qmd) page.
 
 ## Baselines
 
-| Baseline | Rule | Why it is there |
+| Baseline | Name in results files | Rule |
 |---|---|---|
-| cash | never trade | the survival and interest benchmark |
-| bh_1n | equal weight on day 1, then never trade | the passive benchmark |
-| rebal_1n | equal weight, rebalanced every day | the diversification benchmark (wins in volatility-pumping markets) |
-| price_weighted | weights proportional to price, rebalanced daily | the naive-index benchmark from the design notes |
-| random | random weights with probability 0.2 per day | the "no skill" benchmark |
+| Cash only | `cash` | never trade |
+| Buy and hold, equal weights | `bh_1n` | equal amounts on day 1, then never trade |
+| Rebalanced daily, equal weights | `rebal_1n` | equal amounts, reset every day |
+| Price-weighted index | `price_weighted` | amounts proportional to price, reset every day |
+| Random | `random` | new random weights on 20% of days |
+
+: The five rule-based baselines, run on every cell and seed. {#tbl-baselines}
+
+Alongside the models, we ran five baselines on every cell and seed (@tbl-baselines) to compare our agents' results with. 
+Cash only is the most basic baseline where the model never trades at all. We included it because an agent that finishes below it would have been better off doing nothing, which is about the lowest bar we could set.
+
+The two equal-weight baselines split the starting cash evenly over every ticker. Buy-and-hold then leaves the portfolio alone for the whole run, while the rebalanced version resets it to equal amounts every day. 
+Neither one have any judgement on which stocks are good to buy. Since rebalancing is the only thing separating them, comparing the two tells us how much rebalancing by itself is worth in a given market.
+If an agent beats both, we take that as a sign it got something right beyond rebalancing, for example which stocks to hold or when to get out.
+
+Price-weighted puts money into each stock in proportion to its price, similar to how the Dow Jones Industrial Average is built. 
+Random switches to new random weights on roughly 20% of days and otherwise sits still. We treat random as the floor. A model that cannot beat it is not showing any skill.
+
+When the [Results](results.qmd) page says an agent "beats the best baseline", this is counted per cell. For a given initial condition, market and seed, we take whichever baseline scored highest, and the agent has to score strictly above it, 
+so a tie does not count. The agent and the baselines see exactly the same prices for that seed, which means the luck of the price path cancels out. The tables give the number of cells won out of the total for each initial condition.
 
 ## Scoring
 
-- **Score** = final net worth (cash plus positions at market, minus debt), floored at $0.
-- **Ruin** stops the run. The reported "days" is the day of ruin, not the planned horizon.
-- No terminal liquidation: positions are valued at the last price.
-- Reported alongside the score: maximum drawdown, fees, margin calls, invalid retries and fallbacks, dollars spent.
+- **Score**: final net worth (cash plus positions at the last price, minus debt), floored at $0.
+- **Ruin** ends the run early. The reported number of days is the day of ruin, not the planned horizon.
+- Positions are not sold at the end; they are valued at the last price.
+- Also reported: maximum drawdown, fees paid, margin calls, invalid answers that needed a retry, fallbacks, and dollars spent on the model.
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2: harness versus model (4 sentences)"}
-1. **Sentence 1.** List what the harness controls: the prompt, the history window, the validator, the market path, the budget.
-2. **Sentence 2.** List what the model controls: only the JSON portfolio it returns (and, in tool variants, the analysis it runs).
-3. **Sentence 3.** Say that history is never replayed turn by turn; the harness rebuilds a short context every day so token use stays flat.
-4. **Sentence 4.** Say why that matters for fairness: no model gets a longer or richer memory than another.
-:::
+## What the harness controls
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 3: why these baselines (4 sentences)"}
-1. **Sentence 1.** Say that cash answers "was trading worth the risk at all".
-2. **Sentence 2.** Say that buy-and-hold and rebalanced 1/n answer "did the agent beat a passive plan", and that they separate rebalancing gains from stock selection.
-3. **Sentence 3.** Say that price-weighted is the design notes' naive index and random is the no-skill floor.
-4. **Sentence 4.** Say how "beats the best baseline" is counted in the results (per IC, market and seed cell).
-:::
+Most of the setup is fixed by the harness, which is our code that runs the simulation. It builds the prompt, decides that the agent sees 20 days of prices plus a few summary statistics, checks each portfolio against the rules, generates prices from the seed, and cuts a model off if it goes over its spending cap. 
+The model's only job is to return its portfolio on each day. In the tool variants, it can also run some Python analysis in the backend before answering.
+
+We do not keep a running chat history. Every day the prompt is rebuilt from scratch using the current account and prices, so the model never sees what it said the day before. We did this mainly to keep costs flat, since a 756-day conversation would get very long. It also means no model gets more memory than another, so on the same seed any difference in outcome comes down to the decisions themselves.

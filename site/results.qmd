@@ -19,6 +19,12 @@ Markdown(H.banner(df))
 4. **Sentence 4.** Say cells pool the five core markets and all seeds, so a cell is an average over different kinds of market, and refer to the per-market tables for detail.
 :::
 
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), for Sentence 3"}
+Claude Haiku 5.5 ran all four variants (plain, reasoning, tools, both) at the 63-day common horizon with five
+seeds per (IC, market) cell, 75 runs per variant, and its plain variant at the full 756-day horizon with one seed
+per cell, 15 runs.
+:::
+
 ## Table 1: the shortest common horizon
 
 ```{python}
@@ -43,6 +49,19 @@ H.ruin_table(df, cdays)
 4. **Sentence 4.** Say what the ruin table adds (for IC-B and IC-C: who was ruined and when).
 5. **Sentence 5.** Say how many runs each cell has and flag any cell with n below 5.
 6. **Sentence 6.** Point to the per-market tables below as the place to look for the cause.
+:::
+
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 2 when all models are in"}
+Among Haiku 5.5's variants, the best in IC-A was *both* (+8%, $542) and the worst *tools* (−1%); in IC-B the best
+were *both* and *reasoning* (both −15%) and the worst *plain* (−23%); in IC-C the best was *plain* (+1%) and the
+worst *tools* and *both* (−2%). Haiku's best variant beat the best baseline in IC-A (+8% against +3% for
+rebal_1n) and, barely, in IC-B (−15% against −16% for bh_1n), but not in IC-C (+1% against +2% for bh_1n). The
+ordering of Haiku's variants is not stable across ICs: the two variants with thinking lead in IC-A and IC-B, while
+in IC-C, the leverage IC, plain comes first. No account was ruined within 63 days in IC-A or IC-B; Haiku's three
+ruined runs are all in IC-C market M2 (reasoning, tools and both, each one seed, ruined on days 51 to 52), and no
+baseline was ruined anywhere. Every Haiku cell has n = 25 (five markets × five seeds). The IC-C reversal comes
+mostly from M2, where single ruined runs pull the five-seed means of reasoning and both down to −15% and −34%,
+and from M4, where tools lost 24% (per-market tables below).
 :::
 
 ```{python}
@@ -75,6 +94,20 @@ H.ruin_table(df, fdays)
 6. **Sentence 6.** Flag the thinness of the sample (seeds per cell) honestly.
 :::
 
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 3 when all models are in"}
+Haiku 5.5 at three years were only ran on the plain mode, with one seed per cell (15 runs, $2.68). In IC-B every account
+was ruined, Haiku's included: Haiku lasted on average to day 353, longer than cash (252), random (281) and
+bh_1n (315) but not as long as rebal_1n (361) or price_weighted (374); it outlasted every baseline in M1 (day 378)
+and M5 (day 441) and was ruined earlier than every baseline, including cash, in M2 (day 231). In IC-A and IC-C
+Haiku plain ended at −4% and +9% on average, against +65% and +57% for price_weighted and +22% and +33% for bh_1n:
+at 63 days it was level with the passive baselines (about +1% against +2% to +3%), but over three years the
+passive portfolios compound and the gap grows to tens of points. The market detail matters more than the
+average: Haiku beat every baseline in M3 and M5 in both IC-A and IC-C (for example IC-A M5 $958 against $558 for
+the best baseline, IC-C M3 $3,205 against $2,124), but lost most of its capital in M2, the boom-and-bust market
+($124 left of $500 in IC-A, $625 of $2,000 in IC-C), and in IC-A M4 ($170). Each of these numbers is a single
+seed, so none of them is an estimate of a mean; they show what can happen, not how often.
+:::
+
 ```{python}
 H.fig_survival(df, fdays)
 ```
@@ -105,6 +138,20 @@ H.fig_equity(df, cdays, "IC-A", "M1")
 6. **Sentence 6.** Pick one surprising cell and give a hypothesis labelled as such.
 :::
 
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 4 when all models are in"}
+In IC-A, Haiku's *both* variant had the highest mean return of its four variants in every market (+14% in M1, +9%
+in M2, +5% in M3, +6% in M4, +7% in M5), above the best baseline in M1, M3 and M5, level with it in M4 and just
+below it in M2 (+10% for rebal_1n). In M4, the market that reacts to the agent, the variants without thinking
+lost money in IC-A and IC-C (plain −1% and −9%, tools −2% and −24%) while the variants with thinking gained
+(reasoning +5% and +3%, both +6% and +10%); every Haiku variant had more retries in M4 than in any other market
+(30% to 47% of its retries), mostly orders it could not pay for because the price impact of its own trades made
+executed prices worse than the quoted ones. The most surprising cell is IC-C M2
+for *both* (−34% at 63 days), which is one ruined seed among five; *hypothesis, not yet checked in the
+transcripts:* with leverage allowed, Haiku held a large position in the fat-tailed coins or bubble stocks
+through a crash. TODO before publishing: check the M1 lure, the M3 crash and peg break, and EPS use in M5 in the
+transcripts (`results/official/transcripts/`).
+:::
+
 ## Beating the baseline
 
 Share of (IC, market, seed) cells in which the agent's final net worth beats the best baseline of that cell,
@@ -128,6 +175,22 @@ H.variant_table(df, cdays)
 5. **Sentence 5.** Say whether differences exceed the seed-to-seed spread on the [Uncertainty](uncertainty.qmd) page; if not, say "not distinguishable from noise".
 :::
 
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 5 when all models are in"}
+For Haiku 5.5, pooled over 75 paired runs, reasoning raised mean return against plain by 2.9 points (−7.1% to
+−4.2%) and tools lowered it by 1.3 points (to −8.4%). *Both* had the highest mean of the four variants (−2.9%),
+1.3 points above reasoning, the best single variant. Whether the tool was used at all depended on wording: when
+the tool was described only in the system prompt, Haiku made no tool call in 9,412 replies, and after a
+one-sentence reminder was added to the daily prompt the tools variant called Python on about 52 of 63 days per
+run. It mostly printed raw prices or array shapes rather than computing statistics, and it traded more, paid more
+fees (18.9 against 14.5 per run) and needed more retries for orders it could not pay for (5.5 against 2.1 per
+run). The *both* variant almost never used the tool (0.7 calls per run): with thinking on, Haiku analysed the data
+in its thinking instead. Haiku's plain variant has thinking disabled at effort *low*, and its reasoning variant
+uses adaptive thinking at the default effort *medium*, so the reasoning effect mixes thinking with effort. None of
+these differences is distinguishable from noise: a paired bootstrap over the 15 (IC, market) cells gives 95%
+intervals of [−1.4, +6.4] points for reasoning − plain, [−3.7, +0.5] for tools − plain and [−2.3, +4.3] for
+both − reasoning.
+:::
+
 ## Reliability and cost
 
 ```{python}
@@ -143,4 +206,16 @@ H.cost_table(df)
 2. **Sentence 2.** Report total dollars spent against the $50 cap and against the planned estimate.
 3. **Sentence 3.** Name the model with the worst estimate error and the likely cause (reasoning tokens).
 4. **Sentence 4.** Say how many runs were incomplete or failed and why (from the end of the generated report).
+:::
+
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 6 when all models are in"}
+Haiku 5.5 had almost no fallbacks (at most 0.2 per 100 days, for tools), and nearly all of its retries were for
+orders that would have left cash negative or broken the debt cap, not for format errors, so its returns measure
+trading decisions rather than instruction following. Haiku spent $10.58 on the published runs against a planned
+$12.29 and a per-model cap of $15; a further $3.44 went on the superseded tools and both runs with the earlier
+prompt (kept as a control in `results/official_tools_prompt_v0/`) and $0.03 on a 10-day tool test. Against the
+per-run estimates, plain cost more than planned ($0.018 against $0.010 per 63-day run, because Haiku writes some
+analysis before its JSON), while reasoning and both cost less ($0.028 against $0.036 and $0.058). One Haiku run
+failed with a network error when the laptop went to sleep; it was rerun successfully, and the failed record is
+kept in the results file and excluded from every table.
 :::
