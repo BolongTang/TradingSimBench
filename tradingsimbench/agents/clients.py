@@ -13,7 +13,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Callable
 
 
 class BudgetExceeded(RuntimeError):
@@ -49,17 +49,17 @@ class SpendLedger:
         self.limit, self.spent, self.margin = float(limit), float(spent), float(margin)
 
     @classmethod
-    def from_env(cls, spent: float = 0.0) -> "SpendLedger":
+    def from_env(cls, spent: float = 0.0) -> SpendLedger:
         raw = os.environ.get(BUDGET_ENV_VAR, "")
         margin_raw = os.environ.get(MARGIN_ENV_VAR, "")
         try:
             limit = float(raw) if raw.strip() else DEFAULT_BUDGET_USD
         except ValueError:
-            raise ValueError(f"{BUDGET_ENV_VAR} must be a number, got {raw!r}")
+            raise ValueError(f"{BUDGET_ENV_VAR} must be a number, got {raw!r}") from None
         try:
             margin = float(margin_raw) if margin_raw.strip() else 0.0
         except ValueError:
-            raise ValueError(f"{MARGIN_ENV_VAR} must be a number, got {margin_raw!r}")
+            raise ValueError(f"{MARGIN_ENV_VAR} must be a number, got {margin_raw!r}") from None
         if margin < 0:
             raise ValueError(f"{MARGIN_ENV_VAR} must be >= 0, got {margin}")
         return cls(limit, spent, margin)

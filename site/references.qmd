@@ -1,0 +1,12 @@
+---
+title: "References"
+nocite: |
+  @*
+---
+
+All literature and software the project uses, in BibTeX (`references.bib`). The model identifiers, dates and
+providers of the language models evaluated are listed on [Models and costs](models.qmd); the AI tools used to
+write code are named in the repository README.
+
+::: {#refs}
+:::

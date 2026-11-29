@@ -35,7 +35,7 @@ title: "Limitations"
 | Method | **Nano is the one model with an extra prompt hint.** After a reply cut off at the token cap, the retry prompt adds a hint (`truncation_retry_hint`); nano's effort also differs by variant (minimal for plain and tools, low for reasoning and both), so its reasoning effect mixes effort and token allowance | `configs/models.json`, nano section below | none needed beyond reporting it | n/a |
 | Method | **Supplementary 26b runs are exploratory.** Seed 0 only for the 7k variants, about half of their days ended in a fallback | `configs/official.json` (supplementary stages) | rerun with a smaller prompt or more reliable decoding | hardware time |
 | Method | **Failed attempts were re-run.** 31 attempts failed (HTTP 400, network) and three Opus runs hit billing errors; completed re-runs are used, failed ones are excluded | `results/official/MANIFEST.json` | none | n/a |
-| Method | **Possible training-data familiarity** with famous scenarios (2008, 2020, peg break) | market names are opaque, but the dynamics are archetypal | novel scenario generators | engineering time |
+| Method | **Possible training-data familiarity** with famous scenarios (2008, 2020, peg break) | market names are opaque, but the dynamics are archetypal | new scenario generators | engineering time |
 
 ## GPT-5 nano
 
@@ -74,7 +74,7 @@ This is the limitation the benchmark owner wants stated most clearly.
 3. **Sentence 3.** Say what real markets have that these do not (order books, liquidity that varies, correlated crashes, news that is ambiguous, regime changes with no scheduled date).
 4. **Sentence 4.** Say that a strong score therefore does not imply competence in live trading and a weak one does not rule it out.
 5. **Sentence 5.** Say that the design deliberately trades realism for ground truth and consistency, and that this is a stated principle (design bible P1).
-6. **Sentence 6.** Say what you would add first to make the markets harder (for example correlated hidden factors, ambiguous news).
+6. **Sentence 6.** Say what you would add first to make the markets harder (for example correlated latent factors, ambiguous news).
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: other design limits (5 sentences)"}

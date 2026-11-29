@@ -1,6 +1,5 @@
 """Docs and site must agree with the code (names, prices, plan) and render without results."""
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -30,6 +29,7 @@ def test_markets_doc_names_every_market_case_slug_and_class():
 
 def test_markets_doc_component_counts_match_code():
     import numpy as np
+
     from tradingsimbench.markets import get_case
     d = read("docs/markets.md")
     for mid in MARKET_SPECS:
@@ -105,6 +105,7 @@ def test_overleaf_zip_matches_source():
 def H(monkeypatch, tmp_path):
     monkeypatch.setenv("TSB_RESULTS", str(tmp_path / "none.jsonl"))
     import importlib
+
     import _helpers
     return importlib.reload(_helpers)
 
@@ -117,7 +118,7 @@ def test_site_placeholder_mode(H):
                H.borrowed_band_table):
         out = fn(df, 63).data
         assert "—" in out
-    assert "nano · plain" in H.perf_table(df, 63).data and "opus · plain" in H.perf_table(df, 63).data
+    assert "GPT-5 nano, plain" in H.perf_table(df, 63).data and "Claude Opus 5, plain" in H.perf_table(df, 63).data
     assert "opus · reasoning" not in H.perf_table(df, 63).data  # removed from the plan 2026-11-27
     assert "opus" not in H.perf_table(df, 756).data  # Opus is not planned at the full horizon
     H.cost_table(df)
@@ -126,7 +127,6 @@ def test_site_placeholder_mode(H):
 
 
 def test_site_with_results_and_common_horizon_logic(H, tmp_path, monkeypatch):
-    from tradingsimbench.agents import make_agent
     from tradingsimbench.runner import run_grid
     out = tmp_path / "r.jsonl"
     spec = {"envs": ["IC-A", "IC-B"], "out": str(out), "include_history": True, "stages": [
@@ -136,12 +136,13 @@ def test_site_with_results_and_common_horizon_logic(H, tmp_path, monkeypatch):
     run_grid(spec, log=lambda *_: None)
     monkeypatch.setenv("TSB_RESULTS", str(out))
     import importlib
+
     import _helpers as H2
     H2 = importlib.reload(H2)
     df = H2.load()
     assert H2.has_data(df) and len(df) == 2 * 2 * 3 * 2 + 2
     t = H2.perf_table(df, 20).data
-    assert "baseline · cash" in t and "n=4" in t and "$" in t
+    assert "Cash only" in t and "n=4" in t and "$" in t
     assert H2.ruin_table(df, 20).data.count("0/4") >= 3
     # common horizon is computed over LLM models only; with none, it falls back to the plan
     assert H2.common_days(df)[0] == 63

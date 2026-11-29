@@ -8,7 +8,7 @@ from typing import Callable, Optional
 import numpy as np
 
 from .checkpoint import CheckpointMismatch, Interrupted
-from .config import EnvConfig, TRADING_DAYS_PER_YEAR
+from .config import TRADING_DAYS_PER_YEAR, EnvConfig
 from .markets.base import MarketCase, StepContext
 
 EPS = 1e-9

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .base import MarketCase, StepContext, StepResult
+from .base import MarketCase, StepResult
 
 DT = 1.0 / 252.0
 SQDT = DT ** 0.5

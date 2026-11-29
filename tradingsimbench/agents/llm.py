@@ -74,7 +74,6 @@ def build_system(env, disclosure: str, tools: bool, max_tool_calls: int, symbols
 def build_user(obs, window: int, tools: bool = False, format_example: bool = True) -> str:
     h = obs.price_history
     w = h[-window:]
-    n = len(obs.symbols)
     stats = {}
     if len(h) > 1:
         with np.errstate(divide="ignore", invalid="ignore"):

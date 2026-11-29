@@ -1,7 +1,7 @@
 """Environment configuration (design_bible sec. 3)."""
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict, replace, fields
+from dataclasses import asdict, dataclass, fields, replace
 from typing import Optional
 
 TRADING_DAYS_PER_YEAR = 252
@@ -56,14 +56,14 @@ class EnvConfig:
     def borrow(self) -> float:
         return self.bank_rate if self.borrow_rate is None else self.borrow_rate
 
-    def with_overrides(self, **kw) -> "EnvConfig":
+    def with_overrides(self, **kw) -> EnvConfig:
         return replace(self, **kw) if kw else self
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "EnvConfig":
+    def from_dict(cls, d: dict) -> EnvConfig:
         names = {f.name for f in fields(cls)}
         unknown = set(d) - names
         if unknown:

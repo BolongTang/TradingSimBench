@@ -15,7 +15,7 @@ Markdown(H.banner(df))
 
 ::: {.callout-warning title="WRITE BY HAND · Subtitle (1 line, at most 14 words)"}
 1. **Words 1–6:** name the thing measured ("Long-horizon trading decisions").
-2. **Words 7–14:** name the setting ("on internally consistent simulated markets"). No adjectives such as "novel" or "robust".
+2. **Words 7–14:** name the setting ("on internally consistent simulated markets"). No evaluative adjectives.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 1: the purpose (5 sentences)"}

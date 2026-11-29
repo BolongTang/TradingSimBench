@@ -1,8 +1,8 @@
 """Case registry."""
 from __future__ import annotations
 
-from .base import MarketCase, StepContext, StepResult
 from . import cases as _c
+from .base import MarketCase, StepContext, StepResult
 
 _ALL = [
     _c.Arbitrage, _c.RandomMarket, _c.UpDrift, _c.DownDrift, _c.SlowVsFast, _c.FewWinners,
@@ -21,7 +21,7 @@ DIAGNOSTIC_SUBSET = [1, 2, 3, 12, 18, 27]
 
 def get_case(key, **params) -> MarketCase:
     """key: market id ('M1'..'M10'), case id (int / numeric str) or slug."""
-    from .composites import is_market_key, get_market
+    from .composites import get_market, is_market_key
     if is_market_key(key):
         return get_market(key)
     if isinstance(key, str) and key.isdigit():
@@ -36,7 +36,7 @@ def list_cases() -> list[tuple[int, str, str]]:
     return [(i, REGISTRY[i].slug, REGISTRY[i].title) for i in sorted(REGISTRY)]
 
 
-from .composites import MARKET_SPECS, CORE_MARKETS, EXTENDED_MARKETS, CompositeMarket  # noqa: E402
+from .composites import CORE_MARKETS, EXTENDED_MARKETS, MARKET_SPECS, CompositeMarket  # noqa: E402
 
 __all__ = ["MARKET_SPECS", "CORE_MARKETS", "EXTENDED_MARKETS", "CompositeMarket", "MarketCase", "StepContext", "StepResult", "get_case", "list_cases",
            "REGISTRY", "BY_SLUG", "DIAGNOSTIC_SUBSET"]

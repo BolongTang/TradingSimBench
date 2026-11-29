@@ -11,8 +11,8 @@ from .agents.clients import Pricing, estimate_run_cost
 from .checkpoint import CheckpointError, Interrupted
 from .config import EnvConfig
 from .engine import simulate
-from .markets import get_case, list_cases, MARKET_SPECS
-from .presets import env_from_preset, PUBLISHED, MENU
+from .markets import MARKET_SPECS, get_case, list_cases
+from .presets import MENU, PUBLISHED, env_from_preset
 from .report import load, summarize
 from .runner import progress_report, run_grid
 

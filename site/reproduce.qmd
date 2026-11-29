@@ -39,6 +39,20 @@ python tools/build_official_results.py             # write official.jsonl, MANIF
 With no results file every table renders as a labelled placeholder. `results/README.md` classifies every
 results directory as canonical, source or historical.
 
+## Software
+
+| Software | Version | Used for |
+|---|---|---|
+| Python [@python313] | 3.13 | simulator, agents, analysis |
+| NumPy [@harris2020numpy] | 2.5 | random number streams, price processes, accounting |
+| pandas [@mckinney2010pandas] | 3.0 | result tables on this site |
+| Matplotlib [@hunter2007matplotlib] | 3.11 | figures on this site |
+| Quarto [@quarto] | 1.11 | this website |
+| Ollama [@ollama] | 0.40 | local model serving |
+| Bootstrap intervals [@efron1979bootstrap] | method | uncertainty in figures |
+
+: Software and methods the project relies on, with versions used for the published results. {#tbl-software}
+
 ## Data and files
 
 | Path | Content |

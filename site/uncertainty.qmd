@@ -49,12 +49,16 @@ Markdown(f"Standard deviation of return across seeds, pooled over (IC, market) c
 ```
 
 ```{python}
+#| label: tbl-seed-sd
+#| tbl-cap: "Standard deviation of return across seeds, averaged over initial-condition and market cells that have at least two seeds, at the common horizon."
 H.seed_sd_table(df, cdays)
 ```
 
 **Opus borrowed band (assumption):**
 
 ```{python}
+#| label: tbl-borrowed
+#| tbl-cap: "Seed-to-seed standard deviation borrowed from the plain variants of nano and Haiku to give Opus (one seed) an assumed spread. This is an assumption, not a measurement."
 H.borrowed_band_table(df, cdays)
 ```
 

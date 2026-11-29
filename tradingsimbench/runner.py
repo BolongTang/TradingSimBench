@@ -14,11 +14,25 @@ import os
 import signal
 import time
 
-from .agents import make_agent, UnsupportedVariant
-from .agents.clients import BudgetExceeded, Completion, SpendLedger, load_models, BUDGET_ENV_VAR, MARGIN_ENV_VAR
-from .checkpoint import (CheckpointError, Interrupted, append_jsonl, checkpoint_paths, fingerprint,
-                         git_head, load_checkpoint, load_wal, require_compatible, save_checkpoint,
-                         usage_for_key, usage_for_key_detail, usage_path_for, usage_spent, usage_summary)
+from .agents import UnsupportedVariant, make_agent
+from .agents.clients import BUDGET_ENV_VAR, MARGIN_ENV_VAR, BudgetExceeded, Completion, SpendLedger, load_models
+from .checkpoint import (
+    CheckpointError,
+    Interrupted,
+    append_jsonl,
+    checkpoint_paths,
+    fingerprint,
+    git_head,
+    load_checkpoint,
+    load_wal,
+    require_compatible,
+    save_checkpoint,
+    usage_for_key,
+    usage_for_key_detail,
+    usage_path_for,
+    usage_spent,
+    usage_summary,
+)
 from .config import EnvConfig
 from .engine import simulate
 from .markets import get_case

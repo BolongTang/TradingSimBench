@@ -71,8 +71,8 @@ def _fake_models(tmp_path):
 
 @pytest.fixture
 def fake_clients(monkeypatch):
-    from tradingsimbench.agents.clients import ScriptedClient, Pricing
     import tradingsimbench.agents as agents
+    from tradingsimbench.agents.clients import Pricing, ScriptedClient
 
     def mk(cfg, budget_usd=None, ledger=None):
         pr = Pricing(cfg.get("price_in", 0), cfg.get("price_out", 0))
@@ -152,8 +152,8 @@ def test_unreachable_model_aborts_after_three_failures(tmp_path, monkeypatch):
 
 
 def test_ping_command(tmp_path, capsys, monkeypatch):
-    from tradingsimbench.agents.clients import ScriptedClient, Pricing
     import tradingsimbench.agents.clients as clients
+    from tradingsimbench.agents.clients import Pricing, ScriptedClient
     monkeypatch.setattr(clients, "make_client",
                         lambda cfg, budget_usd=None, ledger=None: ScriptedClient(lambda s, m, r: '{"ok": 1}',
                                                                                  pricing=Pricing(1.0, 1.0), ledger=ledger))

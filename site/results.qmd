@@ -33,12 +33,16 @@ Markdown(f"**Horizon: {cdays} trading days** ({cnote}). Every model has results 
 ```
 
 ```{python}
+#| label: tbl-common
+#| tbl-cap: "Mean final net worth in US dollars (mean return, number of runs *n*) by agent and initial condition at the common horizon, pooled over markets M1–M5 and all seeds."
 H.perf_table(df, cdays)
 ```
 
 **Accounts ruined** (ruined runs / runs, with the mean day of ruin):
 
 ```{python}
+#| label: tbl-ruin-common
+#| tbl-cap: "Accounts ruined per run count (and mean day of ruin) at the common horizon."
 H.ruin_table(df, cdays)
 ```
 
@@ -83,7 +87,17 @@ reasoning by 0.2 percentage points overall. The largest gains over plain were
 in IC-B, where every variant still had a negative mean return.
 
 ```{python}
+#| label: fig-returns
+#| fig-cap: "Mean return by agent and initial condition at the common horizon. Large dot: mean over all runs of the agent; bar: 95% bootstrap interval; small dots: the five market means; dashed line: best passive baseline in that initial condition. Colour identifies the model."
+#| fig-alt: "Three panels, one per initial condition, with one row per agent showing mean return with its bootstrap interval."
 H.fig_returns(df, cdays)
+```
+
+```{python}
+#| label: fig-variant-effects
+#| fig-cap: "Change in mean return versus the plain variant of the same model at the common horizon, paired by initial condition, market and seed. Large dot: mean difference; bar: 95% bootstrap interval over the 15 initial-condition and market cells; small dots: the cell differences. A bar that crosses zero is not distinguishable from no effect."
+#| fig-alt: "One row per model and variant showing its change in mean return relative to plain, with bootstrap intervals."
+H.fig_variant_effects(df, cdays)
 ```
 
 ## Table 2: the full three-year horizon
@@ -94,12 +108,16 @@ Markdown(f"**Horizon: {fdays} trading days.** Only models that were run at this 
 ```
 
 ```{python}
+#| label: tbl-full
+#| tbl-cap: "Mean final net worth in US dollars (mean return, number of runs *n*) at the full three-year horizon; only agents that ran this horizon have numbers."
 H.perf_table(df, fdays)
 ```
 
 **Accounts ruined:**
 
 ```{python}
+#| label: tbl-ruin-full
+#| tbl-cap: "Accounts ruined per run count (and mean day of ruin) at the full horizon."
 H.ruin_table(df, fdays)
 ```
 
@@ -137,6 +155,9 @@ longest-surviving baseline in each market. The single seed and the separate
 756-day market schedules limit comparisons with the 63-day results.
 
 ```{python}
+#| label: fig-survival
+#| fig-cap: "Share of accounts not yet ruined by trading day at the full horizon, all initial conditions pooled. Dashed grey lines are baselines; coloured lines are models."
+#| fig-alt: "Step curves of the share of surviving accounts over 756 trading days for each agent."
 H.fig_survival(df, fdays)
 ```
 
@@ -185,6 +206,9 @@ for ic in H.ICS:
 :::
 
 ```{python}
+#| label: fig-equity
+#| fig-cap: "Median net worth path in IC-A and market M1 at the common horizon, by agent (median over seeds). Dashed grey lines are baselines."
+#| fig-alt: "Lines of median net worth in dollars over trading days for each agent."
 H.fig_equity(df, cdays, "IC-A", "M1")
 ```
 
@@ -217,17 +241,21 @@ Share of (IC, market, seed) cells in which the agent's final net worth beats the
 at the common horizon:
 
 ```{python}
+#| label: tbl-beat
+#| tbl-cap: "Runs in which the agent's final net worth is strictly above the best baseline of the same initial condition, market and seed, out of all such runs."
 H.beat_table(df, cdays)
 ```
 
 ## Do reasoning and tools help?
 
 ```{python}
+#| label: tbl-variants-result
+#| tbl-cap: "Mean return by model and variant at the common horizon, pooled over initial conditions, markets and seeds (number of runs *n*); — means the variant was not run."
 H.variant_table(df, cdays)
 ```
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 5: reasoning and tools (5 sentences)"}
-1. **Sentence 1.** Say, for each model that has several variants, whether reasoning raised, lowered or did not change mean return versus plain (quote the change in points).
+1. **Sentence 1.** Say, for each model that has several variants, whether reasoning raised, lowered or did not change mean return versus plain (quote the change in points and refer to @fig-variant-effects, whose bars show the 95% bootstrap interval).
 2. **Sentence 2.** Do the same for tools.
 3. **Sentence 3.** Say whether *both* was better than the best single variant.
 4. **Sentence 4.** Remind the reader that Opus ran as Opus 5 with thinking disabled (one seed) and has no reasoning variant in this benchmark (removed for budget).
@@ -253,10 +281,14 @@ both − reasoning.
 ## Reliability and cost
 
 ```{python}
+#| label: tbl-reliability
+#| tbl-cap: "Reliability by agent at the common horizon: days on which no valid portfolio was produced (fallback), orders re-asked after an error (retries), forced liquidations per run, and mean maximum drawdown."
 H.reliability_table(df, cdays)
 ```
 
 ```{python}
+#| label: tbl-cost
+#| tbl-cap: "Completed runs and recorded cost in US dollars by model, against the planned cost and the per-model cap."
 H.cost_table(df)
 ```
 

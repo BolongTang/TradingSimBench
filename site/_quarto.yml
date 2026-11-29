@@ -12,6 +12,8 @@ website:
         text: Overview
       - href: method.qmd
         text: Method
+      - href: card.qmd
+        text: Card
       - href: expectations.qmd
         text: Expectations
       - href: results.qmd
@@ -28,19 +30,23 @@ website:
             text: Models and costs
           - href: appendix.qmd
             text: Glossary and extras
+          - href: references.qmd
+            text: References
       - href: reproduce.qmd
         text: Reproduce
     tools:
       - icon: github
         href: https://github.com/BolongTang/TradingSimBench
   page-footer:
-    center: "TradingSimBench · MIT licensed · placeholder text is marked **WRITE BY HAND**"
+    left: "TradingSimBench · MIT licensed · Authors: Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang, **[WRITE BY HAND: full name of GitHub user zhongjingwen]**"
+    right: "[Source code and data on GitHub](https://github.com/BolongTang/TradingSimBench)"
+
+bibliography: references.bib
+link-citations: true
 
 format:
   html:
-    theme:
-      light: flatly
-      dark: darkly
+    theme: theme.scss
     css: styles.css
     toc: true
     toc-depth: 3

@@ -7,10 +7,23 @@ import urllib.request
 
 import pytest
 
-from tradingsimbench.agents.clients import (Completion, OpenAICompatClient, Pricing, QuotaExceeded,
-                                            ScriptedClient, SpendLedger, http_post)
-from tradingsimbench.checkpoint import (CheckpointError, CheckpointIncompatible, Interrupted,
-                                        load_checkpoint, load_wal, save_checkpoint)
+from tradingsimbench.agents.clients import (
+    Completion,
+    OpenAICompatClient,
+    Pricing,
+    QuotaExceeded,
+    ScriptedClient,
+    SpendLedger,
+    http_post,
+)
+from tradingsimbench.checkpoint import (
+    CheckpointError,
+    CheckpointIncompatible,
+    Interrupted,
+    load_checkpoint,
+    load_wal,
+    save_checkpoint,
+)
 from tradingsimbench.report import load
 from tradingsimbench.runner import progress_report, run_grid
 

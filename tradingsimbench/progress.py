@@ -11,8 +11,7 @@ import os
 import time
 from dataclasses import dataclass, field
 
-from .checkpoint import (CheckpointError, checkpoint_paths, load_checkpoint, read_jsonl,
-                         usage_path_for)
+from .checkpoint import CheckpointError, checkpoint_paths, load_checkpoint, read_jsonl, usage_path_for
 
 _ORDER = ("baseline", "plain", "reasoning", "tools", "both")
 

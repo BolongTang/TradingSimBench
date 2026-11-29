@@ -1,11 +1,11 @@
 import numpy as np
 import pytest
+from helpers import FnAgent
 
 from tradingsimbench import EnvConfig, simulate
 from tradingsimbench.agents import make_agent
 from tradingsimbench.markets import REGISTRY, get_case
 from tradingsimbench.markets.base import StepContext
-from helpers import FnAgent
 
 ALL = sorted(REGISTRY)
 
@@ -110,7 +110,6 @@ def test_arbitrage_twin_spread_reverts_and_lure_snaps_back_but_can_jump():
     r = np.concatenate(lure_rets)
     assert np.sum(r < -0.3) >= 1  # the rare permanent -45% jump exists
     # doubling-down logic: after a small dip the next-day return is on average positive
-    r0 = lure_rets[0]
     dips = r[:-1] < -0.01
     after = r[1:][dips & (r[:-1] > -0.3)]
     assert after.mean() > 0

@@ -1,0 +1,55 @@
+/*-- scss:defaults --*/
+// One design grammar: warm paper, ink text, a single teal accent, serif throughout,
+// thin rules instead of boxes, tabular numerals in tables. Model colours live in _helpers.py.
+$body-bg: #fbf9f4;
+$body-color: #222222;
+$link-color: #0b5c63;
+$link-decoration: underline;
+$font-family-sans-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+$font-family-monospace: "SFMono-Regular", Menlo, Consolas, monospace;
+$headings-font-family: $font-family-sans-serif;
+$headings-font-weight: 700;
+$font-size-root: 17px;
+$line-height-base: 1.6;
+$navbar-bg: #1f2a2c;
+$navbar-fg: #fbf9f4;
+$navbar-hl: #e8c46a;
+$footer-bg: #efeadf;
+$code-bg: #f1ece0;
+$code-color: #222222;
+$table-border-color: #cfc8b8;
+$toc-color: #0b5c63;
+
+/*-- scss:rules --*/
+h1, h2, h3 { letter-spacing: -0.01em; }
+h2 { border-bottom: 1px solid #cfc8b8; padding-bottom: 0.2rem; margin-top: 2.2rem; }
+.quarto-title-block .title { font-weight: 700; }
+
+table { font-size: 0.8rem; font-variant-numeric: tabular-nums; border-collapse: collapse; margin: 0.8rem 0; }
+table thead th { border-bottom: 2px solid #222222; font-weight: 700; vertical-align: bottom; }
+table tbody td, table tbody th { border-bottom: 1px solid #e3ded3; }
+table tbody tr:last-child td { border-bottom: 1px solid #222222; }
+.table-striped > tbody > tr:nth-of-type(odd) > * { background-color: transparent; }
+figcaption, .quarto-float-caption, caption { font-size: 0.82rem; color: #444444; text-align: left; }
+.quarto-float-caption { margin-top: 0.4rem; }
+figure img, .cell-output-display img { max-width: 100%; height: auto; }
+
+// Writing-instruction boxes (to be replaced by prose) share one muted ochre treatment.
+.callout-warning { border-left-color: #b8860b !important; background: #f6efd9; }
+.callout-warning .callout-title-container { font-weight: 700; color: #6b4e00; }
+.callout-note { border-left-color: #0b5c63 !important; background: #e8f0ef; }
+
+.nav-footer { font-size: 0.85rem; }
+.nav-footer a { color: #0b5c63; }
+
+// Navigation: one line, compact, brand never truncated.
+.navbar-brand { white-space: nowrap; font-weight: 700; }
+.navbar-nav .nav-link { white-space: nowrap; padding-left: 0.45rem !important; padding-right: 0.45rem !important; font-size: 0.9rem; }
+.navbar-title { max-width: none !important; overflow: visible !important; }
+
+// Tables: left-aligned text, no striping, no shaded cells.
+table th, table td { text-align: left !important; vertical-align: top; }
+.table > :not(caption) > * > * { background-color: transparent !important; box-shadow: none !important; }
+.cell-output-display table { width: 100%; }
+
+.quarto-float-caption, figcaption, caption, .table-caption { text-align: left !important; }

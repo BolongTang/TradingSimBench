@@ -13,10 +13,10 @@ scored on final net worth. MIT licensed.
 |---|---|
 | **3 initial conditions** | IC-A clean room ($500, long-only, no frictions) · IC-B the grind ($500, fees, 3% cash rate, living cost every 21 days = max($25, 20% of cash)) · IC-C leverage ($2,000, long-short, margin, 6% debt) |
 | **5 core markets** | M1 edges/lures/noise · M2 boom and bust · M3 crisis and peg break · M4 the market reacts to you · M5 signals and regimes (M6-M10 are extended markets, not in the official plan) |
-| **5 models** | qwen3.5:4b and gemma4:e4b (Ollama, free) · gpt-5-nano (low reasoning effort) · claude-haiku-5-5 · claude-opus-5 (thinking off) |
+| **5 models** | qwen3.5:4b and gemma4:e4b (Ollama, free) · gpt-5-nano (low reasoning effort) · claude-haiku-5-5 · claude-opus-5 (thinking off); plus two supplementary free gemma4:26b runs |
 | **Variants** | plain · reasoning · tools · both |
 | **Horizons** | 63 days = the common horizon every model runs; 756 days (3 years) only for nano and haiku (the local 4B models and Opus never run it) |
-| **Budget** | hard cap **$50**, set by the env var `TSB_MAX_BUDGET_USD` (default 50); estimated spend about $34 |
+| **Budget** | hard cap **$50**, set by the env var `TSB_MAX_BUDGET_USD` (default 50); about $40 spent including failed attempts and diagnostics ($32.60 on the published runs) |
 
 Compare models only within one (IC, market, days) table. IC-B is very harsh at 3 years by design:
 a cash-only account is ruined on day 252, and all passive baselines are ruined within 756 days.
@@ -113,12 +113,44 @@ Local models need an Ollama server on `localhost:11434` with `qwen3.5:4b` and
 | `docs/`, `site/` | reference documents, Overleaf sheet, Quarto website |
 | `results/` | committed results and gzipped transcripts |
 
+## Results, website and reproducibility
+
+- **Results.** `results/official/official.jsonl` is the one canonical file (1,355 completed runs; transcripts in
+  `results/official/transcripts/`). Rebuild it with `python tools/build_official_results.py`; `results/README.md` says
+  which other result directories are sources or historical.
+- **Website.** `cd site && quarto render` (Python 3.13 and the packages in `site/requirements.txt`; Quarto 1.11).
+  The site reads only the canonical results file. References are in `site/references.bib`.
+- **Seeds.** Every market path is a pure function of (market, initial condition, seed); bootstrap figures use the fixed
+  seed in `site/_helpers.py`. Model outputs are not exactly repeatable (provider updates, hardware).
+- **Paths and setup.** No absolute paths; everything is relative to the repository. No package is installed from code.
+  Install with `pip install -e ".[dev]"`, test with `python -m pytest -q` (283 tests), lint with `ruff check .`
+  (configuration in `pyproject.toml`).
+- **Checks.** `python tools/check_site.py` verifies citations against the BibTeX file and lists words the prose rules forbid.
+
+## Authors
+
+Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang and **[TEAM: confirm the full name of the GitHub user `zhongjingwen`]**. Repository: https://github.com/BolongTang/TradingSimBench
+
+## Use of AI tools
+
+**Models evaluated** (the subjects of the benchmark, queried through their APIs or locally; not used to write the project):
+`claude-opus-5` (Anthropic API, runs 2026-11-28 to 2026-11-29), `claude-haiku-5-5` (Anthropic API, 2026-11-23 to 2026-11-25),
+`gpt-5-nano` (OpenAI API, 2026-11-25 to 2026-11-28), `qwen3.5:4b`, `gemma4:e4b` and `gemma4:26b` (Ollama, 2026-11-24 to 2026-11-27).
+Dates are from commit history **[TEAM: confirm each range against the `recorded_at` fields]**. Exact settings of each run are in `configs/models.json` and the result files.
+
+**Models used to build the project.** Code, tests, documentation, the cost planner, the Quarto site scaffolding and the
+writing instructions on the website were produced with Claude Code (Anthropic's coding agent, run in the terminal and in the
+cloud), using `claude-sonnet-5-5` in the sessions of 2026-11-29 and other Claude models in earlier sessions
+**[TEAM: list each other model or tool actually used, its dated identifier, and what it was used for]**.
+The team reviewed the code and the design decisions. The prose of the website is written by the team, not by an AI model;
+draft passages marked DRAFT are working notes to be rewritten by hand **[TEAM: confirm]**.
+
 ## Status / honesty notes
 
-- Engine, cases, composites and harness are unit-tested (228 tests), including RNG-stream
+- Engine, cases, composites and harness are unit-tested (283 tests), including RNG-stream
   independence from agent actions and full-horizon finiteness for every market x IC.
-- Provider adapters are tested only against payload construction and scripted clients;
-  they have **not** been run against live endpoints. Do a 3-day smoke run per model first.
-- No paid or local-model results exist yet; running them needs your keys and Ollama (todo R1-R5).
-- Opus runs as claude-opus-5 with thinking disabled for "plain" (a true no-reasoning reference); it has not been smoke-tested yet (the 2026-11-27 smoke test was on Opus 5.5).
+- All five published models and the supplementary gemma4:26b runs have been run live; the plan is complete (1,355 runs, none missing).
+- Known protocol gap: tool results for Haiku, nano and the local models predate the per-day `info` history in the sandbox,
+  so M5 EPS history was unavailable through the tool (design bible v0.8; not re-run).
+- Opus ran as claude-opus-5 with thinking disabled, plain variant only, one seed.
 - Case 11 (options), futures/swaps and multi-agent play are deferred.

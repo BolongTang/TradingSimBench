@@ -5,10 +5,17 @@ import pytest
 
 from tradingsimbench import EnvConfig, simulate
 from tradingsimbench.agents import make_agent
-from tradingsimbench.agents.clients import (AnthropicClient, BudgetExceeded, Completion,
-                                            OpenAICompatClient, Pricing, ScriptedClient,
-                                            estimate_run_cost, make_client)
-from tradingsimbench.agents.llm import LLMAgent, build_system, build_user, extract_json_objects
+from tradingsimbench.agents.clients import (
+    AnthropicClient,
+    BudgetExceeded,
+    Completion,
+    OpenAICompatClient,
+    Pricing,
+    ScriptedClient,
+    estimate_run_cost,
+    make_client,
+)
+from tradingsimbench.agents.llm import LLMAgent, build_system, extract_json_objects
 from tradingsimbench.agents.sandbox import run_python
 from tradingsimbench.markets import get_case
 
@@ -216,7 +223,7 @@ def test_global_ledger_caps_paid_clients_but_not_free(monkeypatch):
 
 
 def test_ledger_reads_env_var(monkeypatch):
-    from tradingsimbench.agents.clients import SpendLedger, BUDGET_ENV_VAR
+    from tradingsimbench.agents.clients import BUDGET_ENV_VAR, SpendLedger
     monkeypatch.delenv(BUDGET_ENV_VAR, raising=False)
     assert SpendLedger.from_env().limit == 50.0
     monkeypatch.setenv(BUDGET_ENV_VAR, "12.5")
@@ -338,7 +345,6 @@ def test_long_replies_are_shortened_in_retry_history():
 
 def test_multiple_unknown_keys_are_all_reported():
     from tradingsimbench.engine import parse_action
-    import numpy as np
     t, err = parse_action({"day": 1, "symbols": 2, "AAAA": 1}, ["AAAA"], np.zeros(1), EnvConfig())
     assert "unknown tickers" in err and "'day'" in err and "'symbols'" in err and "valid tickers: AAAA" in err
 
@@ -519,7 +525,6 @@ def test_truncation_retry_hint_is_opt_in_and_does_not_change_the_first_prompt():
 
 def test_resumed_run_keeps_full_info_history_for_the_tool():
     """Integration pitfall (nano checkpoint replay x tool `info` history): replayed days must still be recorded."""
-    import numpy as np
     from tradingsimbench.agents.base import Agent
 
     class Probe(Agent):

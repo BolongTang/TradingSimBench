@@ -3,11 +3,9 @@ prompt; output/reasoning/tool token counts are ASSUMPTIONS (override in the spec
 "token_assumptions") and the real ledger in the runner is the actual guard."""
 from __future__ import annotations
 
-import numpy as np
-
 from .agents.base import Agent
-from .agents.llm import build_system, build_user, VARIANTS
 from .agents.clients import Pricing
+from .agents.llm import VARIANTS, build_system, build_user
 from .engine import simulate
 from .markets import get_case
 from .runner import resolve_envs, stages_of

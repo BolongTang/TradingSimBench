@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
+from helpers import FnAgent, ScriptedMarket, hold_agent
 
 from tradingsimbench import EnvConfig, simulate
 from tradingsimbench.engine import apply_case_overrides, evaluate_target, parse_action
-from helpers import ScriptedMarket, FnAgent, hold_agent
 
 
 def flat_table(n_days, prices):

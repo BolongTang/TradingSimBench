@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from .base import Agent
 from .baselines import BASELINES
-from .clients import make_client, LLMClient
+from .clients import LLMClient, make_client
 
 
 class UnsupportedVariant(ValueError):
     """The model config says this reasoning/tool variant cannot be run on this model."""
-from .llm import LLMAgent, VARIANTS
+from .llm import VARIANTS, LLMAgent  # noqa: E402  (UnsupportedVariant must exist before llm imports it)
 
 
 def make_agent(spec: str, models: dict | None = None, clients: dict | None = None,

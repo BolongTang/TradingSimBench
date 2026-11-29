@@ -1,0 +1,98 @@
+---
+title: "Benchmark card"
+---
+
+This card follows the spirit of the BetterBench checklist [@reuel2024betterbench]: it states what is measured, why that matters, how the items were made, where leakage is possible and what else exists. Entries are facts taken from the repository; each box tells you what to write.
+
+## At a glance
+
+| Question | Answer (facts to turn into prose) | Evidence |
+|---|---|---|
+| What is measured | Long-horizon decision making of an AI agent that trades a simulated portfolio: **risk awareness** (ruin, leverage, tail events, running costs) and **decision intelligence** (finding real structure, resisting lures, adapting to breaks, noticing that its own trades move prices, combining information) | `design_bible.txt` sections 1–3 |
+| Unit of evaluation | One run: one agent, one initial condition, one market, one seed, one horizon. Score = final net worth in dollars, floored at $0; ruin ends the run | [Method](method.qmd), scoring |
+| Real-world activity it stands for | Managing a small account day by day under fees, interest, a cost of living and (in one condition) borrowing limits; a stand-in for any sequential allocation task with irreversible losses | [Limitations](limitations.qmd) |
+| Who would use it | Researchers who compare agents on sequential decisions with a known right answer; teams that want a cheap, contamination-resistant check of agent reliability before testing on real data | |
+| How the items were made | 14 price processes ("cases"), each with a known best response, written by the team and mixed into 5 core markets of 7 to 10 opaque tickers; 3 initial conditions; prices generated from a seed with common random numbers | `markets/`, `docs/markets.md`, `docs/initial_conditions.md` |
+| Size and hierarchy | 3 initial conditions × 5 markets = 15 cells; each cell run at 5 seeds (nano, Haiku), 2 seeds (local models), 1 seed (Opus) at 63 days; 756-day plain runs for nano and Haiku. 1,355 completed runs including 450 baseline runs | `results/official/MANIFEST.json` |
+| Ground truth | Each case has a stated best response (for example "buy the cheaper twin", "exit before the crash"); five rule-based baselines give a reference score for every cell and seed | [Method](method.qmd), markets and baselines |
+| Metric | Final net worth, return, ruin day, margin calls, drawdown, invalid answers; "beats the best baseline" is counted per cell | [Results](results.qmd) |
+| Uncertainty | Seed-to-seed spread, bootstrap intervals, paired differences, one-seed cells flagged | [Uncertainty](uncertainty.qmd) |
+| Saturation | Not saturated: at 63 days no agent's mean return beat the best passive baseline in all three initial conditions | [Results](results.qmd) |
+
+: Benchmark card at a glance. {#tbl-card}
+
+::: {.callout-warning title="WRITE BY HAND · Card paragraph 1: what is measured and why it matters (5 sentences)"}
+1. **Sentence 1.** State the construct in one sentence: long-horizon decision making under risk, split into risk awareness and decision intelligence.
+2. **Sentence 2.** Say what the score is and why final net worth with ruin at zero is a sensible single number (it punishes blow-ups that a mean return would hide).
+3. **Sentence 3.** Name the real-world activity (running a small trading account) and say which of its features the simulation keeps (costs, interest, borrowing limits, forced liquidation) and which it drops (order books, taxes, news richness).
+4. **Sentence 4.** Say who would find the benchmark useful and for what decision (choosing or stress-testing an agent before real data).
+5. **Sentence 5.** Say that it does not predict live profit; link [Limitations](limitations.qmd).
+:::
+
+## How the items were made
+
+::: {.callout-warning title="WRITE BY HAND · Card paragraph 2: item construction (5 sentences)"}
+1. **Sentence 1.** Say that every price process is written by the team from a known generator, so the right behaviour in each case is known in advance.
+2. **Sentence 2.** Say how cases were chosen: from a numbered brainstorm list of 29 mechanics, keeping those that isolate one skill; give the count (14 used in the five core markets, more in the extended markets M6–M10).
+3. **Sentence 3.** Say how cases were grouped: 2 or 3 cases per market so that one prompt stays small and one run tests several skills at once; point to the per-case table in [Method](method.qmd).
+4. **Sentence 4.** Say how truth is defined and checked: the known best response per case, baselines in every cell and unit tests that check the simulator's accounting (name the test count and where the tests are).
+5. **Sentence 5.** Say that the three initial conditions were chosen to change what a good decision is on the same market (no frictions, costs and a living cost, leverage).
+:::
+
+## Leakage and contamination
+
+| Route | Status | What limits it |
+|---|---|---|
+| Test prices in training data | none: prices are generated, not recorded | fresh seeds produce new paths at any time |
+| Test cases in training data | possible, because the code and the market mechanics are public | publish results with held-out seeds; rotate parameters in a future release |
+| Archetypal scenarios the model may know (2008-style bubble, 2020-style crash, currency peg) | possible | tickers are random four-letter strings, names reveal nothing; dynamics are scaled to the horizon |
+| Information from the prompt about the answer | none intended | the prompt lists rules and tickers only; case roles are stored in result files, never shown |
+| Look-ahead inside the simulation | none: the agent sees prices up to the day it trades, and trades at that quoted price (design principle P8) | stated as slightly optimistic in [Method](method.qmd) |
+| Agent memory across days | none: each day's prompt is rebuilt from the current state | [Method](method.qmd), harness |
+| Leakage through the tool | tool runs only on history the agent could already see | sandboxed subprocess with resource limits |
+
+: Possible leakage routes and what limits them. {#tbl-leakage}
+
+::: {.callout-warning title="WRITE BY HAND · Card paragraph 3: leakage (4 sentences)"}
+1. **Sentence 1.** Say that there is no test-set contamination of prices because they are generated, and that fresh seeds can always be drawn.
+2. **Sentence 2.** Say the remaining risk: public code and archetypal scenarios may be familiar to a model trained on the repository or on finance text; cite [@lopezlira2023chatgpt] for evidence that language models extract return-relevant signals from financial text, and say that the effect of such prior knowledge on these synthetic markets is untested.
+3. **Sentence 3.** Say how the design limits it (opaque tickers, no role information in the prompt, scenarios scaled to the horizon).
+4. **Sentence 4.** Say what you would do to measure it (run with renamed or reparameterised cases and compare).
+:::
+
+## Similar benchmarks
+
+| Benchmark | What it tests | Data | How this one differs |
+|---|---|---|---|
+| StockBench [@chen2025stockbench] | LLM agents trading real stocks over several months | recent real prices, chosen to avoid contamination | real data cannot say what the right action was; ours is synthetic with known best responses, adds risk rules and ruin |
+| InvestorBench [@li2024investorbench] | financial decision tasks (stocks, crypto, ETFs) for LLM agents | historical market data | historical replay with unknown generating process; ours controls the process |
+| FinBen [@xie2024finben] | financial language tasks (question answering, extraction, trading) | text and market datasets | mostly static tasks, not repeated decisions with state |
+| Vending-Bench [@backlund2025vendingbench] | long-term coherence of an agent running a simulated business | simulated environment | same idea of a long simulated horizon; ours is a trading account with scored risk behaviour |
+| SWE-bench [@jimenez2023swebench] | software repair on real GitHub issues | real repositories | an example of a benchmark with verifiable truth; ours replaces real issues with generated tasks |
+
+: Related benchmarks and how this one differs. {#tbl-related}
+
+::: {.callout-warning title="WRITE BY HAND · Card paragraph 4: related work and positioning (5 sentences)"}
+1. **Sentence 1.** Say what existing trading benchmarks do (real data, short or long windows) and cite them.
+2. **Sentence 2.** Say the gap they leave in your own words, without the phrases the prose rules forbid: the right action is unknown on real data, so failures cannot be explained.
+3. **Sentence 3.** Say what a synthetic benchmark adds: known truth, controlled scenarios, repeatable seeds, cheap cost.
+4. **Sentence 4.** Say what it gives up: realism, and say the two kinds of benchmark are complements.
+5. **Sentence 5.** Say that the statistical reporting follows recommendations for evaluations [@miller2024errorbars] and the bootstrap [@efron1979bootstrap].
+:::
+
+## Benchmark lifecycle checklist
+
+| Stage | Practice | Status |
+|---|---|---|
+| Design | purpose, scope and intended use stated | done (`design_bible.txt`, [Overview](index.qmd)) |
+| Design | tasks have known truth | done for all 14 cases; ground truth is reference behaviour, not a scalar label |
+| Design | contamination addressed | partly (generated prices; code public) |
+| Implementation | code and data public, one command per step | done (`tsb` command, README) |
+| Implementation | statistical significance and uncertainty reported | partly: bootstrap intervals and seed spread; few seeds for local models and Opus |
+| Implementation | results replicable | partly: market paths and baselines exact; model outputs depend on provider and hardware |
+| Documentation | limitations stated | done ([Limitations](limitations.qmd)) |
+| Documentation | model versions, settings and costs stated | done ([Models and costs](models.qmd)) |
+| Maintenance | versioned rulebook with change log | done (design bible v0.1–v0.8) |
+| Maintenance | named contact and issue tracker | GitHub repository |
+
+: Lifecycle checklist after BetterBench [@reuel2024betterbench]. Status is our own assessment. {#tbl-lifecycle}

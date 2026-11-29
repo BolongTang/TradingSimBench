@@ -18,3 +18,11 @@ include = ["tradingsimbench*"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+extend-exclude = ["site/_site", "results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B007", "UP031", "E501", "B905", "UP007", "UP035", "UP006", "UP045", "E701", "E702", "E741"]

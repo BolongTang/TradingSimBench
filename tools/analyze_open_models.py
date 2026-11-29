@@ -5,7 +5,11 @@ results/analysis/open_models_*.csv plus open_models_summary.json.
 Run from the repo root:  python tools/analyze_open_models.py
 """
 from __future__ import annotations
-import csv, json, os, statistics as st
+
+import csv
+import json
+import os
+import statistics as st
 from collections import defaultdict
 
 FILES = ["results/local/local_v04.jsonl", "results/cloud/gemma26_v04.jsonl", "results/cloud/gemma26_7k_v04.jsonl"]
@@ -67,7 +71,8 @@ def summarise(runs, by):
         row = f"{d['model']} · {d['variant']}" + (f" ({d['budget']})" if d.get('budget') not in (None, '-') else "")
         if "ic" in d: row += f" · {d['ic']}"
         if "market" in d: row += f" · {d['market']}"
-        se = lambda v: (st.stdev(v) / len(v) ** 0.5) if len(v) > 1 else 0.0
+        def se(v):
+            return (st.stdev(v) / len(v) ** 0.5) if len(v) > 1 else 0.0
         res.append({"row": row} | d | dict(
             runs=len(xs), seeds=len({x["seed"] for x in xs}),
             mean_return_pct=round(100 * st.mean(x["ret"] for x in xs), 1),

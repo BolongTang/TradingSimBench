@@ -1,14 +1,13 @@
-import json
 
 import numpy as np
 import pytest
+from helpers import FnAgent
 
 from tradingsimbench import simulate
 from tradingsimbench.agents import make_agent
-from tradingsimbench.markets import MARKET_SPECS, CORE_MARKETS, EXTENDED_MARKETS, get_case, REGISTRY
+from tradingsimbench.markets import CORE_MARKETS, EXTENDED_MARKETS, MARKET_SPECS, REGISTRY, get_case
 from tradingsimbench.markets.base import StepContext
-from tradingsimbench.presets import PUBLISHED, MENU, env_from_preset, living_floor
-from helpers import FnAgent
+from tradingsimbench.presets import MENU, PUBLISHED, env_from_preset, living_floor
 
 MARKETS = sorted(MARKET_SPECS, key=lambda k: int(k[1:]))
 
@@ -63,8 +62,6 @@ def test_reactive_component_only_sees_its_own_slice():
     case = get_case("M4")
     rng = np.random.default_rng(0)
     p0 = case.reset(rng, 300)
-    actors = next(c for c in case.comps if c.slug == "actors")
-    sl = case.slices[case.comps.index(actors)]
     coop = case.roles.index("actors:ALWAYS_COOP")
     hold = np.zeros(case.n)
     hold[coop] = 1
