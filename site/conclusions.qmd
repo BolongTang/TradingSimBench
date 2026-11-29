@@ -3,7 +3,7 @@ title: "Conclusions"
 ---
 
 ::: {.callout-warning title="WRITE BY HAND · How to use this page"}
-Write this page last. Every sentence that states a finding must (a) cite a table or figure on the [Results](results.qmd) page, (b) state the horizon and the number of runs, and (c) use calibrated language: "in our runs", "at the 63-day horizon", never "models cannot" or "models can".
+Write this page last, after Results, Uncertainty and Limitations are final. The supplementary gemma4:26b rows are not evidence for the main conclusions. Every sentence that states a finding must (a) cite a table or figure on the [Results](results.qmd) page, (b) state the horizon and the number of runs, and (c) use calibrated language: "in our runs", "at the 63-day horizon", never "models cannot" or "models can".
 :::
 
 ## Claims register
@@ -40,14 +40,14 @@ Fill one row per claim you make below. If a claim has no row, delete it from the
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: scale, reasoning and tools (4 sentences)"}
-1. **Sentence 1.** Say how performance changed from the small local models to the cheap API models to Opus.
-2. **Sentence 2.** Say whether reasoning helped, hurt or did nothing, with the size in points.
-3. **Sentence 3.** Say the same for tools.
+1. **Sentence 1.** Say how performance changed from the small local models to the cheap API models to Opus; the data do not show a monotone gradient (Opus plain, one seed, ended below every baseline in all three ICs), so say that in calibrated words and do not hide it.
+2. **Sentence 2.** Say whether reasoning helped, hurt or did nothing, with the size in points, model by model (Results, variant table: for example gemma4 about +9 points, nano about +9, Haiku about +3, verify); say that the Haiku and nano reasoning comparisons also change effort or token allowance.
+3. **Sentence 3.** Say the same for tools, and add that tool use depended on prompt wording and that M5 tool runs lacked EPS history (Limitations).
 4. **Sentence 4.** Say what this implies for spending more on test-time compute in this setting, and no more than that.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 5: surprises (3 to 4 sentences)"}
-1. **Sentence 1.** Name the result that contradicted the [Expectations](expectations.qmd) most.
+1. **Sentence 1.** Name the result that contradicted the [Expectations](expectations.qmd) most (candidate to check: Opus plain below every baseline; if the Expectations page was written after the results, say that no surprise can be claimed against it).
 2. **Sentence 2.** Give the evidence.
 3. **Sentence 3.** Give your best hypothesis, labelled as a hypothesis, and one check that could test it.
 :::
@@ -55,6 +55,6 @@ Fill one row per claim you make below. If a claim has no row, delete it from the
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 6: what this does not show, and what next (4 sentences)"}
 1. **Sentence 1.** Say what the results do not show (live-market performance; behaviour at other horizons, models or ICs).
 2. **Sentence 2.** Link to [Limitations](limitations.qmd).
-3. **Sentence 3.** Name the single experiment that would most reduce your uncertainty (for example more seeds for Opus, or Sonnet 5.5 as a sixth model).
-4. **Sentence 4.** Say what it would cost, using the budget table.
+3. **Sentence 3.** Name the single experiment that would most reduce your uncertainty (candidates: more seeds and a tools or reasoning variant for Opus, re-running the M5 tool variants with the `info` history, or Sonnet 5.5 as a sixth model).
+4. **Sentence 4.** Say what it would cost, using the budget table and the Limitations register; the remaining budget is about $10.
 :::

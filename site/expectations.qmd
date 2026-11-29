@@ -3,10 +3,10 @@ title: "Expected results and reasoning"
 ---
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 1: why we state expectations first (4 sentences)"}
-Write this before the official run and commit it with a date, so the predictions cannot be adjusted afterwards.
+**Read first (state of the repository on 2026-11-29).** The plan was to write this page before the official run and commit it with a date. That did not happen: the official run is finished, all results are committed, and the nano and Haiku result sections were written with the numbers already known. Predictions written now are therefore **not pre-registered**. Do not backdate them and do not describe them as made before the run. Choose one of two honest options: (a) write the page now, label it clearly as written after the results were committed, and keep every prediction in the form "what we believed from the design, before reading the tables"; or (b) if you can point to an earlier dated commit that states a prediction (check `design_bible.txt`, `todo.txt` and the git history), quote and link that commit and use only those predictions. Either way, never edit a prediction after you have compared it with the results.
 
-1. **Sentence 1.** Say that expectations were written down before any result was seen, and give the commit date.
-2. **Sentence 2.** Say why: a prediction made after the fact explains everything and therefore tests nothing.
+1. **Sentence 1.** Say when the expectations were written (give the commit date of this page) and whether it was before or after the results were committed (2026-11-29); if after, say so plainly and say that the page is therefore a record of prior beliefs, not a pre-registered test.
+2. **Sentence 2.** Say why predictions matter: a prediction made after the fact explains everything and therefore tests nothing, which is why this page does not claim to be a test.
 3. **Sentence 3.** Say what an expectation here means: a direction (above, near or below the best baseline) with a one-line mechanism.
 4. **Sentence 4.** Say that surprises are reported on the [Conclusions](conclusions.qmd) page, not edited out of this one.
 :::
@@ -53,7 +53,7 @@ Write one of **above / near / below** the best baseline for the 63-day common ho
 3. **Sentence 3.** Say what you expect the cheap API models to get right (valid output, diversification) and wrong (lures, regime breaks).
 4. **Sentence 4.** Say what you expect Opus to do better, and name the market where you expect the gap to be largest and why.
 5. **Sentence 5.** Say what the 63-day horizon allows and forbids: little time for slow regime effects to pay off, so name one prediction you hold *weaker* for that reason.
-6. **Sentence 6.** Say that Opus has one seed per cell, so its predictions are directional only.
+6. **Sentence 6.** Say that Opus has one seed per cell (and the local models two), so predictions for them are directional only; say that the two supplementary gemma4:26b rows need no prediction.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 3: reasoning behind the initial-condition predictions (5 sentences)"}

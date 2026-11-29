@@ -13,9 +13,9 @@ title: "Limitations"
 | Group | Limitation | Evidence in the repository | What would fix it | Rough cost |
 |---|---|---|---|---|
 | Design | **Budget constraint: not enough initial conditions.** Only 3 ICs; many plausible ones are unpublished | `docs/initial_conditions.md` (menu of six more) | run the menu ICs | small for cheap models |
-| Design | **Not enough models.** 5 models, two of them small (4B) local models; no Sonnet, no Fable, no non-US providers | `docs/models.md` | add models in `models.json` | Sonnet 5.5 about 1/2 of Opus cost |
-| Design | **Not enough horizons.** 63 days is the only common horizon; 756 days only for the two cheap API models; the local 4B models and Opus never run three years | `configs/official.json` | raise the cap, run Opus longer | one Opus 756-day run is about $4.7 (plain) to $17 (reasoning) |
-| Design | **Few seeds.** 3 to 5 per cell; Opus 1 | `configs/official.json` | more seeds | linear in seeds |
+| Design | **Not enough models.** 5 published models, two of them small (4B) local models, plus two supplementary 26b local runs; no Sonnet, no Fable, no non-US providers | `docs/models.md` | add models in `models.json` | Sonnet 5.5 about 1/2 of Opus cost |
+| Design | **Not enough horizons.** 63 days is the only common horizon; 756 days only for nano and Haiku in the plain variant with one seed; the local models and Opus never run three years | `configs/official.json` | raise the cap, run Opus longer | one Opus 756-day run is about $4.7 (plain) to $17 (reasoning) |
+| Design | **Few seeds.** 5 for nano and Haiku, 2 for the local models, 1 for Opus (plain only), for qwen3.5 tools and for the 26b 7k variants, and 1 for every 756-day run | `configs/official.json` | more seeds | linear in seeds |
 | Design | **Extended markets (M6–M10) are not in the official plan** | `docs/markets.md` | run M6–M10 on any model | modest |
 | Realism | **Cases may be too simple.** Mostly GBM-like or scripted processes; no order book, no news richness beyond templated headlines | `markets/cases.py` | richer generators, real-data replay | engineering time |
 | Realism | **Not representative of real markets.** No volatility smile, no microstructure, no correlation breakdowns beyond a single factor, no regulation beyond margin and caps | `design_bible.txt` section 9 | calibrate to data | substantial |
@@ -29,6 +29,12 @@ title: "Limitations"
 | Method | **Prompt wording fixed; the format example may anchor answers.** The user prompt ends with a format example whose shares are all 0. In smoke tests every tiny local model answered all zeros, so "chose to hold" cannot be told from "copied the example" | `tradingsimbench/agents/llm.py` (`build_user`), smoke transcripts | run a with/without-example ablation on a cheap paid model | under $1 for nano and haiku at 63 days |
 | Method | **Tool use depends on one sentence of wording** (DRAFT, Haiku 5.5). With the tool described only in the system prompt Haiku made 0 tool calls in 9,412 replies; a one-sentence reminder in the daily prompt (v0.4) raised this to about 52 calls per 63-day run, but the calls were shallow (printing prices) and *both* still almost never called the tool | `results/official_tools_prompt_v0/` (old prompt, kept as a control), `tradingsimbench/agents/llm.py` (`build_user`) | test several tool instructions, or offer named analysis functions instead of free Python | about $5 per Haiku prompt version (tools and both, 63 days) |
 | Method | **Haiku's reasoning variant also raises effort** (DRAFT, Haiku 5.5). Plain is thinking disabled at effort *low*; reasoning is adaptive thinking at the default effort *medium*, so the reasoning effect mixes thinking with effort | `configs/models.json` | add a reasoning variant at effort *low* | about $2 for Haiku at 63 days |
+| Design | **Opus has one variant and one seed.** The only expensive model ran plain only, so the benchmark cannot say whether reasoning or tools help a stronger model; its three-year behaviour was not tested | `configs/official.json`, design bible v0.6, v0.7a | add Opus tools or reasoning and more seeds | about $9.8 (tools, IC-A) to $10.6 (reasoning), about $15 for four more seeds of plain |
+| Method | **Tool results predate the per-day `info` history** (Haiku, nano and the local models). In M5 their Python tool could not read the EPS history; the prompt window still showed the recent `info`. Documented, not re-run | design bible v0.8, `tradingsimbench/agents/sandbox.py` | re-run M5 tools and both | about $1 for nano and Haiku at 63 days, hours of local time |
+| Method | **Mixed hardware and settings for local models.** 4B models on an M4 Pro laptop, 26b on Colab GPUs, temperature 0.6 for hybrids, `reasoning_fallback` off, different reasoning budgets (4,000 and 7,000 tokens) | `results/official/env_info_*.json`, `configs/models.json` | re-run on one machine | hardware time |
+| Method | **Nano is the one model with an extra prompt hint.** After a reply cut off at the token cap, the retry prompt adds a hint (`truncation_retry_hint`); nano's effort also differs by variant (minimal for plain and tools, low for reasoning and both), so its reasoning effect mixes effort and token allowance | `configs/models.json`, nano section below | none needed beyond reporting it | n/a |
+| Method | **Supplementary 26b runs are exploratory.** Seed 0 only for the 7k variants, about half of their days ended in a fallback | `configs/official.json` (supplementary stages) | rerun with a smaller prompt or more reliable decoding | hardware time |
+| Method | **Failed attempts were re-run.** 31 attempts failed (HTTP 400, network) and three Opus runs hit billing errors; completed re-runs are used, failed ones are excluded | `results/official/MANIFEST.json` | none | n/a |
 | Method | **Possible training-data familiarity** with famous scenarios (2008, 2020, peg break) | market names are opaque, but the dynamics are archetypal | novel scenario generators | engineering time |
 
 ## GPT-5 nano
@@ -54,10 +60,10 @@ variant effects and market variability over three years.
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: budget limits what was tested (6 sentences)"}
 This is the limitation the benchmark owner wants stated most clearly.
 
-1. **Sentence 1.** Say the whole experiment was run under a hard $50 cap, and give the actual spend.
+1. **Sentence 1.** Say the whole experiment was run under a hard $50 cap, and give the actual spend: about $40 including failed attempts, superseded runs and diagnostics ($32.60 on the published runs).
 2. **Sentence 2.** Say what that cap forced on initial conditions: only three were published, and give one reason to think others would change the ranking.
-3. **Sentence 3.** Say what it forced on models: five models, only one of them expensive, and none of the frontier tier.
-4. **Sentence 4.** Say what it forced on horizons: 63 days was the only horizon shared by all models, three years was run only by the cheaper models, and Opus had one seed.
+3. **Sentence 3.** Say what it forced on models: five published models, only one of them expensive and run in one variant and one seed, none of the frontier tier; the 26b local runs are supplementary.
+4. **Sentence 4.** Say what it forced on horizons: 63 days was the only horizon shared by all models, three years was run only by nano and Haiku (plain, one seed), and Opus had one seed.
 5. **Sentence 5.** Say how this weakens the headline claim (a statement about "agents" is really a statement about these five models under these three ICs).
 6. **Sentence 6.** Say what the next dollar would buy first.
 :::
@@ -79,17 +85,18 @@ This is the limitation the benchmark owner wants stated most clearly.
 5. **Sentence 5.** Say that options and other instruments are not covered.
 :::
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 5: method limits (4 sentences)"}
-1. **Sentence 1.** Say that the prompt wording was fixed and not tuned per model, so a model that needs different wording is disadvantaged.
+::: {.callout-warning title="WRITE BY HAND · Paragraph 5: method limits (5 sentences)"}
+1. **Sentence 1.** Say that the prompt wording was fixed and not tuned per model (nano's retry hint is the single exception), so a model that needs different wording is disadvantaged.
 2. **Sentence 2.** Say that small local models may mostly test instruction following; report their invalid-action rates.
 3. **Sentence 3.** Say that "no reasoning" means different things across providers (list the three settings) and that Opus ran as Opus 5 with thinking disabled.
-4. **Sentence 4.** Say that no runs were repeated to isolate decision noise from seed noise.
+5. **Sentence 5.** Say that no runs were repeated to isolate decision noise from seed noise.
+5. **Sentence 5.** Say that the tools protocol gap (no EPS history through the tool in M5) and mixed local hardware are documented deviations, not re-run for budget reasons; say what each could affect.
 :::
 
 ::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 5 when all models are in"}
 For Haiku 5.5, "no reasoning" means thinking disabled at effort *low*, which is the lowest setting the model
 allows, and its reasoning variant also moves effort from *low* to the default *medium*. The tool instruction was
 changed once during the experiment, after Haiku's first tools and both runs made no tool calls at all; those
-runs are kept as a control and the published Haiku runs all use the revised wording. TODO: confirm that every
-other model's tools and both runs also used the revised wording (v0.4); if not, say so here.
+runs are kept as a control and the published Haiku runs all use the revised wording. Confirmed on 2026-11-29: every tools and both transcript of the final runs
+(Haiku, nano, gemma4, qwen3.5) contains the reminder line; only the superseded Haiku runs kept in the control directory lack it.
 :::

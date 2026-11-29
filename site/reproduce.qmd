@@ -28,24 +28,37 @@ quarto preview                                # live preview
 quarto publish gh-pages                       # optional: publish to GitHub Pages
 ```
 
-The site reads `results/official/official.jsonl` (override with the environment variable `TSB_RESULTS`).
-With no results file every table renders as a labelled placeholder.
+The site reads only `results/official/official.jsonl` (override with the environment variable `TSB_RESULTS`).
+That file is built from the per-model source files by one script, so tables never mix run protocols:
+
+```bash
+python tools/build_official_results.py --dry-run   # report planned, present, missing and ignored runs
+python tools/build_official_results.py             # write official.jsonl, MANIFEST.json and transcripts
+```
+
+With no results file every table renders as a labelled placeholder. `results/README.md` classifies every
+results directory as canonical, source or historical.
 
 ## Data and files
 
 | Path | Content |
 |---|---|
 | `results/official/official.jsonl` | one JSON line per run: scores, ruin day, drawdown, invalid counts, daily net worth, dollars |
-| `results/official/transcripts/` | gzipped transcripts of paid-model runs (prompts on day 1 and every 20th day, every reply) |
+| `results/official/transcripts/` | gzipped transcripts of every LLM run (prompts on day 1 and every 20th day, every reply) |
+| `results/official/MANIFEST.json` | planned and canonical run counts, ignored failed attempts, source file of each agent |
+| `results/official/env_info_*.json` | hardware, Ollama version and model digests of the local runs |
+| `results/README.md` | which results directories are canonical, sources, or historical (stale or diagnostic) |
+| `tools/build_official_results.py` | rebuilds the canonical file from the per-model source files |
 | `configs/official.json`, `configs/models.json` | the exact plan and model settings used |
 | `design_bible.txt` | the rulebook the results answer to |
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 1: reproducibility statement (5 sentences)"}
+::: {.callout-warning title="WRITE BY HAND · Paragraph 1: reproducibility statement (6 sentences)"}
 1. **Sentence 1.** Say what is exactly reproducible: market paths for a given seed, baselines, accounting, and costs.
 2. **Sentence 2.** Say what is not: model outputs (provider nondeterminism, model updates, hardware).
-3. **Sentence 3.** Say which files and version of the repository (commit hash) the published numbers come from.
-4. **Sentence 4.** Say the dates the paid and local runs were made.
+3. **Sentence 3.** Say which files and version of the repository (commit hash of the merge that created `results/official/official.jsonl`) the published numbers come from, and that the runs of each model were made on separate branches whose protocol differences are listed under Method ("Differences between models").
+4. **Sentence 4.** Say the dates the runs were made: local runs 2026-11-24 to 2026-11-27, Haiku 2026-11-23 to 2026-11-25, nano 2026-11-25 to 2026-11-28, Opus 2026-11-28 to 2026-11-29 (confirm each range from the `recorded_at` fields and commit dates before publishing).
 5. **Sentence 5.** Say how a reader can re-run a single cell of a table (IC, market, seed, horizon) with `tsb demo` or a one-stage spec.
+6. **Sentence 6.** Say that interrupted runs resume from a checkpoint by replaying saved holdings, and that the spend ledger enforces the $50 cap (`TSB_MAX_BUDGET_USD`) in any re-run.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: citation and licence (2 sentences)"}

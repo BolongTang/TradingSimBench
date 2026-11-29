@@ -6,11 +6,11 @@ quarto render        # -> _site/
 quarto preview
 ```
 
-- Tables and figures use the shared `../results/official/official.jsonl` and the
-  final Nano files `../results/nano_low/nano_63_low.jsonl` and
-  `../results/nano/nano_756.jsonl`. The dedicated files take precedence for
-  overlapping completed runs. Set `TSB_RESULTS=/path/to/file.jsonl` to render
-  from a single file. Without completed results, the tables show placeholders.
+- Tables and figures read ONLY `../results/official/official.jsonl` (1,355 runs, one record per planned run,
+  built from the per-branch result files by `python ../tools/build_official_results.py`; see
+  `../results/README.md` and `../results/official/MANIFEST.json`). Set `TSB_RESULTS=/path/to/file.jsonl` to render
+  another file. Without completed results, the tables show placeholders.
+- After any change to results, rebuild the canonical file first, then render.
 - Paragraphs are **instructions** (yellow boxes titled "WRITE BY HAND"), written down to sentence level.
   Replace each box with your own paragraph; do not publish the boxes.
 - The Reference pages include `../docs/*.md`, so edit those files, not the `.qmd` wrappers.

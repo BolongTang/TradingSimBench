@@ -14,8 +14,8 @@ Markdown(H.banner(df))
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 1: what this page reports (4 sentences)"}
 1. **Sentence 1.** Restate the purpose in one sentence (long-horizon decision making on internally consistent simulated markets; risk awareness and decision intelligence).
-2. **Sentence 2.** Say there are two result windows: the common horizon, run by every model, and the full three-year horizon, run only by the models that could afford it.
-3. **Sentence 3.** Say which models ran at which horizon and how many seeds each had; take this from the tables.
+2. **Sentence 2.** Say there are two result windows: the common horizon (63 days), run by every model, and the full three-year horizon (756 days), run only by nano and Haiku in the plain variant with one seed.
+3. **Sentence 3.** Say which models ran at which horizon and how many seeds each had: nano and Haiku five seeds in all four variants; gemma4 and qwen3.5 two seeds (qwen3.5 tools one seed); Opus one seed, plain only; the two supplementary gemma4:26b models as extra rows. Take the counts from the tables.
 4. **Sentence 4.** Say cells pool the five core markets and all seeds, so a cell is an average over different kinds of market, and refer to the per-market tables for detail.
 :::
 
@@ -140,6 +140,37 @@ longest-surviving baseline in each market. The single seed and the separate
 H.fig_survival(df, fdays)
 ```
 
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2b: the local models (5 sentences)"}
+Evidence in the tables: gemma4:e4b and qwen3.5:4b, 63 days, two seeds (30 runs per variant; qwen3.5 tools 15 runs).
+1. **Sentence 1.** Quote the mean return of each local variant against plain and against the best baseline (gemma4 plain about -15%, reasoning about -6%, tools about -14%, both about -12%; qwen3.5 plain about -15%, tools about -17%; verify in the variant table).
+2. **Sentence 2.** Quote the fallback rate from the reliability table: the share of days on which no valid portfolio was produced (qwen3.5 plain about 15% of days, gemma4 both about 12%, gemma4 plain about 0%), and say that for these models returns partly measure instruction following.
+3. **Sentence 3.** Say that in IC-B gemma4 plain ended close to the cash-only baseline (about -46% against about -48%), meaning it mostly held cash, and say what that implies for reading its IC-B column.
+4. **Sentence 4.** Say that qwen3.5 reasoning was run only as a 10-day sample because its thinking never finished inside the token budget, and that this is a finding rather than a gap in the data.
+5. **Sentence 5.** Say that these runs used temperature 0.6, were run on a laptop, and are two seeds only, so differences of a few points are not distinguishable from noise.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2c: Opus (5 sentences)"}
+Evidence in the tables: claude-opus-5, thinking disabled, plain only, 63 days, 15 runs (one seed per IC x market cell), $14.53 recorded.
+1. **Sentence 1.** State that Opus plain is the only expensive model and was run in one variant only (budget; reasoning arm removed by an owner decision on 2026-11-27).
+2. **Sentence 2.** Quote Opus's mean return by IC against the best baseline of the same column (about -9% / -30% / -32% for IC-A / IC-B / IC-C against about +3% / -16% / +2%); say plainly that Opus ended below the best baseline in all three ICs.
+3. **Sentence 3.** Give the mechanism you verified in the transcripts (insufficient-cash orders and retries; one ruined account) and label anything not verified as a hypothesis; the reliability table shows 244 retries and 4 fallbacks over 945 decisions.
+4. **Sentence 4.** Say that with one seed per cell the comparison is directional only, and do not claim that Opus is worse than the cheaper models in general.
+5. **Sentence 5.** Say that three Opus runs failed on billing errors and were re-run; the failed attempts were removed from the canonical file (they remain in the git history) and are excluded from every table.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2d: the supplementary gemma4:26b runs (4 sentences)"}
+1. **Sentence 1.** Say what was run: gemma4_26b plain and tools at 63 days with two seeds (30 runs each), gemma4_26b_7k reasoning and both at 63 days with seed 0 (15 runs each) at the larger thinking budget, plus 10-day samples.
+2. **Sentence 2.** Say these are exploratory extra rows run on cloud GPUs, free of charge, and not part of the five-model comparison.
+3. **Sentence 3.** Quote their mean returns next to gemma4:e4b (26b plain about -9% against about -15%; the 7k variants about -11% to -13%) and say whether the larger model helped.
+4. **Sentence 4.** Quote the fallback counts for the 7k variants (more than 500 fallbacks each, among 945 decisions: about half of all days) and say what that means for the reasoning comparison.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2e: what to say about the tools results (3 sentences)"}
+1. **Sentence 1.** Say how often each model called the tool (reliability table) and that every final tools and both run used the daily reminder line.
+2. **Sentence 2.** Say that the tool results for Haiku, nano and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool; the prompt still showed the recent window.
+3. **Sentence 3.** Say that this was documented and not re-run, and that it can only affect the M5 column of the tools and both variants.
+:::
+
 ## Per market
 
 ::: {.panel-tabset}
@@ -162,7 +193,7 @@ H.fig_equity(df, cdays, "IC-A", "M1")
 2. **Sentence 2.** For M1, say whether agents were drawn to the doubling lure (look at IC-C and at drawdown) or to the twin spread.
 3. **Sentence 3.** For M3, say how agents behaved around the crash and the peg break (equity figure).
 4. **Sentence 4.** For M4, say whether holding-dependent personas were recognised (returns of agents versus buy-and-hold).
-5. **Sentence 5.** For M5, say whether EPS or news information was used (compare with agents' behaviour in transcripts).
+5. **Sentence 5.** For M5, say whether EPS or news information was used (compare with agents' behaviour in transcripts); remember that in the tools and both variants the tool could not read the EPS history (see paragraph 2e).
 6. **Sentence 6.** Pick one surprising cell and give a hypothesis labelled as such.
 :::
 
@@ -236,10 +267,10 @@ decisions per variant. The completed runs recorded $6.64 in model costs at
 exclude separate diagnostic spend and failed attempts.
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 6: reliability and spend (4 sentences)"}
-1. **Sentence 1.** Say which models had a non-trivial fallback rate and that for them returns partly measure instruction following.
-2. **Sentence 2.** Report total dollars spent against the $50 cap and against the planned estimate.
-3. **Sentence 3.** Name the model with the worst estimate error and the likely cause (reasoning tokens).
-4. **Sentence 4.** Say how many runs were incomplete or failed and why (from the end of the generated report).
+1. **Sentence 1.** Say which models had a non-trivial fallback rate (qwen3.5 and gemma4 variants with reasoning, the 26b 7k variants) and that for them returns partly measure instruction following.
+2. **Sentence 2.** Report total dollars: $32.60 recorded on the published runs (Opus $14.53, Haiku $10.57, nano $7.50) and about $40 including failed attempts, superseded runs and diagnostics, against the $50 cap and the planned $33.92.
+3. **Sentence 3.** Name the model with the worst estimate error: Opus cost about $0.97 per run against $0.83 planned (the 270-output-token assumption was a little low), Haiku plain cost more than planned and its reasoning variants less; give the likely cause.
+4. **Sentence 4.** Say how many runs were incomplete or failed and why: 31 failed attempts are kept in the per-model source files and excluded from all tables (21 nano requests rejected with HTTP 400, 6 nano and 1 Haiku network failures when a laptop lost its connection; all were re-run); the three Opus billing-error attempts were in the earlier version of the results file and are in the git history. The canonical file has 1,355 completed runs, none missing.
 :::
 
 ::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 6 when all models are in"}

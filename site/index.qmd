@@ -46,10 +46,10 @@ glance = pd.DataFrame({
   "Item": ["Initial conditions", "Core markets (all models)", "Extended markets (not in the official plan)",
            "Models", "Variants", "Baselines", "Planned horizons (trading days)", "Budget"],
   "Value": ["3: IC-A clean room, IC-B the grind, IC-C leverage", "5: M1–M5 (see Reference)", "5: M6–M10",
-            "5: qwen3.5:4b, gemma4:e4b, gpt-5-nano, claude-haiku-5-5, claude-opus-5",
+            "5 published: qwen3.5:4b, gemma4:e4b, gpt-5-nano, claude-haiku-5-5, claude-opus-5; plus 2 supplementary local gemma4:26b runs",
             "plain, reasoning, tools, both", "cash, buy-and-hold 1/n, rebalanced 1/n, price-weighted, random",
             ", ".join(str(h) for h in f["horizons"]) + "  (63 = common to all models; 756 = full three years)",
-            "hard cap $50 (environment variable TSB_MAX_BUDGET_USD)"]})
+            "hard cap $50 (environment variable TSB_MAX_BUDGET_USD); about $40 spent including failed attempts and diagnostics"]})
 Markdown(glance.to_markdown(index=False))
 ```
 
@@ -58,16 +58,19 @@ Markdown(glance.to_markdown(index=False))
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 3: headline result (4 sentences, write last)"}
 Write this only after the Results page is final. Every number must be copied from a table or figure and carry its horizon and its *n*.
 
+Evidence already in the repository (verify in the tables before quoting): at 63 days (75 baseline runs per baseline, 15 IC x market cells x 5 seeds) the best passive baselines lose a few percent on average (bh_1n about -4%, rebal_1n and price_weighted about -5%, because IC-B charges a living cost) and cash only loses about -16%; Opus plain (15 runs, one seed) averaged about -24%, below every baseline, with one ruined account; Haiku both and Haiku reasoning (about -3% and -4%) are the closest to or above the passive baselines among the agents; nano plain is about -18% and nano both and reasoning about -9%; gemma4 reasoning (about -6%) beats gemma4 plain (about -15%). Treat these as pointers, not as text to copy.
+
 1. **Sentence 1.** State the single most important comparison at the 63-day common horizon: the best agent against the best baseline, with both mean returns and the table it comes from.
 2. **Sentence 2.** State how reasoning and tool use changed results (from the variant table), in the form "<variant> changed mean return by X points relative to plain for <models>".
 3. **Sentence 3.** State the most striking risk-awareness finding (for example ruin or margin-call counts under IC-B or IC-C).
 4. **Sentence 4.** One caveat sentence that names the two biggest limitations that apply to the three sentences above, with a link to [Limitations](limitations.qmd).
 :::
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 4: how to read this site (3 sentences)"}
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4: how to read this site (4 sentences)"}
 1. **Sentence 1.** Say the two main tables report mean final net worth in dollars, the mean return in brackets, and the number of runs *n*, pooled over the five core markets.
 2. **Sentence 2.** Say models may only be compared within the same horizon, because markets schedule crashes and pattern breaks as a fraction of the horizon.
-3. **Sentence 3.** Say that cells with one seed (Opus) have no spread and that any variance band shown for them is borrowed, labelled as an assumption.
+3. **Sentence 3.** Say that cells with one seed (Opus, qwen3.5 tools, the 26b 7k variants, all 756-day runs) have no spread and that any variance band shown for them is borrowed, labelled as an assumption.
+4. **Sentence 4.** Say that the two gemma4:26b rows are supplementary, exploratory, and not part of the five-model comparison.
 :::
 
 ## Where to go next

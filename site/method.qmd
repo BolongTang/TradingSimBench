@@ -10,7 +10,7 @@ df = H.load()
 ```
 One run is defined as one agent trading in one market under one initial condition (IC), using one seed and one horizon. 
 In our experiments, we designed three initial conditions (IC-A, IC-B, and IC-C) and five markets (M1-M5), which formed 3 * 5 = 15 cells, and each was run for 63 trading days by every agent. 
-Seeds per cell are 5 for nano and Haiku, 2 for the local models and 1 for Opus; nano and Haiku *plain* also run 756 days (3 years) on seed 0.
+Seeds per cell are 5 for nano and Haiku, 2 for the local models (1 for qwen3.5 tools and for the 26b 7k variants) and 1 for Opus; nano and Haiku *plain* also run 756 days (3 years) on seed 0.
 
 Our experiment is not a backtest, which replays historical prices that is stochastic and generating process unknown. To make our result more controllable and avoid data leakage, every market here was built from cases whose price process we wrote ourselves.
 
@@ -206,8 +206,6 @@ Markdown("**System prompt**\n\n```\n" + g.sample[0] + "\n```\n\n**User prompt (d
 
 : The four variants each model can run. {#tbl-variants}
 
-Not every model ran every variant: Opus ran plain only; qwen3.5 ran plain and tools, with reasoning only as a 10-day sample; the supplementary gemma4:26b models ran a subset. See [Models and costs](models.qmd) for the exact list.
-
 Each model is run in up to four variants (@tbl-variants), while the prompt wording is the same for every model. The one exception is gpt-5-nano, which gets an extra retry hint after a reply is cut off at the token cap.
 The prompt will differ for variants: prompt will turn on thinking if we want to test on reasoning mode, for the two tool variants, a short description of the Python tool plus a one-line reminder in each daily prompt.
 
@@ -217,7 +215,7 @@ The prompt will differ for variants: prompt will turn on thinking if we want to 
 
 We define with the tool being that agent may send Python code that runs over the full price history in a resource-limited subprocess and gets the output back before answering.
 
-Not every model ran every variant: Claude Opus 5 ran only the plain variant because of its cost, and qwen3.5:4b ran plain and tools, with reasoning only as a 10-day sample because in smoke tests it never finished thinking within its token budget; gemma4:e4b, GPT-5 nano and Claude Haiku 5.5 ran all four variants. 
+Not every model ran every variant: Claude Opus 5 ran only the plain variant because of its cost, and qwen3.5:4b ran plain and tools (seed 0 only for tools), with reasoning only as a 10-day sample because in smoke tests it never finished thinking within its token budget; gemma4:e4b, GPT-5 nano and Claude Haiku 5.5 ran all four variants. The two supplementary gemma4:26b models are not part of the five published models: gemma4_26b ran plain and tools, and gemma4_26b_7k (a larger thinking budget) ran reasoning and both on seed 0 only. 
 Prices, settings and run counts for each model are on the [Models and costs](models.qmd) page.
 
 ## Baselines
@@ -258,3 +256,36 @@ Most of the setup is fixed by the harness, which is our code that runs the simul
 The model's only job is to return its portfolio on each day. In the tool variants, it can also run some Python analysis in the backend before answering.
 
 We do not keep a running chat history. Every day the prompt is rebuilt from scratch using the current account and prices, so the model never sees what it said the day before. We did this mainly to keep costs flat, since a 756-day conversation would get very long. It also means no model gets more memory than another, so on the same seed any difference in outcome comes down to the decisions themselves.
+
+## Differences between models that the reader must know
+
+The harness is identical for every model, but the settings below differ and the results depend on them. This table is facts, not prose; the instruction box under it says what to write.
+
+| Setting | Local (qwen3.5:4b, gemma4:e4b, gemma4:26b) | gpt-5-nano | claude-haiku-5-5 | claude-opus-5 |
+|---|---|---|---|---|
+| Reasoning off (plain, tools) | thinking switched off (`reasoning_effort` none) | minimal effort | thinking disabled, effort low | thinking disabled |
+| Reasoning on (reasoning, both) | `reasoning_effort` medium | effort low | adaptive thinking, default effort medium | not run |
+| Token ceiling per reply (plain / reasoning / tools / both) | 1,000 / 4,000 / 1,600 / 4,600 (26b 7k: 1,000 / 7,000 / 1,600 / 7,600) | 1,000 / 8,000 / 1,600 / 8,600 | 1,000 / 4,000 / 1,600 / 4,600 | 1,000 (plain) |
+| Sampling | temperature 0.6, run seed sent with every call | provider default | provider default (a non-default temperature is rejected) | provider default |
+| Reply cut off at the ceiling | counted, no extra wording | a retry hint is added to the retry prompt (the only wording difference between models) | counted | counted |
+| Where it ran | M4 Pro laptop (4B models), Colab L4 and G4 GPUs (26b); recorded in `results/official/env_info_*.json` | OpenAI API | Anthropic API | Anthropic API |
+| Seeds at 63 days | 2 (1 for qwen3.5 tools, 26b 7k) | 5 | 5 | 1 |
+| Cost | $0 (hardware time only) | $7.50 | $10.57 | $14.53 |
+
+: Settings that differ between models (verify each cell against `configs/models.json` before publishing). {#tbl-model-settings}
+
+Two protocol facts apply to everything above. First, every final tools and both run (all models) used the daily one-line tool reminder; the earlier Haiku runs without it are kept only as a control in `results/official_tools_prompt_v0/`. Second, the tool results of Haiku, nano and the local models were produced before the sandbox received the per-day `info` history, so in market M5 their Python tool could not read the earnings (EPS) history; the 20-day prompt window still showed the current `info`. This was documented and not re-run (design bible v0.8).
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph: what differed between models (5 sentences)"}
+1. **Sentence 1.** Say that the harness, rules, markets, prices and prompt wording were identical for every model and name the one exception (nano's retry hint after a truncated reply), pointing at @tbl-model-settings.
+2. **Sentence 2.** Say that "reasoning off" and "reasoning on" are implemented by each provider's own switch, so they are comparable in intent but not identical in mechanism, and that token ceilings differ because reasoning models spend tokens before answering.
+3. **Sentence 3.** Say that the local models ran on different hardware (laptop and cloud GPUs) with sampling temperature 0.6, so their runs are repeatable by seed but not guaranteed identical across machines.
+4. **Sentence 4.** Say the tools protocol gap: tool runs for Haiku, nano and the local models could not read the M5 EPS history through the sandbox, and this was documented rather than re-run for budget reasons; say which market this can affect (M5 only) and which variants (tools, both).
+5. **Sentence 5.** Say where the exact settings live (`configs/models.json`) and that the supplementary gemma4:26b models are extra rows, never part of the five-model comparison.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph: what the tool does and does not give the agent (3 sentences)"}
+1. **Sentence 1.** Describe the tool in one sentence: the model replies with a JSON object holding Python code, the code runs in a resource-limited subprocess over the full price history (and, where it exists, the daily `info` history), and the printed output is returned before the model answers.
+2. **Sentence 2.** Say that the tool is provider-neutral (the model reads and writes plain JSON, no provider function-calling feature), so every provider uses the same mechanism.
+3. **Sentence 3.** Say how often the tool was actually called (Results page, reliability table) and that a model may skip it; use of the tool is therefore part of what is measured.
+:::
