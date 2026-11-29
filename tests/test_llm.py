@@ -438,10 +438,13 @@ def test_unsupported_config_options_warn_instead_of_silently_doing_nothing():
     import warnings
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
-        make_client({"provider": "openai_compat", "model": "x", "send_seed": True, "reasoning_fallback": False,
-                     "_comment": "ok"})
-    assert w and "send_seed" in str(w[0].message) and "reasoning_fallback" in str(w[0].message)
-    assert "_comment" not in str(w[0].message)
+        make_client({"provider": "openai_compat", "model": "x", "frobnicate": True, "_comment": "ok"})
+    assert w and "frobnicate" in str(w[0].message) and "_comment" not in str(w[0].message)
+    with warnings.catch_warnings(record=True) as w:  # options from the local-models branch are supported now
+        warnings.simplefilter("always")
+        c = make_client({"provider": "openai_compat", "model": "x", "send_seed": True, "reasoning_fallback": False,
+                         "temperature_with_reasoning": True})
+    assert not w and c.accepts_seed and c.reasoning_fallback is False and c.temperature_with_reasoning is True
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
         make_client({"provider": "openai_compat", "model": "x", "token_assumptions": {"plain_out_tokens": 1}})

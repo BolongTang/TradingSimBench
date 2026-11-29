@@ -1,0 +1,131 @@
+{
+ "name": "local-5day-v04",
+ "_note": "Deadline plan, v0.4 protocol (matches the haiku5.5 branch: daily tool reminder in the tool variants, 1,000-token base reply budget, macOS sandbox fix). gemma4 runs all four variants; qwen35 runs plain, tools on IC-A first (make-up of IC-B/IC-C in S7 if time allows), plus a 10-day reasoning sample (it never finished thinking within budget in the smoke test). 63 days, M1-M5, IC-A/B/C. S1 plain was carried over from the v0.3 run (identical prompt, no reply reached the cap); the v0.3 reasoning and tools runs are archived in results/local/archive_v03/. Stages run in priority order; resumable (Ctrl-C and re-run).",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "cases": [
+  "M1",
+  "M2",
+  "M3",
+  "M4",
+  "M5"
+ ],
+ "total_days": 63,
+ "max_retries": 2,
+ "transcripts": true,
+ "out": "results/local/local_v04.jsonl",
+ "stages": [
+  {
+   "_note": "S1 plain, seed 0 (done, carried over)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4:plain",
+    "llm:qwen35:plain"
+   ]
+  },
+  {
+   "_note": "S2 gemma4 tools, seed 0 (~4 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:tools"
+   ]
+  },
+  {
+   "_note": "S2b qwen35 tools, IC-A only, seed 0 (~3 h)",
+   "envs": [
+    "IC-A"
+   ],
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:tools"
+   ]
+  },
+  {
+   "_note": "S3 gemma4 both, seed 0 (~6 h)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:both"
+   ]
+  },
+  {
+   "_note": "S4 gemma4 reasoning, seed 0 (~6 h; rerun at the 4,000-token budget)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "S5 qwen35 reasoning sample: IC-A, M1, 10 days (~0.5 h)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:reasoning"
+   ]
+  },
+  {
+   "_note": "S6 seed 1, core comparison: baselines + gemma4 plain and reasoning (~7 h)",
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4:plain",
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "S7 make-up: qwen35 tools on IC-B and IC-C, seed 0 (~6 h; IC-A already done in S2b, same keys, nothing repeated)",
+   "envs": [
+    "IC-B",
+    "IC-C"
+   ],
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:tools"
+   ]
+  },
+  {
+   "_note": "S8 rest of seed 1: gemma4 tools/both, qwen35 plain (as far as time allows)",
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "llm:gemma4:tools",
+    "llm:gemma4:both",
+    "llm:qwen35:plain"
+   ]
+  }
+ ]
+}

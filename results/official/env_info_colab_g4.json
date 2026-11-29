@@ -1,0 +1,101 @@
+{
+ "recorded_at": "2026-11-26T19:32:05+00:00",
+ "machine": {
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "python": "3.13.16",
+  "chip": null,
+  "memory_gb": null,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB, 580.82.07"
+ },
+ "env": {
+  "OLLAMA_CONTEXT_LENGTH": null
+ },
+ "servers": {
+  "http://localhost:11434": {
+   "version": "0.40.18"
+  }
+ },
+ "models": {
+  "qwen35": {
+   "model": "qwen3.5:4b",
+   "digest": null,
+   "size_bytes": null,
+   "details": null,
+   "show_error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  "gemma4": {
+   "model": "gemma4:e4b",
+   "digest": null,
+   "size_bytes": null,
+   "details": null,
+   "show_error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  "qwen": {
+   "model": "qwen2.5:0.5b",
+   "digest": null,
+   "size_bytes": null,
+   "details": null,
+   "show_error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  "deepseek": {
+   "model": "deepseek-r1:1.5b",
+   "digest": null,
+   "size_bytes": null,
+   "details": null,
+   "show_error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  "gemma4_26b": {
+   "model": "gemma4:26b",
+   "digest": "001e5dafc3c77684c2307ebc6ab8e336e10c9b18eca52acf547d72fc83c3ca8c",
+   "size_bytes": 18731025629,
+   "details": {
+    "parent_model": "c4-targeted-20260929-26b/model-q4_K_M.gguf",
+    "format": "gguf",
+    "family": "gemma4",
+    "families": [
+     "gemma4"
+    ],
+    "parameter_size": "25.2B",
+    "quantization_level": "Q4_K_M",
+    "context_length": 262144,
+    "embedding_length": 2816,
+    "runner": "llamacpp"
+   },
+   "capabilities": [
+    "completion",
+    "vision",
+    "tools",
+    "thinking"
+   ],
+   "parameters": "draft_num_predict              3\ntemperature                    1\ntop_k                          64\ntop_p                          0.95",
+   "loaded_context_length": 24576
+  },
+  "gemma4_26b_7k": {
+   "model": "gemma4:26b",
+   "digest": "001e5dafc3c77684c2307ebc6ab8e336e10c9b18eca52acf547d72fc83c3ca8c",
+   "size_bytes": 18731025629,
+   "details": {
+    "parent_model": "c4-targeted-20260929-26b/model-q4_K_M.gguf",
+    "format": "gguf",
+    "family": "gemma4",
+    "families": [
+     "gemma4"
+    ],
+    "parameter_size": "25.2B",
+    "quantization_level": "Q4_K_M",
+    "context_length": 262144,
+    "embedding_length": 2816,
+    "runner": "llamacpp"
+   },
+   "capabilities": [
+    "completion",
+    "vision",
+    "tools",
+    "thinking"
+   ],
+   "parameters": "draft_num_predict              3\ntemperature                    1\ntop_k                          64\ntop_p                          0.95",
+   "loaded_context_length": 24576
+  }
+ }
+}

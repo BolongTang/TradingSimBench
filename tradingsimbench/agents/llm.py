@@ -189,7 +189,7 @@ class LLMAgent(Agent):
                  max_tool_calls: int = 3, max_tokens: int = 1000, reasoning_extra_tokens: int = 4000,
                  temperature: Optional[float] = None, transcript=None, label: Optional[str] = None,
                  prompt_log_every: int = 20, format_example: bool = True,
-                 truncation_retry_hint: bool = False):
+                 truncation_retry_hint: bool = False, seed: Optional[int] = None):
         if variant not in VARIANTS:
             raise ValueError(f"variant must be one of {sorted(VARIANTS)}")
         self.client, self.variant = client, variant
@@ -213,6 +213,8 @@ class LLMAgent(Agent):
         self.n_empty = 0
         self.reasoning_tokens_total = 0
         self._last_truncated = False
+        self.seed = seed  # sent to servers that accept it (config send_seed); the run seed, so runs are repeatable
+        self.truncated_total = 0  # replies cut off at max_tokens in the current run
 
     def reset(self, *, env, symbols, disclosure=""):
         self.system = build_system(env, disclosure, self.tools, self.max_tool_calls, symbols)
@@ -224,6 +226,7 @@ class LLMAgent(Agent):
         self.n_empty = 0
         self.reasoning_tokens_total = 0
         self._last_truncated = False
+        self.truncated_total = 0
 
     def _log(self, **kw):
         if self.transcript:
@@ -236,16 +239,20 @@ class LLMAgent(Agent):
                                  and not self.tools and not self.reasoning) else None
         c = self.client.complete(self.system, self._msgs, reasoning=self.reasoning,
                                  max_tokens=self.max_tokens + self.tools_max_tokens_bonus,
-                                 temperature=self.temperature, schema=schema)
+                                 temperature=self.temperature, schema=schema, seed=self.seed)
         self._last_truncated = bool(c.truncated)
         self.n_truncated += int(c.truncated)
+        self.truncated_total += int(c.truncated)  # same quantity, under the name the local-model analysis uses
         self.n_empty += int(not (c.text or "").strip())
         self.reasoning_tokens_total += int(c.reasoning_tokens or 0)
         self._msgs.append({"role": "assistant", "content": _remember(c.text)})
-        self._log(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens,
-                  reasoning_tokens=c.reasoning_tokens, finish_reason=c.finish_reason, truncated=c.truncated,
-                  empty=not (c.text or "").strip(), model_reported=c.model_reported, refusal=c.refusal,
-                  replayed=c.replayed)
+        rec = dict(day=day, role="assistant", text=c.text, in_tokens=c.in_tokens, out_tokens=c.out_tokens,
+                   reasoning_tokens=c.reasoning_tokens, finish_reason=c.finish_reason, truncated=c.truncated,
+                   empty=not (c.text or "").strip(), model_reported=c.model_reported, refusal=c.refusal,
+                   replayed=c.replayed)
+        if c.reasoning:
+            rec["reasoning"] = c.reasoning  # thinking text is stored in transcripts but never scored
+        self._log(**rec)
         return c.text
 
     def decide(self, obs, feedback=None):
@@ -294,5 +301,5 @@ class LLMAgent(Agent):
     def usage(self):
         # client counters are cumulative across runs; tool_calls is for the current run only
         return {**self.client.usage(), "tool_calls": self.tool_calls_total,
-                "truncated": self.n_truncated, "empty_completions": self.n_empty,
-                "reasoning_tokens": self.reasoning_tokens_total}
+                "truncated": self.n_truncated, "truncated_replies": self.truncated_total,
+                "empty_completions": self.n_empty, "reasoning_tokens": self.reasoning_tokens_total}

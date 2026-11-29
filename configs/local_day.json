@@ -1,0 +1,42 @@
+{
+ "name": "local-day",
+ "_note": "Original tiny models in their native modes; light enough to run in the background during the day. Separate results file from local_5day.",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "cases": [
+  "M1",
+  "M2",
+  "M3",
+  "M4",
+  "M5"
+ ],
+ "total_days": 63,
+ "seeds": [
+  0
+ ],
+ "max_retries": 2,
+ "transcripts": true,
+ "out": "results/local/local_day.jsonl",
+ "stages": [
+  {
+   "_note": "qwen2.5:0.5b plain (~1 h)",
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:qwen:plain"
+   ]
+  },
+  {
+   "_note": "deepseek-r1:1.5b reasoning (~6 h)",
+   "agents": [
+    "llm:deepseek:reasoning"
+   ]
+  }
+ ]
+}

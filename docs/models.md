@@ -58,10 +58,11 @@ Important per-model facts:
 - **Local models:** `qwen35` and `gemma4` are hybrid-thinking: `reasoning_effort` none/medium switches thinking off/on
   on the same weights; temperature 0.6 (greedy decoding can make thinking loop). In the teammates' smoke test qwen3.5:4b
   never finished thinking inside its budget, so its reasoning variants are reported as a finding (a 10-day sample), and
-  the plan runs qwen35 plain and tools only (tools on IC-A first). The config also carries `reasoning_fallback`,
-  `send_seed` and `temperature_with_reasoning`: these come from the local-models-4b branch and are **ignored, with a
-  warning, until that branch is integrated** (until then an empty reply falls back to the `reasoning` text and the seed
-  is not sent).
+  the plan runs qwen35 plain and tools only (tools on IC-A first). Local-only request options (from the local-models-4b
+  branch, integrated 2026-11-29): `reasoning_fallback: false` (an empty answer is invalid; the thinking text is stored in
+  transcripts but never scored), `send_seed: true` (the run seed is sent so sampling is repeatable) and
+  `temperature_with_reasoning: true`. Inline `<think>` blocks are split from the answer. Local results come from mixed
+  hardware (Apple M4 Pro, Colab L4, Colab G4); `python -m tradingsimbench env-info` records the setup.
 - **gpt-5-nano details (from the gpt-5-nano branch):** prices were checked on 2026-11-24 against the OpenAI pricing page
   ($0.05 / $0.40 per million input/output tokens, cached input $0.005). The published id stays `gpt-5-nano` (snapshot
   `gpt-5-nano-2025-08-07`); the model page marks that alias deprecated, so do not silently switch to a newer nano id,
@@ -162,3 +163,27 @@ local model runs the full horizon. Record the setup (Ollama version, model diges
 Record in every result file: model ID string, variant, `reasoning_on/off` payloads, date of the run,
 provider-reported usage (`usage` and `run_usd` fields). Provider model versions can change under the same
 ID; the date of the run is part of the experiment record. Transcripts (gzipped) are kept for paid models.
+
+## 6. Local models for the deadline plan (added 2026-11-24, pending team sign-off)
+`configs/models_local_small.json` replaces the local half of the published setup for the 5-day plan:
+
+| Key | Model | Variants run | Why |
+|---|---|---|---|
+| `gemma4` | `gemma4:e4b` | all four | hybrid thinking: `reasoning_effort` `none`/`medium` switches thinking off/on on the same weights; finishes thinking within the budget |
+| `qwen35` | `qwen3.5:4b` | plain, tools (+ a reasoning sample on IC-A/M1) | same switch, but in the smoke test all reasoning replies were cut off at the 3,000-token budget, so its reasoning variants are reported as a finding |
+| `qwen`, `deepseek` | `qwen2.5:0.5b`, `deepseek-r1:1.5b` | not in the plan | original tiny models; kept in the config only for the optional `local_day.json` |
+
+Local-only request settings (all keys of `models_local_small.json`):
+- `reasoning_fallback: false`: the thinking text is stored in transcripts (`reasoning`) but never scored; an
+  empty answer is invalid. (`models.json` keeps the legacy fallback for comparability with earlier runs.)
+- `send_seed: true`, `temperature_with_reasoning: true`: the run seed and temperature are sent on every call,
+  including reasoning calls, so local runs are repeatable. Temperature 0.6 for the hybrid models (greedy decoding
+  can make thinking loop).
+- Reasoning gets 3,000 extra tokens on the 1,000-token base (4,000 total), the same budget as nano, haiku and deepseek in `models.json`. Tools add 600. The tool variants include the v0.4 daily tool reminder from the `haiku5.5` branch. Replies cut off at the cap are counted in
+  `usage.truncated_replies` and the transcript records `finish_reason`.
+
+Specs: `smoke_local_small.json` (3 days, timing check), `local_5day.json` (63 days, M1-M5, 3 ICs; stages in
+priority order: plain, gemma4 reasoning, tools, gemma4 both, qwen35 reasoning sample, then seed 1; about 14 h for
+seed 0 and 11 h for seed 1 on an M4 Pro), `local_day.json` (optional: tiny models in their native modes). Before a run, record the setup with
+`python -m tradingsimbench env-info` (Ollama version, model digests, quantization, context length, chip) and
+commit `results/local/env_info.json` with the results.

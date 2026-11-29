@@ -17,3 +17,11 @@ docs/overleaf/*.toc
 .env.*
 !.env.example
 results/**/checkpoints/
+
+# macOS
+.DS_Store
+
+# Open-model working copies: everything needed is merged into results/official/ (raw files stay on Harry's machine)
+results/local/
+results/cloud/
+results/_to_delete/

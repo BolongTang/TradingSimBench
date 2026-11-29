@@ -74,6 +74,9 @@ def main(argv=None) -> int:
     g.add_argument("model")
     g.add_argument("--models", default="configs/models.json")
     g.add_argument("--reasoning", action="store_true", help="use the model's reasoning_on settings")
+    v = sub.add_parser("env-info", help="record the local server version, model digests and machine (reproducibility)")
+    v.add_argument("--models", default="configs/models_local_small.json")
+    v.add_argument("--out", default="results/local/env_info.json")
     b = sub.add_parser("budget", help="estimate paid API spend of a run spec")
     b.add_argument("spec")
     b.add_argument("--models", required=True)
@@ -123,7 +126,16 @@ def main(argv=None) -> int:
         c = client.complete('Reply with exactly this JSON and nothing else: {"ok": 1}',
                             [{"role": "user", "content": "ping"}], reasoning=a.reasoning, max_tokens=300 if not a.reasoning else 3000)
         print(f"reply: {c.text.strip()[:200]!r}")
-        print(f"tokens in={c.in_tokens} out={c.out_tokens} cached={c.cache_read_tokens}  cost=${client.spent:.6f}")
+        print(f"thinking: {len(c.reasoning)} chars" + (f" ({c.reasoning.strip()[:120]!r}...)" if c.reasoning else
+                                                      " (none returned)"))
+        print(f"finish_reason={c.finish_reason or '?'}  tokens in={c.in_tokens} out={c.out_tokens} "
+              f"cached={c.cache_read_tokens}  cost=${client.spent:.6f}")
+    elif a.cmd == "env-info":
+        from .local_env import collect, save
+        info = collect(a.models)
+        save(info, a.out)
+        print(json.dumps(info, indent=1))
+        print(f"\nsaved to {a.out}")
     elif a.cmd == "budget":
         from .agents.clients import SpendLedger, load_models
         from .budget import plan, render

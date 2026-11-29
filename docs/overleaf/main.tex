@@ -143,8 +143,9 @@ A healthy reply contains \verb|{"ok": 1}|.
 \cmd{reasoning} field. If \cmd{ping} for \cmd{qwen35} with \cmd{--reasoning} never prints a final \cmd{\{"ok": 1\}} within its
 budget, that is a finding, not a bug: in the team's smoke tests qwen3.5:4b never finished thinking inside the token
 budget, so the plan runs only a 10-day reasoning sample for it. Invalid answers are counted in the report. The config also
-carries the options \cmd{reasoning\_fallback}, \cmd{send\_seed} and \cmd{temperature\_with\_reasoning}; they come from the
-local-models-4b branch and are ignored (with a warning) until it is integrated.
+sets \cmd{reasoning\_fallback} to false (an empty answer is invalid and thinking text is never scored), \cmd{send\_seed}
+(the run seed is sent) and \cmd{temperature\_with\_reasoning}; run \cmd{python -m tradingsimbench env-info} to record
+the Ollama version, model digests and hardware next to the results.
 \end{warn}
 
 \subsection{Using another local server instead}

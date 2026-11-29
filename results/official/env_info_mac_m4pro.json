@@ -1,0 +1,78 @@
+{
+ "recorded_at": "2026-11-24T14:41:18-05:00",
+ "machine": {
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.13.9",
+  "chip": "Apple M4 Pro",
+  "memory_gb": 24.0
+ },
+ "env": {
+  "OLLAMA_CONTEXT_LENGTH": null
+ },
+ "servers": {
+  "http://localhost:11434": {
+   "version": "0.40.18"
+  }
+ },
+ "models": {
+  "qwen35": {
+   "model": "qwen3.5:4b",
+   "digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+   "size_bytes": 3973305013,
+   "details": {
+    "parent_model": "",
+    "format": "safetensors",
+    "family": "",
+    "families": null,
+    "parameter_size": "",
+    "quantization_level": "nvfp4",
+    "runner": "mlx"
+   },
+   "capabilities": [
+    "completion",
+    "vision",
+    "thinking",
+    "tools"
+   ],
+   "parameters": "presence_penalty               1.5\nrepeat_penalty                 1\ntemperature                    1\ntop_k                          20\ntop_p                          0.95\nmin_p                          0"
+  },
+  "gemma4": {
+   "model": "gemma4:e4b",
+   "digest": "eb2177adf7646d15faead94fdad6d3e170dc8015653418a3b7d5d52a6380be5b",
+   "size_bytes": 9461576343,
+   "details": {
+    "parent_model": "",
+    "format": "safetensors",
+    "family": "",
+    "families": null,
+    "parameter_size": "",
+    "quantization_level": "",
+    "runner": "mlx"
+   },
+   "capabilities": [
+    "completion",
+    "vision",
+    "audio",
+    "tools",
+    "thinking"
+   ],
+   "parameters": "temperature                    1\ntop_k                          64\ntop_p                          0.95",
+   "loaded_context_length": 8192
+  },
+  "qwen": {
+   "model": "qwen2.5:0.5b",
+   "digest": null,
+   "size_bytes": null,
+   "details": null,
+   "show_error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  "deepseek": {
+   "model": "deepseek-r1:1.5b",
+   "digest": null,
+   "size_bytes": null,
+   "details": null,
+   "show_error": "HTTPError: HTTP Error 404: Not Found"
+  }
+ }
+}

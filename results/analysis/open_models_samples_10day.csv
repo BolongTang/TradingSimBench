@@ -1,0 +1,6 @@
+agent,key,fallback_days,days,truncated,tools,s_per_day
+llm:qwen35:reasoning,IC-A|M1|llm:qwen35:reasoning|0|10,10,10,30,0,192
+llm:gemma4_26b_7k:reasoning,IC-A|M1|llm:gemma4_26b_7k:reasoning|0|10,2,10,10,0,121
+llm:gemma4_26b_7k:both,IC-A|M1|llm:gemma4_26b_7k:both|0|10,3,10,12,2,146
+llm:gemma4_26b:reasoning,IC-A|M1|llm:gemma4_26b:reasoning|0|10,8,10,28,0,126
+llm:gemma4_26b:both,IC-A|M1|llm:gemma4_26b:both|0|10,8,10,25,2,136

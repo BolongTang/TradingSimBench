@@ -1,0 +1,128 @@
+{
+  "_comment": "Local models for the 5-day plan (2026-11-24). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the SAME weights (Ollama maps any effort to think=true and 'none' to think=false). Local-only settings: reasoning_fallback=false (an empty answer is invalid; thinking text is never scored), temperature_with_reasoning + send_seed (the run seed is sent so sampling is repeatable). Temperature 0.6 for the hybrid models because greedy decoding can make thinking loop; reasoning gets 3000 extra tokens, the same as nano/haiku/deepseek in models.json (1000 truncated almost every Qwen reply in the smoke test) (cut-off replies are counted as truncated_replies). qwen/deepseek are the original tiny models, run only in their native mode. Record versions with: python -m tradingsimbench env-info gemma4_26b (gemma4:26b, mixture-of-experts, ~4B active) uses the same settings as gemma4; run on a cloud GPU (configs/cloud_gemma26.json). gemma4_26b_7k = the same model with Opus's reasoning budget (6000 extra, 7000 total), for the budget pilot.",
+  "qwen35": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "qwen3.5:4b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "gemma4": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "gemma4:e4b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "qwen": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {},
+    "reasoning_off": {},
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "qwen2.5:0.5b",
+    "variants": [
+      "plain",
+      "tools"
+    ],
+    "agent": {
+      "temperature": 0.0
+    }
+  },
+  "deepseek": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "deepseek-r1:1.5b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "gemma4_26b": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "gemma4:26b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "gemma4_26b_7k": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "gemma4:26b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 6000
+    }
+  }
+}
