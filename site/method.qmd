@@ -206,9 +206,9 @@ Markdown("**System prompt**\n\n```\n" + g.sample[0] + "\n```\n\n**User prompt (d
 
 : The four variants each model can run. {#tbl-variants}
 
-5. **Sentence 5.** Say which variants each model actually ran (Opus plain only; qwen3.5 plain and tools, with reasoning only as a 10-day sample), and point to [Models and costs](models.qmd).
+Not every model ran every variant: Opus ran plain only; qwen3.5 ran plain and tools, with reasoning only as a 10-day sample; the supplementary gemma4:26b models ran a subset. See [Models and costs](models.qmd) for the exact list.
 
-Each model is run in up to four variants (@tbl-variants), while the prompt wording is exactly the same for every model.
+Each model is run in up to four variants (@tbl-variants), while the prompt wording is the same for every model. The one exception is gpt-5-nano, which gets an extra retry hint after a reply is cut off at the token cap.
 The prompt will differ for variants: prompt will turn on thinking if we want to test on reasoning mode, for the two tool variants, a short description of the Python tool plus a one-line reminder in each daily prompt.
 
 "Reasoning off" means differently per model, since providers are different. Opus 5 and Haiku 5.5 defines reasoning off as having thinking disabled (Haiku also at effort low), GPT nano uses minimal effort, and the local models have thinking switched off.
