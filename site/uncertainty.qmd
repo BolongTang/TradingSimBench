@@ -61,6 +61,17 @@ H.borrowed_band_table(df, cdays)
 4. **Sentence 4.** Say that common random numbers remove path luck *between* agents on the same seed, but not the luck of which seeds were drawn.
 :::
 
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 2 when all models are in"}
+Haiku 5.5 had five seeds per cell at 63 days and one at 756 days, set by the budget plan. Its seed-to-seed
+spread at 63 days is 18.6 to 23.1 points of return depending on the variant, more than twice the 6 to 9 points of
+the passive baselines; part of it comes from three ruined IC-C runs. Every pooled difference between Haiku
+variants in the Results tables (1.3 to 5.6 points) is smaller than that spread, and none of them is
+distinguishable from noise: in a paired bootstrap that resamples whole (IC, market) cells, every 95% interval
+for a difference between two Haiku variants contains zero. A bootstrap over the 75 individual runs gives
+narrower intervals, and only *both − tools* excludes zero there ([+0.1, +10.9] points); it treats the five seeds
+of a cell as independent, which they are not, so we report the cell-level intervals.
+:::
+
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 3: agent decision variation (5 sentences)"}
 1. **Sentence 1.** Name the sources of agent-side variation (temperature for reasoning and response, model version, tool version, prompt wording).
 2. **Sentence 2.** Say which of them were controlled (identical wording; temperature 0.6 for the local hybrid models) and which could not be (Claude 5.5 models take default sampling only).
@@ -69,10 +80,23 @@ H.borrowed_band_table(df, cdays)
 5. **Sentence 5.** Say that model versions can change under the same ID and that the run date is recorded.
 :::
 
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 3 when all models are in"}
+Haiku 5.5 runs used the API's default sampling, because Claude 5.5 models reject a non-default temperature, and no
+Haiku run was repeated on the same seed, so its decision noise is mixed into the seed spread above. Repeating the
+63-day grid once more for all four variants would cost about $8. The Haiku runs were made on 2026-11-23 to
+2026-11-25 with model ID `claude-haiku-5-5`.
+:::
+
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: assumptions that are not measured (5 sentences)"}
 1. **Sentence 1.** State the borrowed-variance assumption for Opus in one sentence.
 2. **Sentence 2.** State the horizon-independence assumption in one sentence.
 3. **Sentence 3.** State that "no reasoning" is implemented differently per provider (Opus 5 and Haiku: thinking disabled; nano: minimal effort; local hybrid models: thinking off) and treated as comparable.
 4. **Sentence 4.** State the token-count assumptions behind the budget plan and how far real spend departed from them.
 5. **Sentence 5.** Say that each assumption is repeated on the Limitations page and that none of them was tested.
+:::
+
+::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), for Sentence 4"}
+For Haiku 5.5 the token assumptions were off by up to a factor of two in both directions: a 63-day run cost
+$0.018 for plain (planned $0.010), $0.028 for reasoning (planned $0.036), $0.032 for tools (planned $0.032)
+and $0.028 for both (planned $0.058), and a 756-day plain run cost $0.18 (planned $0.12).
 :::

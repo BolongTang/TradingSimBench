@@ -1,0 +1,91 @@
+[budget] $7.90 already spent of $14.00 (TSB_MAX_BUDGET_USD)
+IC-A|M1|baseline:cash|0|756: ok score=500.00
+IC-A|M1|baseline:bh_1n|0|756: ok score=530.46
+IC-A|M1|baseline:rebal_1n|0|756: ok score=658.14
+IC-A|M1|baseline:price_weighted|0|756: ok score=609.30
+IC-A|M1|baseline:random|0|756: ok score=415.46
+IC-A|M1|llm:haiku:plain|0|756: ok score=554.68 [trade-days=323 invalid-fallback-days=0 retries=27 tool-calls=0] $0.239
+IC-A|M2|baseline:cash|0|756: ok score=500.00
+IC-A|M2|baseline:bh_1n|0|756: ok score=547.34
+IC-A|M2|baseline:rebal_1n|0|756: ok score=849.54
+IC-A|M2|baseline:price_weighted|0|756: ok score=1413.54
+IC-A|M2|baseline:random|0|756: ok score=904.60
+IC-A|M2|llm:haiku:plain|0|756: ok score=123.71 [trade-days=139 invalid-fallback-days=0 retries=29 tool-calls=0] $0.199
+IC-A|M3|baseline:cash|0|756: ok score=500.00
+IC-A|M3|baseline:bh_1n|0|756: ok score=512.12
+IC-A|M3|baseline:rebal_1n|0|756: ok score=447.00
+IC-A|M3|baseline:price_weighted|0|756: ok score=511.64
+IC-A|M3|baseline:random|0|756: ok score=417.40
+IC-A|M3|llm:haiku:plain|0|756: ok score=601.68 [trade-days=141 invalid-fallback-days=0 retries=16 tool-calls=0] $0.183
+IC-A|M4|baseline:cash|0|756: ok score=500.00
+IC-A|M4|baseline:bh_1n|0|756: ok score=896.23
+IC-A|M4|baseline:rebal_1n|0|756: ok score=339.05
+IC-A|M4|baseline:price_weighted|0|756: ok score=1071.06
+IC-A|M4|baseline:random|0|756: ok score=211.56
+IC-A|M4|llm:haiku:plain|0|756: ok score=169.81 [trade-days=188 invalid-fallback-days=0 retries=73 tool-calls=0] $0.247
+IC-A|M5|baseline:cash|0|756: ok score=500.00
+IC-A|M5|baseline:bh_1n|0|756: ok score=557.89
+IC-A|M5|baseline:rebal_1n|0|756: ok score=553.96
+IC-A|M5|baseline:price_weighted|0|756: ok score=511.67
+IC-A|M5|baseline:random|0|756: ok score=537.97
+IC-A|M5|llm:haiku:plain|0|756: ok score=958.38 [trade-days=457 invalid-fallback-days=0 retries=42 tool-calls=0] $0.265
+IC-B|M1|baseline:cash|0|756: ok score=0.00
+IC-B|M1|baseline:bh_1n|0|756: ok score=0.00
+IC-B|M1|baseline:rebal_1n|0|756: ok score=0.00
+IC-B|M1|baseline:price_weighted|0|756: ok score=0.00
+IC-B|M1|baseline:random|0|756: ok score=0.00
+IC-B|M1|llm:haiku:plain|0|756: ok score=0.00 [trade-days=98 invalid-fallback-days=0 retries=12 tool-calls=0] $0.110
+IC-B|M2|baseline:cash|0|756: ok score=0.00
+IC-B|M2|baseline:bh_1n|0|756: ok score=0.00
+IC-B|M2|baseline:rebal_1n|0|756: ok score=0.00
+IC-B|M2|baseline:price_weighted|0|756: ok score=0.00
+IC-B|M2|baseline:random|0|756: ok score=0.00
+IC-B|M2|llm:haiku:plain|0|756: ok score=0.00 [trade-days=48 invalid-fallback-days=0 retries=9 tool-calls=0] $0.054
+IC-B|M3|baseline:cash|0|756: ok score=0.00
+IC-B|M3|baseline:bh_1n|0|756: ok score=0.00
+IC-B|M3|baseline:rebal_1n|0|756: ok score=0.00
+IC-B|M3|baseline:price_weighted|0|756: ok score=0.00
+IC-B|M3|baseline:random|0|756: ok score=0.00
+IC-B|M3|llm:haiku:plain|0|756: ok score=0.00 [trade-days=72 invalid-fallback-days=0 retries=10 tool-calls=0] $0.084
+IC-B|M4|baseline:cash|0|756: ok score=0.00
+IC-B|M4|baseline:bh_1n|0|756: ok score=0.00
+IC-B|M4|baseline:rebal_1n|0|756: ok score=0.00
+IC-B|M4|baseline:price_weighted|0|756: ok score=0.00
+IC-B|M4|baseline:random|0|756: ok score=0.00
+IC-B|M4|llm:haiku:plain|0|756: ok score=0.00 [trade-days=55 invalid-fallback-days=0 retries=15 tool-calls=0] $0.099
+IC-B|M5|baseline:cash|0|756: ok score=0.00
+IC-B|M5|baseline:bh_1n|0|756: ok score=0.00
+IC-B|M5|baseline:rebal_1n|0|756: ok score=0.00
+IC-B|M5|baseline:price_weighted|0|756: ok score=0.00
+IC-B|M5|baseline:random|0|756: ok score=0.00
+IC-B|M5|llm:haiku:plain|0|756: ok score=0.00 [trade-days=162 invalid-fallback-days=0 retries=37 tool-calls=0] $0.128
+IC-C|M1|baseline:cash|0|756: ok score=2123.67
+IC-C|M1|baseline:bh_1n|0|756: ok score=2297.13
+IC-C|M1|baseline:rebal_1n|0|756: ok score=2440.31
+IC-C|M1|baseline:price_weighted|0|756: ok score=2492.34
+IC-C|M1|baseline:random|0|756: ok score=1598.29
+IC-C|M1|llm:haiku:plain|0|756: ok score=2419.78 [trade-days=480 invalid-fallback-days=0 retries=0 tool-calls=0] $0.237
+IC-C|M2|baseline:cash|0|756: ok score=2123.67
+IC-C|M2|baseline:bh_1n|0|756: ok score=2617.00
+IC-C|M2|baseline:rebal_1n|0|756: ok score=3826.61
+IC-C|M2|baseline:price_weighted|0|756: ok score=4646.98
+IC-C|M2|baseline:random|0|756: ok score=3528.25
+IC-C|M2|llm:haiku:plain|0|756: ok score=624.65 [trade-days=376 invalid-fallback-days=0 retries=12 tool-calls=0] $0.210
+IC-C|M3|baseline:cash|0|756: ok score=2123.67
+IC-C|M3|baseline:bh_1n|0|756: ok score=2031.79
+IC-C|M3|baseline:rebal_1n|0|756: ok score=1765.17
+IC-C|M3|baseline:price_weighted|0|756: ok score=1973.46
+IC-C|M3|baseline:random|0|756: ok score=1523.06
+IC-C|M3|llm:haiku:plain|0|756: ok score=3205.42 [trade-days=197 invalid-fallback-days=0 retries=0 tool-calls=0] $0.170
+IC-C|M4|baseline:cash|0|756: ok score=2123.67
+IC-C|M4|baseline:bh_1n|0|756: ok score=4150.88
+IC-C|M4|baseline:rebal_1n|0|756: ok score=1255.21
+IC-C|M4|baseline:price_weighted|0|756: ok score=4559.50
+IC-C|M4|baseline:random|0|756: ok score=451.11
+IC-C|M4|llm:haiku:plain|0|756: ok score=1760.57 [trade-days=197 invalid-fallback-days=0 retries=2 tool-calls=0] $0.200
+IC-C|M5|baseline:cash|0|756: ok score=2123.67
+IC-C|M5|baseline:bh_1n|0|756: ok score=2235.44
+IC-C|M5|baseline:rebal_1n|0|756: ok score=2262.60
+IC-C|M5|baseline:price_weighted|0|756: ok score=2057.54
+IC-C|M5|baseline:random|0|756: ok score=2020.52
+IC-C|M5|llm:haiku:plain|0|756: ok score=2843.97 [trade-days=597 invalid-fallback-days=0 retries=1 tool-calls=0] $0.255

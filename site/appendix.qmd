@@ -14,6 +14,7 @@ title: "Glossary and extras"
 | **Net worth** | cash plus positions at market, minus debt |
 | **Score** | final net worth floored at $0 |
 | **Ruin** | net worth not positive after forced liquidation; the run stops and "days" is the day of ruin |
+| **Leverage** | the finance term: holding positions worth more than net worth by borrowing or shorting; IC-C is the only IC that allows it (total exposure up to 3 × net worth) |
 | **Margin call** | forced liquidation of all positions because gross exposure exceeded the maintenance limit |
 | **Fallback** | the agent produced no valid portfolio after retries, so the previous portfolio was held |
 | **Common horizon** | the shortest horizon run by every model (63 days in the plan) |

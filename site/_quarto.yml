@@ -24,10 +24,6 @@ website:
         text: Limitations
       - text: Reference
         menu:
-          - href: ics.qmd
-            text: Initial conditions
-          - href: markets.qmd
-            text: Simulated markets
           - href: models.qmd
             text: Models and costs
           - href: appendix.qmd

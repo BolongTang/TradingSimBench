@@ -6,6 +6,7 @@ NOT a security boundary: use only with trusted models on a throwaway host.
 from __future__ import annotations
 
 import json
+import signal
 import subprocess
 import sys
 import tempfile
@@ -48,6 +49,13 @@ def run_python(code: str, data: dict, timeout: int = 10, mem_mb: int = 2048, max
                 text=True, timeout=timeout, cwd=tmp, preexec_fn=_limits(timeout, mem_mb))
     except subprocess.TimeoutExpired:
         return "[error] tool timed out"
+    if p.returncode is not None and p.returncode < 0:
+        # Killed by a signal before the wall-clock timeout fired. On macOS the CPU rlimit
+        # (SIGXCPU) often wins the race against subprocess's timeout; report it as a timeout.
+        sig = -p.returncode
+        if sig == getattr(signal, "SIGXCPU", None):
+            return "[error] tool timed out (CPU limit)"
+        return f"[error] tool killed by signal {signal.Signals(sig).name} (resource limit?)"
     out = (p.stdout or "") + (p.stderr or "")[-500:]
     out = out.strip() or "[no output; use print()]"
     return out[:max_out]

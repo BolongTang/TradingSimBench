@@ -1,5 +1,0 @@
----
-pagetitle: "Initial conditions"
----
-
-{{< include ../docs/initial_conditions.md >}}

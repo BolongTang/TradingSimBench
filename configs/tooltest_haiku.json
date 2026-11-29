@@ -1,0 +1,15 @@
+{
+ "name": "tooltest-haiku-10-days",
+ "_note": "Check whether the v0.4 tool reminder in the daily prompt makes Haiku call the python tool. Not part of the official results.",
+ "envs": ["IC-A", "IC-C"],
+ "cases": ["M1", "M5"],
+ "seeds": [0],
+ "total_days": 10,
+ "transcripts": true,
+ "max_retries": 2,
+ "out": "results/tooltest/tooltest_haiku.jsonl",
+ "agents": [
+  "llm:haiku:tools",
+  "llm:haiku:both"
+ ]
+}
