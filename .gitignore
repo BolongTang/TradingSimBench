@@ -11,3 +11,9 @@ docs/overleaf/*.fls
 docs/overleaf/*.fdb_latexmk
 docs/overleaf/*.out
 docs/overleaf/*.toc
+
+# Secrets and local resume state. Final result JSONL files and transcripts are not ignored.
+.env
+.env.*
+!.env.example
+results/**/checkpoints/

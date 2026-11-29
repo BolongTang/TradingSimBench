@@ -1,5 +1,5 @@
 {
-  "_comment": "The five published models (design_bible sec. 10.4, roster changed 2026-11-27). Prices are USD per million tokens. gpt-5-nano: $0.05 in / $0.40 out / $0.005 cached, checked against OpenAI's pricing page on 2026-11-24 (teammate); nano reasoning and both use reasoning_effort=low since 2026-11-27 (medium spent 4,000-4,600 tokens thinking and often returned no JSON); plain/tools use 'minimal', which is not the same as reasoning disabled. Anthropic prices/IDs from the Claude API model table (2026-11-03). Ollama models are free. Base reply budget is 1,000 tokens (reasoning adds reasoning_extra_tokens, tools add 600). Keys come from OPENAI_API_KEY / ANTHROPIC_API_KEY; the global spend cap is TSB_MAX_BUDGET_USD (default 50). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the same weights. Their options reasoning_fallback, send_seed and temperature_with_reasoning come from the local-models-4b branch and are IGNORED (with a warning) until that branch is integrated. Opus: claude-opus-5 ($5 in / $25 out per the Claude API model table, 2026-11-03) with thinking DISABLED for plain (Opus 5 allows it at effort high or below; Opus 5.5 does not), so plain is a true no-reasoning reference. The smoke test of 2026-11-27 was on claude-opus-5-5 and must be repeated for claude-opus-5.",
+  "_comment": "The five published models (design_bible sec. 10.4, roster changed 2026-11-27). Prices are USD per million tokens. gpt-5-nano: $0.05 in / $0.40 out / $0.005 cached, checked against OpenAI's pricing page on 2026-11-24 (teammate); nano reasoning and both use reasoning_effort=low since 2026-11-27 (medium spent 4,000-4,600 tokens thinking and often returned no JSON); plain/tools use 'minimal', which is not the same as reasoning disabled. Anthropic prices/IDs from the Claude API model table (2026-11-03). Ollama models are free. Base reply budget is 1,000 tokens (reasoning adds reasoning_extra_tokens, tools add 600). Keys come from OPENAI_API_KEY / ANTHROPIC_API_KEY; the global spend cap is TSB_MAX_BUDGET_USD (default 50). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the same weights. Their options reasoning_fallback, send_seed and temperature_with_reasoning come from the local-models-4b branch and are IGNORED (with a warning) until that branch is integrated. Opus: claude-opus-5 ($5 in / $25 out per the Claude API model table, 2026-11-03) with thinking DISABLED for plain (Opus 5 allows it at effort high or below; Opus 5.5 does not), so plain is a true no-reasoning reference. The smoke test of 2026-11-27 was on claude-opus-5-5 and must be repeated for claude-opus-5. nano ALSO sets agent.truncation_retry_hint=true (from the gpt-5-nano branch): after a cut-off reply the retry message gets one extra sentence asking for a compact JSON object; this is the only per-model difference in prompt wording and is documented in design_bible.txt.",
   "qwen35": {
     "provider": "openai_compat",
     "base_url": "http://localhost:11434/v1",
@@ -49,6 +49,8 @@
     "api_key_env": "OPENAI_API_KEY",
     "price_in": 0.05,
     "price_out": 0.4,
+    "price_cache_read": 0.005,
+    "token_param": "max_completion_tokens",
     "reasoning_on": {
       "reasoning_effort": "low"
     },
@@ -57,7 +59,8 @@
     },
     "budget_usd": 11,
     "agent": {
-      "reasoning_extra_tokens": 7000
+      "reasoning_extra_tokens": 7000,
+      "truncation_retry_hint": true
     },
     "price_cache_read": 0.005,
     "token_param": "max_completion_tokens",

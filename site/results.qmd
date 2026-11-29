@@ -64,6 +64,24 @@ mostly from M2, where single ruined runs pull the five-seed means of reasoning a
 and from M4, where tools lost 24% (per-market tables below).
 :::
 
+### GPT-5 nano at 63 days
+
+The Nano grid completed 300 runs across IC-A through IC-C, M1–M5 and seeds 0–4.
+Each return below averages 25 runs. None of the 300 Nano runs ended in ruin.
+
+| Variant | IC-A | IC-B | IC-C | Runs beating the best matched baseline |
+|---|---:|---:|---:|---:|
+| Plain | +0.4% | −48.5% | −5.6% | 13/75 |
+| Reasoning | +2.6% | −22.3% | −7.1% | 25/75 |
+| Tools | +0.02% | −44.4% | −0.7% | 12/75 |
+| Both | −1.0% | −18.5% | −6.7% | 29/75 |
+
+The baseline comparison matches initial condition, market and seed and counts
+only strict wins. Across the full grid, mean return rose from −17.9% in plain
+to −15.0% with tools, −8.9% with reasoning and −8.7% with both. Both led
+reasoning by 0.2 percentage points overall. The largest gains over plain were
+in IC-B, where every variant still had a negative mean return.
+
 ```{python}
 H.fig_returns(df, cdays)
 ```
@@ -107,6 +125,16 @@ the best baseline, IC-C M3 $3,205 against $2,124), but lost most of its capital 
 ($124 left of $500 in IC-A, $625 of $2,000 in IC-C), and in IC-A M4 ($170). Each of these numbers is a single
 seed, so none of them is an estimate of a mean; they show what can happen, not how often.
 :::
+
+### GPT-5 nano at 756 days
+
+Plain completed 15 runs across the three initial conditions and five core
+markets with seed 0. Mean returns were −4.6% in IC-A, −100% in IC-B and +15.7%
+in IC-C. Nano beat the best matched baseline in 4 cells, tied in 5 and trailed
+in 6. All five ties were in IC-B, where Nano and all 25 baseline runs ended
+in ruin. Nano was ruined on trading days 231–252, 63–168 days before the
+longest-surviving baseline in each market. The single seed and the separate
+756-day market schedules limit comparisons with the 63-day results.
 
 ```{python}
 H.fig_survival(df, fdays)
@@ -200,6 +228,12 @@ H.reliability_table(df, cdays)
 ```{python}
 H.cost_table(df)
 ```
+
+For Nano at 63 days, the completed runs recorded 3, 16, 9 and 29 fallback
+decisions for plain, reasoning, tools and both, respectively, out of 4,725
+decisions per variant. The completed runs recorded $6.64 in model costs at
+63 days and $0.86 at 756 days. These sums use the per-run cost field and
+exclude separate diagnostic spend and failed attempts.
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 6: reliability and spend (4 sentences)"}
 1. **Sentence 1.** Say which models had a non-trivial fallback rate and that for them returns partly measure instruction following.

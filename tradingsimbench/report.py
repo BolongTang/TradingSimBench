@@ -9,6 +9,18 @@ import numpy as np
 BASELINE_PREFIX = "baseline:"
 
 
+def recorded_spend(records: list[dict]) -> float:
+    """Sum spend once per run. `run_usd_total` is the whole run, including days paid before a resume."""
+    by: dict = defaultdict(list)
+    for rec in records:
+        by[rec.get("key")].append(rec)
+    total = 0.0
+    for rows in by.values():
+        totals = [r["run_usd_total"] for r in rows if "run_usd_total" in r]
+        total += max(totals) if totals else sum(r.get("run_usd", 0.0) for r in rows)
+    return float(total)
+
+
 def load(path: str) -> list[dict]:
     with open(path) as f:
         return [json.loads(l) for l in f if l.strip()]
@@ -28,7 +40,9 @@ def _case_sort(c: str):
 
 def summarize(records: list[dict]) -> str:
     ok = [r for r in records if r.get("status") == "ok"]
-    bad = [r for r in records if r.get("status") != "ok"]
+    ok_keys = {r.get("key") for r in ok}
+    # A later ok line supersedes an earlier incomplete line for the same run.
+    bad = [r for r in records if r.get("status") != "ok" and r.get("key") not in ok_keys]
     by = defaultdict(list)
     for r in ok:
         by[(r["env_name"], r["case"], r.get("days", r["env"]["total_days"]), r["agent"])].append(r)
@@ -51,15 +65,14 @@ def summarize(records: list[dict]) -> str:
             vs = f"{sc.mean() - base_best:+.2f}" if base_best is not None else "-"
             ruin = [r["ruin_day"] if r.get("ruin_day") is not None else r["days_played"] for r in rs if r["ruined"]]
             ruin_s = f"{len(ruin)}/{len(rs)} (day {np.mean(ruin):.0f})" if ruin else "0"
-            usd = sum(r.get("run_usd", 0.0) for r in rs)
+            usd = sum(r["run_usd_total"] if "run_usd_total" in r else r.get("run_usd", 0.0) for r in rs)
             lines.append(
                 f"| {a} | {len(rs)} | {sc.mean():.2f} | {sd} | {sc.mean() / init - 1:+.1%} | {vs} | "
                 f"{np.mean([r['max_drawdown'] for r in rs]):.1%} | {ruin_s} | "
                 f"{np.mean([r['n_invalid_retries'] for r in rs]):.1f}/{np.mean([r['n_invalid_fallbacks'] for r in rs]):.1f} | "
                 f"{np.mean([r['margin_calls'] for r in rs]):.1f} | {np.mean([r['fees_paid'] for r in rs]):.2f} | {usd:.2f} |")
         lines.append("")
-    spent = sum(r.get("run_usd", 0.0) for r in records)
-    lines += [f"Total API spend recorded: ${spent:.2f}", ""]
+    lines += [f"Total API spend recorded: ${recorded_spend(records):.2f}", ""]
     if bad:
         lines += ["## Incomplete / failed runs", ""]
         lines += [f"- {r['key']}: {r['status']} {r.get('error', '')}" for r in bad]

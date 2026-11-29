@@ -1,0 +1,28 @@
+{
+  "_comment": "GPT-5 nano only. Use this file so a run cannot call Claude, Ollama, or any other model. Prices are USD per million tokens from the OpenAI pricing page on 2026-11-24. reasoning_effort=minimal still allows a few reasoning tokens; it does not turn reasoning off. max_completion_tokens counts those reasoning tokens and the visible reply together. On 2026-11-25 the five-day medium pilot showed empty replies at 4000/4600 and valid portfolios once the ceilings were 8000 (reasoning) and 8600 (both). Those ceilings stay. Plain and tools stay minimal. On 2026-11-25 reasoning and both were switched from medium to low; the stopped medium run is preserved in results/nano/ and results/diag/nano_medium_63/.",
+  "nano": {
+    "provider": "openai_compat",
+    "model": "gpt-5-nano",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "price_in": 0.05,
+    "price_out": 0.4,
+    "price_cache_read": 0.005,
+    "token_param": "max_completion_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "low"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "minimal"
+    },
+    "budget_usd": 11,
+    "agent": {
+      "reasoning_extra_tokens": 7000,
+      "truncation_retry_hint": true
+    },
+    "token_assumptions": {
+      "reasoning_tokens": 1000
+    },
+    "token_assumptions_note": "reasoning_tokens=1000 from the gpt-5-nano branch's 3-day effort diagnostic at reasoning_effort=low (about 1,100 output tokens per day incl. the answer; one run per cell, so rough). At medium it measured about 2,800-3,800 per call and cost about 3x more."
+  }
+}

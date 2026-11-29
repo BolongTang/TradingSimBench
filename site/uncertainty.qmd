@@ -54,6 +54,22 @@ H.seed_sd_table(df, cdays)
 H.borrowed_band_table(df, cdays)
 ```
 
+### GPT-5 nano
+
+At 63 days, each Nano variant had five seeds per initial condition and market.
+The mean of the 15 within-cell sample standard deviations was 6.6 percentage
+points for plain, 22.6 for reasoning, 8.3 for tools and 22.2 for both. Across
+the five baseline strategies the same measure ranged from 0.0 points for
+cash to 9.0 points for price-weighted.
+
+The 0.2-point overall lead of both over reasoning is small relative to the
+observed seed spread. These standard deviations describe individual variants
+and do not provide a confidence interval for the paired difference. Runs
+shared seed IDs, but some market paths can respond to different holdings, and
+there were no same-seed repetitions to measure model decision variation
+separately. The 756-day plain runs used only seed 0, so there is no measured
+seed-to-seed spread at that horizon.
+
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: market randomness (4 sentences)"}
 1. **Sentence 1.** Say how many seeds each group had and why (budget).
 2. **Sentence 2.** Quote the measured seed-to-seed spread for the baselines and for one cheap model.

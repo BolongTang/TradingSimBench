@@ -62,6 +62,18 @@ Important per-model facts:
   `send_seed` and `temperature_with_reasoning`: these come from the local-models-4b branch and are **ignored, with a
   warning, until that branch is integrated** (until then an empty reply falls back to the `reasoning` text and the seed
   is not sent).
+- **gpt-5-nano details (from the gpt-5-nano branch):** prices were checked on 2026-11-24 against the OpenAI pricing page
+  ($0.05 / $0.40 per million input/output tokens, cached input $0.005). The published id stays `gpt-5-nano` (snapshot
+  `gpt-5-nano-2025-08-07`); the model page marks that alias deprecated, so do not silently switch to a newer nano id,
+  because price and behaviour differ. `reasoning_effort=minimal` (plain and tools) is the lowest published setting and
+  still allows reasoning tokens: it is not "reasoning off". Reasoning tokens count against `max_completion_tokens` and are
+  billed as output. Ceilings sent to the API: plain 1,000, tools 1,600, reasoning 8,000, both 8,600 (set after the
+  2026-11-25 five-day medium pilot: 4,000/4,600 cut off the visible JSON, 8,000/8,600 let every pilot day return a
+  portfolio). OpenAI responses have no separate reasoning text field: an empty `gpt-5-nano` completion is logged as
+  empty and hidden reasoning is never parsed as the portfolio.
+- **nano-only retry wording:** nano's config sets `agent.truncation_retry_hint=true`: after a reply that was cut off
+  (`finish_reason=length`) the retry message gets one extra sentence asking for one compact JSON object. This is the only
+  per-model difference in prompt wording; everything else in the prompts is identical across models.
 - A model may be listed in `variants` to restrict what can run; unsupported variants are skipped, not failed.
 
 ### Optional (legacy): structured output for the original tiny models
