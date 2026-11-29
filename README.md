@@ -129,7 +129,7 @@ Local models need an Ollama server on `localhost:11434` with `qwen3.5:4b` and
 
 ## Authors
 
-Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang and **[TEAM: confirm the full name of the GitHub user `zhongjingwen`]**. Repository: https://github.com/BolongTang/TradingSimBench
+Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang and Jingwen Zhong. Repository: https://github.com/BolongTang/TradingSimBench
 
 ## Use of AI tools
 
