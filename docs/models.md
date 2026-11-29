@@ -187,3 +187,16 @@ priority order: plain, gemma4 reasoning, tools, gemma4 both, qwen35 reasoning sa
 seed 0 and 11 h for seed 1 on an M4 Pro), `local_day.json` (optional: tiny models in their native modes). Before a run, record the setup with
 `python -m tradingsimbench env-info` (Ollama version, model digests, quantization, context length, chip) and
 commit `results/local/env_info.json` with the results.
+
+## 7. Supplementary local models (added 2026-11-29, integration of the local branch)
+These two keys are **not** part of the five published models. They are a free, larger-model supplement run by a
+teammate on a Colab GPU; they appear on the site as extra rows and never change the five-model comparison.
+
+| Key | Model | Reasoning budget | Runs present |
+|---|---|---|---|
+| `gemma4_26b` | `gemma4:26b` | 1,000 base + 3,000 | plain and tools, 63 days, IC x M1-M5, seeds 0-1 (30 each); one 10-day reasoning and one 10-day both sample (IC-A, M1) |
+| `gemma4_26b_7k` | `gemma4:26b` | 1,000 base + 6,000 (the "7k" ceiling) | one 10-day pilot per variant; reasoning and both, 63 days, seed 0 only (15 each) |
+
+Same local request settings as section 6 (`reasoning_fallback: false`, `send_seed`, temperature 0.6). Cost is $0;
+the budget planner counts their calls and tokens but no dollars. Hardware differs from the 4B runs (cloud GPU
+versus an M4 Pro); this is recorded in `results/local/env_info.json` and noted in the design bible v0.8.

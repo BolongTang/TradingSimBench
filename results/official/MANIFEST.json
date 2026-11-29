@@ -1,0 +1,162 @@
+{
+ "plan": "official-v0.8",
+ "planned_runs": 1355,
+ "canonical_runs": 1355,
+ "missing_runs": [],
+ "error_records_ignored": 31,
+ "llm_runs_without_transcript": [],
+ "transcripts_copied": 315,
+ "runs_by_agent": {
+  "baseline:bh_1n@63d": {
+   "runs": 75,
+   "source": "baselines"
+  },
+  "baseline:bh_1n@756d": {
+   "runs": 15,
+   "source": "baselines"
+  },
+  "baseline:cash@63d": {
+   "runs": 75,
+   "source": "baselines"
+  },
+  "baseline:cash@756d": {
+   "runs": 15,
+   "source": "baselines"
+  },
+  "baseline:price_weighted@63d": {
+   "runs": 75,
+   "source": "baselines"
+  },
+  "baseline:price_weighted@756d": {
+   "runs": 15,
+   "source": "baselines"
+  },
+  "baseline:random@63d": {
+   "runs": 75,
+   "source": "baselines"
+  },
+  "baseline:random@756d": {
+   "runs": 15,
+   "source": "baselines"
+  },
+  "baseline:rebal_1n@63d": {
+   "runs": 75,
+   "source": "baselines"
+  },
+  "baseline:rebal_1n@756d": {
+   "runs": 15,
+   "source": "baselines"
+  },
+  "llm:gemma4:both@63d": {
+   "runs": 30,
+   "source": "local"
+  },
+  "llm:gemma4:plain@63d": {
+   "runs": 30,
+   "source": "local"
+  },
+  "llm:gemma4:reasoning@63d": {
+   "runs": 30,
+   "source": "local"
+  },
+  "llm:gemma4:tools@63d": {
+   "runs": 30,
+   "source": "local"
+  },
+  "llm:gemma4_26b:both@10d": {
+   "runs": 1,
+   "source": "local"
+  },
+  "llm:gemma4_26b:plain@63d": {
+   "runs": 30,
+   "source": "local"
+  },
+  "llm:gemma4_26b:reasoning@10d": {
+   "runs": 1,
+   "source": "local"
+  },
+  "llm:gemma4_26b:tools@63d": {
+   "runs": 30,
+   "source": "local"
+  },
+  "llm:gemma4_26b_7k:both@10d": {
+   "runs": 1,
+   "source": "local"
+  },
+  "llm:gemma4_26b_7k:both@63d": {
+   "runs": 15,
+   "source": "local"
+  },
+  "llm:gemma4_26b_7k:reasoning@10d": {
+   "runs": 1,
+   "source": "local"
+  },
+  "llm:gemma4_26b_7k:reasoning@63d": {
+   "runs": 15,
+   "source": "local"
+  },
+  "llm:haiku:both@63d": {
+   "runs": 75,
+   "source": "haiku"
+  },
+  "llm:haiku:plain@63d": {
+   "runs": 75,
+   "source": "haiku"
+  },
+  "llm:haiku:plain@756d": {
+   "runs": 15,
+   "source": "haiku"
+  },
+  "llm:haiku:reasoning@63d": {
+   "runs": 75,
+   "source": "haiku"
+  },
+  "llm:haiku:tools@63d": {
+   "runs": 75,
+   "source": "haiku"
+  },
+  "llm:nano:both@63d": {
+   "runs": 75,
+   "source": "nano-63d-low"
+  },
+  "llm:nano:plain@63d": {
+   "runs": 75,
+   "source": "nano-63d-low"
+  },
+  "llm:nano:plain@756d": {
+   "runs": 15,
+   "source": "nano-756d"
+  },
+  "llm:nano:reasoning@63d": {
+   "runs": 75,
+   "source": "nano-63d-low"
+  },
+  "llm:nano:tools@63d": {
+   "runs": 75,
+   "source": "nano-63d-low"
+  },
+  "llm:opus:plain@63d": {
+   "runs": 15,
+   "source": "opus"
+  },
+  "llm:qwen35:plain@63d": {
+   "runs": 30,
+   "source": "local"
+  },
+  "llm:qwen35:reasoning@10d": {
+   "runs": 1,
+   "source": "local"
+  },
+  "llm:qwen35:tools@63d": {
+   "runs": 15,
+   "source": "local"
+  }
+ },
+ "sources": {
+  "opus": "results/official/official.jsonl",
+  "haiku": "results/archive/sources/haiku_official.jsonl",
+  "nano-63d-low": "results/nano_low/nano_63_low.jsonl",
+  "nano-756d": "results/nano/nano_756.jsonl",
+  "local": "results/archive/sources/local_official.jsonl"
+ }
+}

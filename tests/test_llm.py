@@ -246,7 +246,7 @@ def test_variant_restrictions_from_model_config():
 def test_shipped_models_config_is_valid():
     from tradingsimbench.agents.clients import load_models
     m = load_models("configs/models.json")
-    assert set(m) == {"qwen35", "gemma4", "nano", "haiku", "opus"}
+    assert set(m) == {"qwen35", "gemma4", "gemma4_26b", "gemma4_26b_7k", "nano", "haiku", "opus"}
     import warnings
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # qwen35/gemma4 carry options from the unmerged local-models branch

@@ -99,3 +99,7 @@ DEFERRED (explicit)
 [F5] "Market value of the company" signal beyond case 28's EPS channel.
 [F6] Short borrow fees, bid/ask spreads, proper margin for negative-price assets.
 [F7] Sonnet 5.5 as a sixth model if the budget is raised.
+
+2026-11-29  T1-T6 team branches INTEGRATED into dev (haiku, nano, local). Canonical results: results/official/official.jsonl via
+  tools/build_official_results.py (1,355 runs). Open for author: leftover instruction line '5. Sentence 5.' in site/method.qmd;
+  tools/info gap and Opus per-run cost (~$0.97 vs $0.83 planned) documented in design_bible v0.8 (DRAFT, owner review).

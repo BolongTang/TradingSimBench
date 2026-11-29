@@ -1,5 +1,5 @@
 {
- "name": "official-v0.6",
+ "name": "official-v0.8",
  "envs": [
   "IC-A",
   "IC-B",
@@ -228,6 +228,91 @@
     "llm:gemma4:both",
     "llm:qwen35:plain"
    ]
+  },
+  {
+   "_note": "SUPPLEMENTARY gemma4:26b (cloud GPU): plain and tools, 63 days, seeds 0-1",
+   "seeds": [
+    0,
+    1
+   ],
+   "agents": [
+    "llm:gemma4_26b:plain",
+    "llm:gemma4_26b:tools"
+   ],
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "transcripts": true
+  },
+  {
+   "_note": "SUPPLEMENTARY gemma4:26b: 10-day reasoning and both samples (IC-A, M1)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "llm:gemma4_26b:reasoning",
+    "llm:gemma4_26b:both"
+   ]
+  },
+  {
+   "_note": "SUPPLEMENTARY gemma4:26b with Opus's 7,000-token reasoning budget: 10-day pilot (IC-A, M1)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "llm:gemma4_26b_7k:reasoning",
+    "llm:gemma4_26b_7k:both"
+   ]
+  },
+  {
+   "_note": "SUPPLEMENTARY gemma4:26b 7k budget: reasoning and both, 63 days, seed 0 only (seed 1 was planned but not run)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4_26b_7k:reasoning",
+    "llm:gemma4_26b_7k:both"
+   ],
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "transcripts": true
   },
   {
    "_note": "S2 COMMON HORIZON: cheap paid reference (plain) first, so a budget stop never loses the references",

@@ -14,15 +14,11 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = Path(os.environ.get("TSB_RESULTS", ROOT / "results" / "official" / "official.jsonl"))
-NANO_RESULTS = (
-    ROOT / "results" / "nano_low" / "nano_63_low.jsonl",
-    ROOT / "results" / "nano" / "nano_756.jsonl",
-)
 SPEC = json.loads((ROOT / "configs" / "official.json").read_text())
 MODELS = {k: v for k, v in json.loads((ROOT / "configs" / "models.json").read_text()).items() if not k.startswith("_")}
 ICS = ["IC-A", "IC-B", "IC-C"]
 CORE = ["M1", "M2", "M3", "M4", "M5"]
-MODEL_ORDER = ["qwen35", "gemma4", "nano", "haiku", "opus"]
+MODEL_ORDER = ["qwen35", "gemma4", "gemma4_26b", "gemma4_26b_7k", "nano", "haiku", "opus"]
 VARIANTS = ["plain", "reasoning", "tools", "both"]
 BASE_ORDER = ["cash", "bh_1n", "rebal_1n", "price_weighted", "random"]
 DASH = "—"
@@ -74,9 +70,7 @@ def plan_common_days() -> int:
 
 
 def result_sources() -> tuple[Path, ...]:
-    if "TSB_RESULTS" in os.environ:
-        return (RESULTS,)
-    return (RESULTS, *NANO_RESULTS)
+    return (RESULTS,)
 
 
 def load() -> pd.DataFrame:
@@ -103,8 +97,6 @@ def load() -> pd.DataFrame:
                 retries=r.get("n_invalid_retries", np.nan), fallbacks=r.get("n_invalid_fallbacks", np.nan),
                 margin_calls=r.get("margin_calls", np.nan), usd=r.get("run_usd", 0.0), nw=r.get("nw_history")))
     df = pd.DataFrame(rows, columns=cols)
-    if len(result_sources()) == 1:
-        return df
     completed = df["status"].eq("ok")
     run_key = ["label", "ic", "market", "seed", "days"]
     duplicates = df[completed].duplicated(run_key, keep="last")

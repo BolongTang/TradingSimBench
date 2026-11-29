@@ -77,7 +77,7 @@ def test_plan_has_a_real_common_horizon_and_a_full_horizon():
         for a in st["agents"]:
             if a.startswith("llm:"):
                 by_model.setdefault(a.split(":")[1], set()).add(st["total_days"])
-    assert set(by_model) == {"qwen35", "gemma4", "nano", "haiku", "opus"}
+    assert set(by_model) == {"qwen35", "gemma4", "gemma4_26b", "gemma4_26b_7k", "nano", "haiku", "opus"}
     assert set.intersection(*by_model.values()) == {63}  # the shortest common horizon is 63, not 126
     # full 3 years only where affordable: the two cheap API models (local 4B models and Opus never run it)
     assert 756 in by_model["nano"] and 756 in by_model["haiku"]

@@ -344,3 +344,39 @@ CHANGELOG
                   declined: Opus tools on IC-A x M1-M5 (about $9.8), tools on M2-M4 (about $5.9, exploratory),
                   reasoning at effort medium (about $10.6, token cost a guess). The variant comparison (does
                   reasoning or tool use help?) therefore comes from nano, haiku and gemma4 only.
+2026-11-29  v0.8  INTEGRATION of the teammates' branches (haiku5.5, gpt-5-nano, local-models-4b / gemma) into dev,
+                  merged in that order. Owner decisions: canonical-only official results file; document, do not
+                  re-run, the tools/info gap; add gemma4:26b as a supplement; this single entry records every
+                  design change found. DRAFT FOR OWNER REVIEW before the final merge.
+                  (1) Nano: reasoning_effort low (decided v0.5) with reasoning_extra_tokens 7000 (ceilings 8,000 /
+                      8,600 with tools). Nano is the ONLY model with a per-model prompt-wording deviation: when a
+                      reply is cut off at the token cap, a retry hint is appended (agent.truncation_retry_hint).
+                  (2) Infrastructure from the nano branch: checkpoint/resume by replaying saved holdings
+                      (replay_targets; resumed runs re-observe `info` so tool data is complete), quota/margin-aware
+                      spend ledger, extra Completion fields (reasoning_tokens, finish_reason, truncated,
+                      model_reported, refusal, replayed), progress UI.
+                  (3) Local protocol (local branch): reasoning_fallback false (thinking text is stored but never
+                      scored), send_seed true, temperature 0.6 also with reasoning, strip_think, env-info; hardware
+                      mixed (M4 Pro, Colab L4, Colab G4), recorded in results/official/env_info_*.json.
+                      Supplementary models gemma4_26b and gemma4_26b_7k (6,000 reasoning tokens) are NOT part of
+                      the five published models; present: plain+tools 63d seeds 0-1; reasoning/both 7k 63d seed 0
+                      only; 10-day samples. They are rows below the main tables on the site.
+                  (4) KNOWN PROTOCOL GAP: tool results for Haiku, nano and the local models were produced before
+                      the `info` channel (M5 EPS history) reached the sandbox, so their M5 tool runs lack EPS
+                      history. Documented, not re-run (owner decision, budget). Opus has no tool arm.
+                  (5) Haiku: tool-reminder prompt evidence kept (earlier no-reminder runs archived as historical);
+                      756-day plain runs for haiku and nano; macOS SIGXCPU in the sandbox is reported as a timeout.
+                  (6) Opus = claude-opus-5, thinking disabled, plain only, 63d, seed 0 (15 runs). Three runs hit
+                      billing errors and were retried; observed about $0.97/run versus $0.83 planned (the
+                      plain_out_tokens assumption is slightly low). One results commit message says "Opus 5.5":
+                      the records are claude-opus-5.
+                  (7) Site: teammates folded the IC and market pages into Method and added nano sections; the
+                      site reads ONLY results/official/official.jsonl.
+                  (8) Canonical-results policy: tools/build_official_results.py builds results/official/
+                      official.jsonl (1,355 runs, 0 missing, 31 failed attempts ignored) from one designated source
+                      per agent family (opus; haiku; nano 63d at low effort; nano 756d; local), with a MANIFEST and
+                      one transcript per LLM run. Stale/diagnostic sets (Haiku tools without reminder, nano at
+                      medium effort, nano copies of Haiku rows, pilots, smoke) are labeled historical in
+                      results/README.md and never feed tables. Directories were labeled, not moved, because
+                      teammates' configs, tests and docs reference them.
+                  (9) Observed spend about $40 of the $50 cap (recorded about $37.9 plus the nano ledger).
