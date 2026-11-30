@@ -129,7 +129,7 @@ Local models need an Ollama server on `localhost:11434` with `qwen3.5:4b` and
 
 ## Authors
 
-Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang and **[TEAM: confirm the full name of the GitHub user `zhongjingwen`]**. Repository: https://github.com/BolongTang/TradingSimBench
+Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang and Jingwen Zhong. Repository: https://github.com/BolongTang/TradingSimBench
 
 ## Use of AI tools
 
@@ -154,3 +154,4 @@ draft passages marked DRAFT are working notes to be rewritten by hand **[TEAM: c
   so M5 EPS history was unavailable through the tool (design bible v0.8; not re-run).
 - Opus ran as claude-opus-5 with thinking disabled, plain variant only, one seed.
 - Case 11 (options), futures/swaps and multi-agent play are deferred.
+- "Leverage" is used as a technical term in finance
