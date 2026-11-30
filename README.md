@@ -145,6 +145,14 @@ cloud), using `claude-sonnet-5-5` in the sessions of 2026-11-29 and other Claude
 The team reviewed the code and the design decisions. The prose of the website is written by the team, not by an AI model;
 draft passages marked DRAFT are working notes to be rewritten by hand **[TEAM: confirm]**.
 
+**By team member.**
+
+- **Jingwen Zhong** (Claude Haiku 5.5 runs, Method page). Used Claude Code (VS Code extension) with
+  `claude-opus-5-5`, sessions of 2026-11-23 to 2026-11-30, for: writing the Haiku run configs
+  (`configs/haiku_63.json`, `configs/haiku_756.json`), launching and monitoring the Haiku runs, the macOS
+  sandbox fix for the Python tool, raising the reply budget to 1,000 tokens and adding the daily tool reminder
+  (`tradingsimbench/agents/llm.py`); the analysis of the Haiku results. Claude explained concepts and suggested example wording for the Method paragraphs, which I rewrote. The Haiku paragraphs in Results, Uncertainty and Limitations were drafted by Claude as notes and are rewritten by hand.
+
 ## Status / honesty notes
 
 - Engine, cases, composites and harness are unit-tested (283 tests), including RNG-stream
