@@ -458,6 +458,47 @@ def behaviour_table(variant: str = "plain", ic: str | None = None):
     return _md(out)
 
 
+def _equal_split(market: str) -> dict:
+    """Share of instruments in each role: what an equal split over all tickers would hold."""
+    for line in open(ROOT / "results" / "official" / "official.jsonl"):
+        r = json.loads(line)
+        if r["case"] == market and r["agent"] == "baseline:cash":
+            roles = [v.split(":")[-1] for v in r["case_meta"]["roles"].values()]
+            return {k: roles.count(k) / len(roles) for k in set(roles)}
+    return {}
+
+
+def idle_cash_table():
+    """Share of net worth held in stocks before trading, by model and initial condition (plain variant)."""
+    path = ROOT / "results" / "analysis" / "behaviour.csv"
+    b = pd.read_csv(path)
+    b = b[b["variant"] == "plain"]
+    out = pd.DataFrame(DASH, index=pd.Index([m for m in MODEL_ORDER if m in set(b["model"])], name="model"),
+                       columns=[IC_NAMES[i] for i in ICS])
+    for (m, ic), g in b.groupby(["model", "ic"]):
+        out.loc[m, IC_NAMES[ic]] = f"{g['invested'].mean():.0%}"
+    return _md(out)
+
+
+def risk_events_table(df: pd.DataFrame, days: int):
+    """Ruined runs and forced sales (margin calls) per model and initial condition."""
+    o = _sel(df, days)
+    o = o[o["model"] != "baseline"] if len(o) else o
+    cols = [f"{IC_NAMES[i]}: {k}" for i in ("IC-B", "IC-C") for k in ("ruined / runs", "forced sale / runs")]
+    out = pd.DataFrame(DASH, index=pd.Index([m for m in MODEL_ORDER if m in set(o["model"])] if len(o) else [], name="model"),
+                       columns=cols)
+    for (m, ic), g in o.groupby(["model", "ic"]):
+        if ic in ("IC-B", "IC-C"):
+            out.loc[m, f"{IC_NAMES[ic]}: ruined / runs"] = f"{int(g['ruined'].sum())} / {len(g)}"
+            out.loc[m, f"{IC_NAMES[ic]}: forced sale / runs"] = f"{int((g['margin_calls'] > 0).sum())} / {len(g)}"
+    return _md(out)
+
+
+def role_weights_all(market: str, variant: str = "plain", ics=("IC-A", "IC-B")):
+    models = [m for m in MODEL_ORDER if m not in ("gemma4_26b_7k",)]
+    return role_weights_table(market, models=models, variant=variant, ics=ics)
+
+
 def role_weights_table(market: str, models=("opus", "haiku"), variant: str = "plain", ics=("IC-A", "IC-B")):
     """Average share of net worth held in each kind of instrument (roles are never shown to the agents)."""
     path = ROOT / "results" / "analysis" / "behaviour.csv"
@@ -472,9 +513,133 @@ def role_weights_table(market: str, models=("opus", "haiku"), variant: str = "pl
     out = out.loc[:, out.abs().max() >= 0.02]
     out = out.reindex([m for m in models if m in out.index])
     out.columns = [c.replace("_", " ").lower() for c in out.columns]
+    ref = _equal_split(market)
     out = out.apply(lambda col: col.map(lambda v: f"{v:.0%}"))
     out["Mean return"] = [f"{b[b['model'] == m]['ret'].mean():+.1%}" for m in out.index]
     out.index.name = "model"
+    out = out.rename(index=pretty_model)
+    out.loc["Equal split (reference)"] = [f"{ref.get(c.replace(' ', '_').upper(), 0.0):.0%}" for c in out.columns[:-1]] + [DASH]
+    out.index.name = "Agent"
+    from IPython.display import Markdown
+    return Markdown(out.to_markdown())
+
+
+PREDICTED = {  # direction versus the best baseline at 63 days, as written on the Expectations page (2026-11-29)
+    "M1": ("below", "near", "near"), "M2": ("below", "near", "above"), "M3": ("below", "below", "above"),
+    "M4": ("below", "above", "above"), "M5": ("below", "near", "above")}
+CLASSES = (("Small local", ("qwen35", "gemma4")), ("Cheap API", ("nano", "haiku")), ("Opus", ("opus",)))
+NEAR_POINTS = 0.02   # "near" means within two percentage points of the best baseline's mean return
+
+
+def _direction(diff: float) -> str:
+    return "above" if diff > NEAR_POINTS else "below" if diff < -NEAR_POINTS else "near"
+
+
+def scorecard_table(df: pd.DataFrame, days: int, variants=None):
+    """Predicted against observed direction (versus the best baseline), per market and model class.
+
+    Observed = mean return of the class (pooled over initial conditions, seeds and the chosen variants) minus the
+    mean return of the best baseline of each cell (best of five per seed, averaged), pooled the same way."""
+    o = _sel(df, days)
+    cols = [name for name, _ in CLASSES]
+    out = pd.DataFrame(DASH, index=[MARKET_NAMES[m] for m in CORE], columns=cols)
+    hits = total = 0
+    if len(o):
+        base = o[o["model"] == "baseline"].groupby(["ic", "market", "seed"])["ret"].max().reset_index()
+        for m_i, m in enumerate(CORE):
+            ref = base[base["market"] == m]["ret"].mean()
+            for c_i, (name, models) in enumerate(CLASSES):
+                g = o[(o["market"] == m) & o["model"].isin(models)]
+                if variants:
+                    g = g[g["variant"].isin(variants)]
+                if not len(g):
+                    continue
+                diff = g["ret"].mean() - ref
+                got, want = _direction(diff), PREDICTED[m][c_i]
+                hits += got == want
+                total += 1
+                out.loc[MARKET_NAMES[m], name] = f"{want} → {got} ({100 * diff:+.1f} pts) {'✓' if got == want else '✗'}"
+    out.index.name = "Market"
+    out.attrs["hits"], out.attrs["total"] = hits, total
+    return _md(out)
+
+
+def scorecard_hits(df: pd.DataFrame, days: int, variants=None) -> tuple[int, int]:
+    t = scorecard_table(df, days, variants)
+    n_ok, n_all = t.data.count("✓"), t.data.count("✓") + t.data.count("✗")
+    return n_ok, n_all
+
+
+def initial_condition_facts(df: pd.DataFrame, days: int):
+    """Evidence for the initial-condition predictions: win rate against the best baseline, ruin and margin calls."""
+    o = _sel(df, days)
+    cols = ["Runs", "Beat best baseline", "Mean return of LLM agents", "Mean return of best baseline", "Ruined runs",
+            "Runs with a forced sale", "Runs ending below the start"]
+    out = pd.DataFrame(DASH, index=[IC_NAMES[i] for i in ICS], columns=cols)
+    if len(o):
+        key = ["ic", "market", "seed"]
+        best = o[o["model"] == "baseline"].groupby(key)["score"].max().rename("best")
+        a = o[o["model"] != "baseline"].join(best, on=key)
+        for ic in ICS:
+            g = a[a["ic"] == ic]
+            b = o[(o["model"] == "baseline") & (o["ic"] == ic)].groupby(["market", "seed"])["ret"].max()
+            out.loc[IC_NAMES[ic]] = [f"{len(g):,}", f"{(g['score'] > g['best']).mean():.0%}", f"{g['ret'].mean():+.1%}",
+                                     f"{b.mean():+.1%}", f"{int(g['ruined'].sum())}", f"{int((g['margin_calls'] > 0).sum())}",
+                                     f"{(g['ret'] < 0).mean():.0%}"]
+    out.index.name = "Initial condition"
+    return _md(out)
+
+
+def variant_effect_table(df: pd.DataFrame, days: int):
+    """Change in mean return versus plain (points), per model: the numbers behind the variant-effect predictions."""
+    o = _sel(df, days)
+    o = o[o["model"] != "baseline"] if len(o) else o
+    cols = ["Reasoning minus plain", "Tools minus plain", "Both minus the better of reasoning and tools"]
+    out = pd.DataFrame(DASH, index=pd.Index(MODEL_ORDER, name="model"), columns=cols)
+    if len(o):
+        for m, g in o.groupby("model"):
+            r = g.groupby("variant")["ret"].mean()
+            def d(a, b, r=r):
+                return f"{100 * (r[a] - r[b]):+.1f} pts" if a in r and b in r else DASH
+            out.loc[m, cols[0]] = d("reasoning", "plain")
+            out.loc[m, cols[1]] = d("tools", "plain")
+            if {"both", "reasoning", "tools"} <= set(r.index):
+                out.loc[m, cols[2]] = f"{100 * (r['both'] - max(r['reasoning'], r['tools'])):+.1f} pts"
+    return _md(out)
+
+
+def variant_effect_ci(df: pd.DataFrame, days: int) -> pd.DataFrame:
+    """Per model and effect: mean change in return and a 95% bootstrap interval over the 15 (IC, market) cells."""
+    o = _sel(df, days)
+    o = o[o["model"] != "baseline"] if len(o) else o
+    rng = np.random.default_rng(BOOT_SEED)
+    rows = []
+    for m in [m for m in MODEL_ORDER if len(o) and m in set(o["model"])]:
+        r = o[o["model"] == m].groupby(["variant", "ic", "market"])["ret"].mean().unstack(0)
+        pairs = [("reasoning", "plain", "Reasoning minus plain"), ("tools", "plain", "Tools minus plain")]
+        if {"both", "reasoning", "tools"} <= set(r.columns):
+            pick = "reasoning" if r["reasoning"].mean() >= r["tools"].mean() else "tools"   # chosen once, from pooled means
+            r = r.assign(best_single=r[pick])
+            pairs.append(("both", "best_single", "Both minus the better single variant"))
+        pairs.append(("both", "reasoning", "Both minus reasoning"))
+        for a, b, name in pairs:
+            if a in r and b in r:
+                d = (r[a] - r[b]).dropna()
+                if len(d) >= 5:
+                    lo, hi = boot_ci(d, rng)
+                    rows.append(dict(model=m, effect=name, mean=d.mean(), lo=lo, hi=hi, n_cells=len(d),
+                                     clear=bool(lo > 0 or hi < 0)))
+    return pd.DataFrame(rows)
+
+
+def variant_effect_ci_table(df: pd.DataFrame, days: int):
+    d = variant_effect_ci(df, days)
+    out = pd.DataFrame(DASH, index=pd.Index([m for m in MODEL_ORDER if m in set(d["model"])] if len(d) else [], name="model"),
+                       columns=["Reasoning minus plain", "Tools minus plain", "Both minus the better single variant"])
+    for _, r in d.iterrows():
+        if r["effect"] in out.columns:
+            out.loc[r["model"], r["effect"]] = (f"{100 * r['mean']:+.1f} [{100 * r['lo']:+.1f}, {100 * r['hi']:+.1f}]"
+                                                 + (" *" if r["clear"] else ""))
     return _md(out)
 
 

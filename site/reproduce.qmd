@@ -67,6 +67,7 @@ results directory as canonical, source or historical.
 | `design_bible.txt` | the rulebook the results answer to |
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 1: reproducibility statement (6 sentences)"}
+Facts: the canonical results file was built by `tools/build_official_results.py` (planned 1,355, present 1,355, one unreadable transcript listed in `results/official/MANIFEST.json`); `CITATION.cff` at the repository root carries the citation metadata; the commit hash to quote is the one of the final merge to `main`; seeds are 0 to 4 for the 63-day runs and 0 for the 756-day runs; hardware and Ollama versions are in `results/official/env_info_*.json`; one-cell example: `python -m tradingsimbench demo M1 --ic IC-B --days 63`.
 1. **Sentence 1.** Say what is exactly reproducible: market paths for a given seed, baselines, accounting, and costs.
 2. **Sentence 2.** Say what is not: model outputs (provider nondeterminism, model updates, hardware); cite [@biderman2024lessons] for why setup details change language-model scores.
 3. **Sentence 3.** Say which files and version of the repository (commit hash of the merge that created `results/official/official.jsonl`) the published numbers come from, and that the runs of each model were made on separate branches whose protocol differences are listed under Method ("Differences between models").
@@ -76,6 +77,7 @@ results directory as canonical, source or historical.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: citation and licence (2 sentences)"}
+Ready: `CITATION.cff` (title, authors, repository URL, MIT licence, release date); GitHub shows a "Cite this repository" button from it. Contact: the GitHub issue tracker of the repository.
 1. **Sentence 1.** Give the citation format to use (authors, title, year, repository URL, commit hash).
 2. **Sentence 2.** State the MIT licence and who to contact for corrections.
 :::

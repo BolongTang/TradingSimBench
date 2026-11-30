@@ -60,6 +60,7 @@ seed per market and initial condition, which limits what it can show about
 variant effects and market variability over three years.
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: budget limits what was tested (6 sentences)"}
+Evidence ready: actual spend about $40 of $50 ($32.60 on published runs; planned $33.92); three initial conditions published, six more in the menu at `docs/initial_conditions.md`; five published models and two supplementary; plain-only 756-day runs for nano and Haiku. A reason a different initial condition could change the ranking: the correlation of the agents' mean returns across initial conditions is only 0.28 (IC-A with IC-B), 0.31 (IC-A with IC-C) and −0.20 (IC-B with IC-C). The next dollar: one more Opus IC-C seed costs about $5.
 This is the limitation the benchmark owner wants stated most clearly.
 
 1. **Sentence 1.** Say the whole experiment was run under a hard $50 cap, and give the actual spend: about $40 including failed attempts, superseded runs and diagnostics ($32.60 on the published runs).
@@ -71,6 +72,7 @@ This is the limitation the benchmark owner wants stated most clearly.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 3: the markets may be too simple and are not real markets (6 sentences)"}
+Sources: stylised facts of real returns that the markets lack, such as fat tails, volatility clustering and the absence of linear autocorrelation [@cont2001empirical]; correlations between markets that rise in crashes [@longin2001extreme]; and the benchmarks that use real prices to avoid this limit [@chen2025stockbench; @li2024investorbench; @li2025finsaber]. Ceiling effects: check against the data, they do not appear, because no agent beat the best baseline in all three initial conditions and the best response earns many times more ([Best response](best_response.qmd)). Real-market features not simulated: order books and variable liquidity (one case has price impact), taxes and borrow fees, news with unclear meaning, regime changes without a schedule.
 1. **Sentence 1.** Say the test cases may not be complicated enough to separate strong agents, and say how you would notice (ceiling effects, all strong agents tied).
 2. **Sentence 2.** Say the simulated markets are stylised: most prices follow geometric random walks or scripted regimes, with a small number of hidden structures.
 3. **Sentence 3.** Say what real markets have that these do not (order books, liquidity that varies, correlated crashes, news that is ambiguous, regime changes with no scheduled date).
@@ -80,6 +82,7 @@ This is the limitation the benchmark owner wants stated most clearly.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: other design limits (5 sentences)"}
+Facts: fills are at the quoted price on the same day without a spread (design principle P8); markets are mixtures of 2 or 3 cases, so a result cannot be attributed to one case ([Cases and markets](cases.qmd)); the 63-day window compresses scheduled events (the M3 crash lasts under two days at 63 days against about 20 at 756); options (case 11), futures, swaps and multi-agent play are not implemented.
 1. **Sentence 1.** Say that only one agent trades at a time, so there is no strategic interaction between agents.
 2. **Sentence 2.** Say that fills at quoted prices with no spread make high-turnover strategies look better than they would in reality, except where fees or impact apply.
 3. **Sentence 3.** Say that markets are composites, so a result belongs to a mix and not to a single phenomenon.
@@ -88,6 +91,7 @@ This is the limitation the benchmark owner wants stated most clearly.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 5: method limits (5 sentences)"}
+Evidence ready: the "Differences between models" table on the Method page; fallback rates per 100 days (63 days): Qwen 3.5 15.4 plain and 14.3 tools, Gemma 4 e4b 0.0 plain, 4.2 tools, 6.2 reasoning, 11.8 both, Gemma 4 26B 7k reasoning 57.1 and both 56.6, Opus 0.4, nano 0.1 to 0.6, Haiku 0.0 to 0.2. The prompt ends with a zero-share format example whose anchoring effect was never isolated (nano plain and Gemma 4 e4b plain held on average 7% and 1% of their net worth in stocks, so their results are close to the cash baseline). Nothing was repeated on the same seed.
 1. **Sentence 1.** Say that the prompt wording was fixed and not tuned per model (nano's retry hint is the single exception), so a model that needs different wording is disadvantaged.
 2. **Sentence 2.** Say that small local models may mostly test instruction following; report their invalid-action rates.
 3. **Sentence 3.** Say that "no reasoning" means different things across providers (list the three settings) and that Opus ran as Opus 5 with thinking disabled.

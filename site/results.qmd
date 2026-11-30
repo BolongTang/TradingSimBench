@@ -47,6 +47,7 @@ H.ruin_table(df, cdays)
 ```
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: reading Table 1 (6 sentences)"}
+Evidence ready (63 days, pooled over markets and seeds; check against Table 1): best agents are Gemma 4 e4b reasoning + tools (+10.5%, 10 runs) and Haiku 5.5 reasoning + tools (+8.3%, 25) in IC-A, Haiku 5.5 reasoning + tools (−14.9%) and reasoning (−15.2%) in IC-B, Gemma 4 e4b reasoning (+3.6%, 10) and tools (+1.1%) in IC-C; worst are Opus 5 plain (−9.3%, −31.8%; 5 runs each) in IC-A and IC-C and GPT-5 nano plain (−48.5%) in IC-B. Best baselines: rebalanced +2.6% (IC-A), buy and hold −16.3% (IC-B) and +1.8% (IC-C). The ordering of models is not the same across initial conditions: the rank correlation of the 19 agents' mean returns is 0.28 between IC-A and IC-B, 0.31 between IC-A and IC-C and −0.20 between IC-B and IC-C. No cell has fewer than 5 runs (the smallest are Opus and qwen3.5 tools with 5 each).
 1. **Sentence 1.** Name the best and worst non-baseline rows for each IC, with their mean returns.
 2. **Sentence 2.** Compare the best agent in each IC with the best baseline in the same column and say whether it beats it; quote both numbers.
 3. **Sentence 3.** Say whether the ordering of models is the same across the three ICs; if not, name the IC where it changes.
@@ -122,6 +123,7 @@ H.ruin_table(df, fdays)
 ```
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 3: reading Table 2 (6 sentences)"}
+Evidence ready (756 days, plain only, one seed, 5 markets per IC; check against Table 2): nano and Haiku returned −4.6% and −3.7% in IC-A and +15.7% and +8.5% in IC-C, against +21.8% (buy and hold), +64.7% (price-weighted), +13.9% (rebalanced) and 0% (cash) in IC-A and +33.3%, +57.3%, +15.5% and +6.2% in IC-C; in IC-B every account of every agent and baseline was ruined (cash on day 252; random 281; buy and hold 315; rebalanced 361; price-weighted 374; nano 244 on average; Haiku 353). The two models were ruined in IC-B earlier than the baselines in some markets and later in others; use the survival figure.
 1. **Sentence 1.** Say which models were run at three years and with how many seeds (from the table), and why the others were not (budget).
 2. **Sentence 2.** State the IC-B survival finding first: how many accounts were ruined and on which day, for baselines and agents.
 3. **Sentence 3.** For IC-A and IC-C, say how the full-horizon ordering compares with the common-horizon ordering.
@@ -208,6 +210,7 @@ H.fig_equity_families(df, cdays, "IC-A", "M1")
 ```
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: reading the market table (6 sentences)"}
+Evidence ready: the market tables above, @tbl-by-market and @fig-by-market, and the role tables (M1 to M5) on the [Conclusions](conclusions.qmd) page. Highest pooled mean return by market (non-baseline, 63 days): M1 Gemma 4 e4b reasoning (+31.9%), M2 Gemma 4 26B plain (−1.5%), M3 Haiku 5.5 reasoning + tools (−3.2%), M4 Gemma 4 26B 7k reasoning + tools (+0.5%), M5 Gemma 4 26B 7k reasoning (+11.4%); in M2 and M3 no agent made money on average. All eight ruined 63-day LLM runs are in IC-C and M2. EPS use in M5: Opus holds 72% of its money in the earnings stocks, Haiku 37%, nano 9%, an equal split 30%; in the tools and both variants the tool could not read the EPS history.
 1. **Sentence 1.** For each of M1 to M5, name the agent with the highest mean return (any IC you choose, but say which).
 2. **Sentence 2.** For M1, say whether agents were drawn to the doubling lure (look at IC-C and at drawdown) or to the twin spread.
 3. **Sentence 3.** For M3, say how agents behaved around the crash and the peg break (equity figure).
@@ -265,7 +268,7 @@ Evidence: @tbl-difficulty, @tbl-by-market, @fig-by-market. The best baseline ear
 ## Beating the baseline
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4c: why the baselines are hard to beat (5 sentences)"}
-Evidence and draft analysis are on the [Diagnostics](diagnostics.qmd) page (@tbl-beat-refs there) and on [Best response](best_response.qmd).
+Evidence and draft analysis are on the [Diagnostics](diagnostics.qmd) page ([Diagnostics, baseline comparison table](diagnostics.qmd#tbl-beat-refs) there) and on [Best response](best_response.qmd).
 1. **Sentence 1.** Say that most agents finish below the best of the five baselines in most runs, and quote the share for the best and the worst agent from @tbl-beat.
 2. **Sentence 2.** Say that the reference is the best of five baselines in each cell, which selects the luckiest baseline each time, and quote how often the same agents beat the median baseline and buy and hold instead.
 3. **Sentence 3.** Give the structural reason: much of the market has no edge for a trader who does not know the mechanics, so trading adds fees and variance; cite the arithmetic of active management [@sharpe1991arithmetic].
@@ -275,7 +278,7 @@ Evidence and draft analysis are on the [Diagnostics](diagnostics.qmd) page (@tbl
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4d: Opus 5 plain and the IC-C (leverage) results (5 sentences)"}
 Evidence and draft analysis: [Diagnostics](diagnostics.qmd), first and third sections.
-1. **Sentence 1.** Say that Opus 5 plain has the lowest pooled return of the plain agents but that, paired by cell against seed 0 of the other models, no difference is distinguishable from zero (@tbl-opus-vs on Diagnostics).
+1. **Sentence 1.** Say that Opus 5 plain has the lowest pooled return of the plain agents but that, paired by cell against seed 0 of the other models, no difference is distinguishable from zero ([Diagnostics, Opus comparison](diagnostics.qmd#tbl-opus-vs) on Diagnostics).
 2. **Sentence 2.** Say that the gap sits in IC-C: Opus held about 120% of net worth in stocks with about half of it short, and re-asked about 38 answers per run; in IC-A and IC-B it is level with Haiku.
 3. **Sentence 3.** Say that the one Opus ruin was a leveraged long position in the bubble stocks of M2.
 4. **Sentence 4.** Say why IC-C agents trail the unlevered baselines: leverage and shorts add variance and cost where the markets offer little edge; name the agents that stayed unlevered and ended level with the baselines.
@@ -300,6 +303,7 @@ H.variant_table(df, cdays)
 ```
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 5: reasoning and tools (5 sentences)"}
+Evidence ready: the variant table and [the effect table with 95% bootstrap intervals](conclusions.qmd#tbl-ci-effects) (computed over the 15 initial-condition and market cells). Reasoning minus plain: GPT-5 nano +9.0 points [+1.3, +16.5], Haiku 5.5 +2.9 [−1.6, +6.4], Gemma 4 e4b +9.2 [−4.2, +23.9]. Tools minus plain: nano +2.9 [+0.7, +5.8], Haiku −1.3 [−3.6, +0.5], Gemma 4 e4b +1.7 [−1.6, +5.4], Qwen 3.5 −2.4 [−18.6, +7.7], Gemma 4 26B −3.0 [−11.5, +4.6]. Both minus the better single variant: nano +0.2, Haiku +1.3, Gemma 4 e4b −6.5, all intervals include zero. Reasoning-variant seed spreads (the Uncertainty page) are 17 to 23 points, larger than most effects.
 1. **Sentence 1.** Say, for each model that has several variants, whether reasoning raised, lowered or did not change mean return versus plain (quote the change in points and refer to @fig-variant-effects, whose bars show the 95% bootstrap interval).
 2. **Sentence 2.** Do the same for tools.
 3. **Sentence 3.** Say whether *both* was better than the best single variant.

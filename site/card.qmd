@@ -32,6 +32,7 @@ This card follows the spirit of the BetterBench checklist [@reuel2024betterbench
 ## How the items were made
 
 ::: {.callout-warning title="WRITE BY HAND · Card paragraph 2: item construction (5 sentences)"}
+Facts: 29 numbered mechanics in the brainstorm list, 28 implemented (case 11, options, deferred), 14 used in the five core markets, the rest in the extended markets M6 to M10 (not run); 290 automated tests including a test that each step draws a fixed number of random numbers and a test of the simulator's accounting; the best response agent ([Best response](best_response.qmd)) is a check that the stated best responses are achievable.
 1. **Sentence 1.** Say that every price process is written by the team from a known generator, so the right behaviour in each case is known in advance.
 2. **Sentence 2.** Say how cases were chosen: from a numbered brainstorm list of 29 mechanics, keeping those that isolate one skill; give the count (14 used in the five core markets, more in the extended markets M6–M10).
 3. **Sentence 3.** Say how cases were grouped: 2 or 3 cases per market so that one prompt stays small and one run tests several skills at once; point to the per-case table in [Method](method.qmd).

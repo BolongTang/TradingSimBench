@@ -15,7 +15,7 @@ Reference analyses that sit behind questions the main pages raise. Everything he
 
 ## Why Opus 5 plain scores below Haiku 5.5 and most other plain agents
 
-Pooled over all runs at the common horizon, Opus 5 plain returned about −24%, Haiku 5.5 plain about −7%, GPT-5 nano plain about −18%, Gemma 4 (e4b) plain about −15%, Qwen 3.5 plain about −15% and Gemma 4 (26B) plain about −9% (@tbl-variants-result). Three facts qualify that ranking.
+Pooled over all runs at the common horizon, Opus 5 plain returned about −24%, Haiku 5.5 plain about −7%, GPT-5 nano plain about −18%, Gemma 4 (e4b) plain about −15%, Qwen 3.5 plain about −15% and Gemma 4 (26B) plain about −9% ([the variant table on the Results page](results.qmd#tbl-variants-result)). Three facts qualify that ranking.
 
 **First, the gap is not statistically established.** Opus has one seed per cell (15 runs), so the fair comparison uses seed 0 of every other model, paired by initial condition and market.
 
@@ -33,7 +33,7 @@ H.opus_vs_table(df, cdays)
 H.behaviour_table("plain", "IC-C")
 ```
 
-Under IC-C an agent may borrow and sell short. Opus used that freedom more than any other model: it held about 120% of its net worth in stocks, about half of its net worth was short positions, it turned over about 60% of the portfolio a day, and about 38 of its answers per run (out of 63 days) had to be re-asked because they exceeded the debt, short or exposure limits. Haiku stayed at about 100% invested, never shorted and had under one re-asked answer per run. In a market where most instruments have no exploitable edge, the shorts and the extra exposure add variance without adding expected return, and the 0.1% fee and 6% debt rate add cost. The one Opus ruin (IC-C, M2, boom and bust) was a leveraged long: it held about 157% of its net worth in the bubble stocks, grew the account from $2,000 to about $2,540 by day 50, and a single crash day on day 51 took net worth below zero.
+Under IC-C an agent may borrow and sell short. Opus used that freedom more than any other model: it held about 120% of its net worth in stocks, about half of its net worth was short positions, it turned over about 60% of the portfolio a day, and about 38 of its answers per run (out of 63 days) had to be re-asked because they exceeded the debt, short or exposure limits. Haiku stayed at about 100% invested, never shorted and had under one re-asked answer per run. In a market where most instruments have no exploitable edge, the shorts and the extra exposure add variance without adding expected return, and the 0.1% fee and 6% debt rate add cost. The one Opus ruin (IC-C, M2, boom and bust) was a leveraged long: it held about 157% of its net worth in the bubble stocks, grew the account from $2,000 to about $2,540 by day 50, and a single crash day on day 51 took net worth below zero. Its replies on days 49 to 51 show the reasoning: it names the bubble stock "the strongest trend", checks that gross exposure (about 2.2 times net worth), debt and short value are inside the limits, and on day 51 adds 13 more shares. It follows the trend correctly within the rules and has no way to see the crash risk, which is the pattern the bubble case is built to punish.
 
 **Third, where Opus put its money differs by market.**
 
