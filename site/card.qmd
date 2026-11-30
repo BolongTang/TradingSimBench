@@ -75,9 +75,9 @@ This card follows the spirit of the BetterBench checklist [@reuel2024betterbench
 ::: {.callout-warning title="WRITE BY HAND · Card paragraph 4: related work and positioning (5 sentences)"}
 1. **Sentence 1.** Say what existing trading benchmarks do (real data, short or long windows) and cite them.
 2. **Sentence 2.** Say the gap they leave in your own words, without the phrases the prose rules forbid: the right action is unknown on real data, so failures cannot be explained.
-3. **Sentence 3.** Say what a synthetic benchmark adds: known truth, controlled scenarios, repeatable seeds, cheap cost.
+3. **Sentence 3.** Say what a synthetic benchmark adds: known truth, controlled scenarios, repeatable seeds, cheap cost; cite [@cummins2026gardenbench] for reporting cost and run time beside scores.
 4. **Sentence 4.** Say what it gives up: realism, and say the two kinds of benchmark are complements.
-5. **Sentence 5.** Say that the statistical reporting follows recommendations for evaluations [@miller2024errorbars] and the bootstrap [@efron1979bootstrap].
+5. **Sentence 5.** Say that the statistical reporting follows recommendations for evaluations [@miller2024errorbars] and the bootstrap [@efron1979bootstrap], that runs are recorded so they can be repeated [@biderman2024lessons], and that the four variants follow the move from scoring a model to scoring a model with its scaffold and tools [@chen2026emerging].
 :::
 
 ## Benchmark lifecycle checklist

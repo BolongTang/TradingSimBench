@@ -13,7 +13,7 @@ Markdown(H.banner(df))
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 1: why a single number is never the answer (4 sentences)"}
 1. **Sentence 1.** Say that every result is one draw from two random processes: the market and the agent.
-2. **Sentence 2.** Say that, with few seeds, differences smaller than the spread between seeds should not be read as differences between agents.
+2. **Sentence 2.** Say that, with few seeds, differences smaller than the spread between seeds should not be read as differences between agents; cite [@biderman2024lessons] for reporting this spread.
 3. **Sentence 3.** Say that this page lists the known sources, shows the measured spread where it can be measured, and flags what is only assumed.
 4. **Sentence 4.** Say that uncertainty from the design (what was not tested) is on the [Limitations](limitations.qmd) page.
 :::

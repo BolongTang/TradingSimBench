@@ -68,7 +68,7 @@ results directory as canonical, source or historical.
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 1: reproducibility statement (6 sentences)"}
 1. **Sentence 1.** Say what is exactly reproducible: market paths for a given seed, baselines, accounting, and costs.
-2. **Sentence 2.** Say what is not: model outputs (provider nondeterminism, model updates, hardware).
+2. **Sentence 2.** Say what is not: model outputs (provider nondeterminism, model updates, hardware); cite [@biderman2024lessons] for why setup details change language-model scores.
 3. **Sentence 3.** Say which files and version of the repository (commit hash of the merge that created `results/official/official.jsonl`) the published numbers come from, and that the runs of each model were made on separate branches whose protocol differences are listed under Method ("Differences between models").
 4. **Sentence 4.** Say the dates the runs were made: local runs 2026-11-24 to 2026-11-27, Haiku 2026-11-23 to 2026-11-25, nano 2026-11-25 to 2026-11-28, Opus 2026-11-28 to 2026-11-29 (confirm each range from the `recorded_at` fields and commit dates before publishing).
 5. **Sentence 5.** Say how a reader can re-run a single cell of a table (IC, market, seed, horizon) with `tsb demo` or a one-stage spec.
