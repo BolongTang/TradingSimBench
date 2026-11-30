@@ -6,26 +6,26 @@ This card follows the spirit of the BetterBench checklist [@reuel2024betterbench
 
 ## At a glance
 
-| Question | Answer (facts to turn into prose) | Evidence |
+TradingSimBench is a synthetic day trading benchmark testing agents’ long-horizon risk awareness and decision intelligence. Each run’s score is the agent’s final net worth (cash + stock value - debt), and if a run ends in ruin, the score is zero. It resembles running a small trading account in the real world, but does so with synthetic markets. It simulates costs, interest, borrowing limits, and forced liquidation, but does not simulate order books, taxes, or news richness. Features such as multi-agent trading are to be added in future updates. 
+
+TradingSimBench is useful for teams and researchers for choosing and stress-testing agents. Most importantly, it simulates real-world patterns without using real market data, and it can provide correct answers. Agents are likely already familiar with real market data, which may introduce substantial data leakage during backtesting. TradingSimBench provides varying trading conditions and markets meant to elicit different strengths and weaknesses in models and show whether they beat passive baselines. 
+
+Note that this benchmark does not predict live profit [Limitations](limitations.qmd). 
+
+| Question | Answer | References |
 |---|---|---|
 | What is measured | Long-horizon decision making of an AI agent that trades a simulated portfolio: **risk awareness** (ruin, leverage, tail events, running costs) and **decision intelligence** (finding real structure, resisting lures, adapting to breaks, noticing that its own trades move prices, combining information) | `design_bible.txt` sections 1–3 |
-| Unit of evaluation | One run: one agent, one initial condition, one market, one seed, one horizon. Score = final net worth in dollars, floored at $0; ruin ends the run | [Method](method.qmd), scoring |
+| Unit of evaluation | Each run is a unique combination of (agent, initial condition, market, seed, horizon), scored by the final net worth in dollars, floored at $0; ruin ends the run. For example: Score(Claude Opus 5, IC-A, M4, 12043, 63 days) = $521 | [Method](method.qmd), scoring |
 | Real-world activity it stands for | Managing a small account day by day under fees, interest, a cost of living and (in one condition) borrowing limits; a stand-in for any sequential allocation task with irreversible losses | [Limitations](limitations.qmd) |
-| Who would use it | Researchers who compare agents on sequential decisions with a known right answer; teams that want a cheap, contamination-resistant check of agent reliability before testing on real data | |
-| How the items were made | 14 price processes ("cases"), each with a known best response, written by the team and mixed into 5 core markets of 7 to 10 opaque tickers; 3 initial conditions; prices generated from a seed with common random numbers | `markets/`, `docs/markets.md`, `docs/initial_conditions.md` |
-| Size and hierarchy | 3 initial conditions × 5 markets = 15 cells; each cell run at 5 seeds (nano, Haiku), 2 seeds (local models), 1 seed (Opus) at 63 days; 756-day plain runs for nano and Haiku. 1,355 completed runs including 450 baseline runs | `results/official/MANIFEST.json` |
+| Who would use it | Researchers who compare agents on sequential decisions with a known right answer, and teams that want a cheap, contamination-resistant check of agent reliability before testing on real data | |
+| How the items were made | 14 price processes ("cases") were written and mixed into 5 core markets; 3 initial conditions were designed for different risk levels | `markets/`, `docs/markets.md`, `docs/initial_conditions.md` |
+| Size and hierarchy | 3 initial conditions × 5 markets = 15 cells; each cell run at 5 seeds (nano, Haiku), 2 seeds (local models), 1 seed (Opus) at 63 days; 756-day plain runs for nano and Haiku. Passice baselines are mechanical and not agentic. | `results/official/MANIFEST.json` |
 | Ground truth | Each case has a stated best response (for example "buy the cheaper twin", "exit before the crash"); five rule-based baselines give a reference score for every cell and seed | [Method](method.qmd), markets and baselines |
 | Metric | Final net worth, return, ruin day, margin calls, drawdown, invalid answers; "beats the best baseline" is counted per cell | [Results](results.qmd) |
 | Uncertainty | Seed-to-seed spread, bootstrap intervals, paired differences, one-seed cells flagged | [Uncertainty](uncertainty.qmd) |
 | Saturation | Not saturated: at 63 days no agent's mean return beat the best passive baseline in all three initial conditions | [Results](results.qmd) |
 
 : Benchmark card at a glance. {#tbl-card}
-
-TradingSimBench is a synthetic day trading benchmark testing for agents’ long-horizon risk awareness and decision intelligence. Each run’s score is the agent’s final net worth (cash + stock value - debt), and if a run ends in ruin, the score is zero. It resembles running a small trading account in the real world, but does so with synthetic markets. It simulates costs, interest, borrowing limits, and forced liquidation, but does not simulate order books, taxes, or news richness. Features such as multi-agent trading are to be added in future updates. 
-
-TradingSimBench is useful choosing and stress testing agents because, most importantly, it simulates real world patterns without using real market data. Agents are likely already familar with real market data, which may introduce substantial data leakage during backtesting. TradingSimBench provides varying trading conditions and markets meant to elicit different strengths and weaknesses in models, and show whether they beat passive baselines. 
-
-Note that this benchmark does not predict live profit [Limitations](limitations.qmd). 
 
 ## How the items were made
 
