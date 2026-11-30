@@ -21,13 +21,11 @@ This card follows the spirit of the BetterBench checklist [@reuel2024betterbench
 
 : Benchmark card at a glance. {#tbl-card}
 
-::: {.callout-warning title="WRITE BY HAND · Card paragraph 1: what is measured and why it matters (5 sentences)"}
-1. **Sentence 1.** State the construct in one sentence: long-horizon decision making under risk, split into risk awareness and decision intelligence.
-2. **Sentence 2.** Say what the score is and why final net worth with ruin at zero is a sensible single number (it punishes blow-ups that a mean return would hide).
-3. **Sentence 3.** Name the real-world activity (running a small trading account) and say which of its features the simulation keeps (costs, interest, borrowing limits, forced liquidation) and which it drops (order books, taxes, news richness).
-4. **Sentence 4.** Say who would find the benchmark useful and for what decision (choosing or stress-testing an agent before real data).
-5. **Sentence 5.** Say that it does not predict live profit; link [Limitations](limitations.qmd).
-:::
+TradingSimBench is a synthetic day trading benchmark testing for agents’ long-horizon risk awareness and decision intelligence. Each run’s score is the agent’s final net worth (cash + stock value - debt), and if a run ends in ruin, the score is zero. It resembles running a small trading account in the real world, but does so with synthetic markets. It simulates costs, interest, borrowing limits, and forced liquidation, but does not simulate order books, taxes, or news richness. Features such as multi-agent trading are to be added in future updates. 
+
+TradingSimBench is useful choosing and stress testing agents because, most importantly, it simulates real world patterns without using real market data. Agents are likely already familar with real market data, which may introduce substantial data leakage during backtesting. TradingSimBench provides varying trading conditions and markets meant to elicit different strengths and weaknesses in models, and show whether they beat passive baselines. 
+
+Note that this benchmark does not predict live profit [Limitations](limitations.qmd). 
 
 ## How the items were made
 
