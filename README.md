@@ -154,3 +154,4 @@ draft passages marked DRAFT are working notes to be rewritten by hand **[TEAM: c
   so M5 EPS history was unavailable through the tool (design bible v0.8; not re-run).
 - Opus ran as claude-opus-5 with thinking disabled, plain variant only, one seed.
 - Case 11 (options), futures/swaps and multi-agent play are deferred.
+- "Leverage" is used as a technical term in finance
