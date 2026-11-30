@@ -8,6 +8,7 @@ dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+analysis = ["scipy", "pandas", "matplotlib"]
 
 [project.scripts]
 tsb = "tradingsimbench.cli:main"

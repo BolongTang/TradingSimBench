@@ -73,12 +73,12 @@ and from M4, where tools lost 24% (per-market tables below).
 The Nano grid completed 300 runs across IC-A through IC-C, M1–M5 and seeds 0–4.
 Each return below averages 25 runs. None of the 300 Nano runs ended in ruin.
 
-| Variant | IC-A | IC-B | IC-C | Runs beating the best matched baseline |
-|---|---:|---:|---:|---:|
-| Plain | +0.4% | −48.5% | −5.6% | 13/75 |
-| Reasoning | +2.6% | −22.3% | −7.1% | 25/75 |
-| Tools | +0.02% | −44.4% | −0.7% | 12/75 |
-| Both | −1.0% | −18.5% | −6.7% | 29/75 |
+| Variant | Mean return IC-A | Mean return IC-B | Mean return IC-C | Runs beating the best matched baseline, IC-A | IC-B | IC-C |
+|---|---:|---:|---:|---:|---:|---:|
+| Plain | +0.4% | −48.5% | −5.6% | 9/25 | 0/25 | 4/25 |
+| Reasoning | +2.6% | −22.3% | −7.1% | 11/25 | 8/25 | 6/25 |
+| Tools | +0.02% | −44.4% | −0.7% | 7/25 | 0/25 | 5/25 |
+| Both | −1.0% | −18.5% | −6.7% | 11/25 | 12/25 | 6/25 |
 
 The baseline comparison matches initial condition, market and seed and counts
 only strict wins. Across the full grid, mean return rose from −17.9% in plain
@@ -88,7 +88,7 @@ in IC-B, where every variant still had a negative mean return.
 
 ```{python}
 #| label: fig-returns
-#| fig-cap: "Mean return by agent and initial condition at the common horizon. Large dot: mean over all runs of the agent; bar: 95% bootstrap interval; small dots: the five market means; dashed line: best passive baseline in that initial condition. Colour identifies the model."
+#| fig-cap: "Mean return by agent and initial condition at the common horizon. Large dot: mean over all runs of the agent; bar: 95% bootstrap interval; small dots: the five market means. The top row is the best of the five baselines in each cell (initial condition, market and seed), the reference that Table 5 counts wins against; the dashed line is the mean of that row, which is higher than any single baseline's mean. Colour identifies the model and its shade the variant."
 #| fig-alt: "Three panels, one per initial condition, with one row per agent showing mean return with its bootstrap interval."
 H.fig_returns(df, cdays)
 ```
@@ -156,7 +156,7 @@ longest-surviving baseline in each market. The single seed and the separate
 
 ```{python}
 #| label: fig-survival
-#| fig-cap: "Share of accounts not yet ruined by trading day at the full horizon, all initial conditions pooled. Dashed grey lines are baselines; coloured lines are models."
+#| fig-cap: "Share of IC-B accounts not yet ruined by trading day at the full horizon (the only initial condition in which accounts were ruined at this horizon). Grey lines, each with its own dash pattern, are the five baselines; coloured lines are the two models that ran this horizon."
 #| fig-alt: "Step curves of the share of surviving accounts over 756 trading days for each agent."
 H.fig_survival(df, fdays)
 ```
@@ -195,9 +195,16 @@ for ic in H.ICS:
 
 ```{python}
 #| label: fig-equity
-#| fig-cap: "Median net worth path in IC-A and market M1 at the common horizon, by agent (median over seeds). Dashed grey lines are baselines."
+#| fig-cap: "Median net worth path in IC-A and market M1 at the common horizon, by agent (median over seeds). Each model has its own hue and each variant its own lightness (plain darkest, reasoning and tools in between, reasoning + tools lightest); the five baselines are black and grey with different dash patterns."
 #| fig-alt: "Lines of median net worth in dollars over trading days for each agent."
 H.fig_equity(df, cdays, "IC-A", "M1")
+```
+
+```{python}
+#| label: fig-equity-families
+#| fig-cap: "The same cell (IC-A, market M1, common horizon) with one panel per model family: that family's variants (shades of one colour) against the five baselines (same grey styles in every panel). Median over seeds."
+#| fig-alt: "Seven small panels of median net worth over trading days, one per model family, each with its variants and the five baselines."
+H.fig_equity_families(df, cdays, "IC-A", "M1")
 ```
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: reading the market table (6 sentences)"}
@@ -223,14 +230,64 @@ through a crash. TODO before publishing: check the M1 lure, the M3 crash and peg
 transcripts (`results/official/transcripts/`).
 :::
 
+## Aggregating by market
+
+Pooling over initial conditions, as in Table 1, hides how different the markets are. The tables and figure below pool over the three initial conditions instead and show each market's difficulty.
+
+```{python}
+#| label: tbl-by-market
+#| tbl-cap: "Mean return by agent and market at the common horizon, pooled over initial conditions and seeds. Cash only is the same in every market because it never trades."
+H.market_pooled_table(df, cdays)
+```
+
+```{python}
+#| label: fig-by-market
+#| fig-cap: "Mean return by agent and market at the common horizon, pooled over the three initial conditions. Large dot: mean; bar: 95% bootstrap interval; small dots: the three initial-condition means; top row: best baseline in each cell. Colour identifies the model and its shade the variant."
+#| fig-alt: "Five panels, one per market, with one row per agent showing mean return and its bootstrap interval."
+H.fig_returns(df, cdays, by="market")
+```
+
+```{python}
+#| label: tbl-difficulty
+#| tbl-cap: "Difficulty of each initial-condition and market cell at the common horizon: mean return of the best baseline and mean return of all LLM agents (every model and variant)."
+H.difficulty_table(df, cdays)
+```
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4b: markets differ in difficulty, so pooled numbers need a caveat (5 sentences)"}
+Evidence: @tbl-difficulty, @tbl-by-market, @fig-by-market. The best baseline earns about +16% in M2 and about +1% in M3 under IC-A, and the LLM agents average about +9% in M1 but about −1% in M2 and −2% in M4; under IC-C the agents average −15% in M2 and −17% in M4. Verify every number in the tables before quoting it.
+1. **Sentence 1.** Say that the five markets are not equally hard, quote the best-baseline range across markets within one initial condition, and say that a mean over markets mixes very different situations.
+2. **Sentence 2.** Say that the pooled initial-condition columns (Table 1, @fig-returns) are therefore dominated by the markets where large losses or gains are possible (M2 boom and bust, M4 reacting market, ruined runs in IC-C), and that the many outliers in those columns are expected, not errors.
+3. **Sentence 3.** Say that the market-level view (@tbl-by-market) is the fairer place to compare models, and name the markets where agents beat the best baseline (M1, M5) and where they did not (M2, M4).
+4. **Sentence 4.** Say that a model's rank can change between the pooled and the market view, and give one example.
+5. **Sentence 5.** Say that the individual initial-condition and market cells are listed on the [Every cell](cells.qmd) page, with n per cell, and that cells with five seeds or fewer carry wide uncertainty.
+:::
+
 ## Beating the baseline
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4c: why the baselines are hard to beat (5 sentences)"}
+Evidence and draft analysis are on the [Diagnostics](diagnostics.qmd) page (@tbl-beat-refs there) and on [Best response](best_response.qmd).
+1. **Sentence 1.** Say that most agents finish below the best of the five baselines in most runs, and quote the share for the best and the worst agent from @tbl-beat.
+2. **Sentence 2.** Say that the reference is the best of five baselines in each cell, which selects the luckiest baseline each time, and quote how often the same agents beat the median baseline and buy and hold instead.
+3. **Sentence 3.** Give the structural reason: much of the market has no edge for a trader who does not know the mechanics, so trading adds fees and variance; cite the arithmetic of active management [@sharpe1991arithmetic].
+4. **Sentence 4.** Give the portfolio reason: equal weighting is hard to beat out of sample because estimating returns adds error, and rebalancing earns a return of its own; cite [@demiguel2009optimal; @yuan2023naive; @booth1992diversification; @cover1991universal].
+5. **Sentence 5.** Say that the best response shows room above the baselines in markets with exploitable structure ([Best response](best_response.qmd)), so the baselines are hard to beat for agents that do not find that structure, not impossible to beat.
+:::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4d: Opus 5 plain and the IC-C (leverage) results (5 sentences)"}
+Evidence and draft analysis: [Diagnostics](diagnostics.qmd), first and third sections.
+1. **Sentence 1.** Say that Opus 5 plain has the lowest pooled return of the plain agents but that, paired by cell against seed 0 of the other models, no difference is distinguishable from zero (@tbl-opus-vs on Diagnostics).
+2. **Sentence 2.** Say that the gap sits in IC-C: Opus held about 120% of net worth in stocks with about half of it short, and re-asked about 38 answers per run; in IC-A and IC-B it is level with Haiku.
+3. **Sentence 3.** Say that the one Opus ruin was a leveraged long position in the bubble stocks of M2.
+4. **Sentence 4.** Say why IC-C agents trail the unlevered baselines: leverage and shorts add variance and cost where the markets offer little edge; name the agents that stayed unlevered and ended level with the baselines.
+5. **Sentence 5.** Say that whether the prompt and settings are optimal for each model is untested, name the cheap experiments listed on Diagnostics, and say that none was run for budget reasons.
+:::
 
 Share of (IC, market, seed) cells in which the agent's final net worth beats the best baseline of that cell,
 at the common horizon:
 
 ```{python}
 #| label: tbl-beat
-#| tbl-cap: "Runs in which the agent's final net worth is strictly above the best baseline of the same initial condition, market and seed, out of all such runs."
+#| tbl-cap: "Runs in which the agent's final net worth is strictly above the best of the five baselines in the same cell (initial condition, market and seed), out of all of the agent's runs in that initial condition. The comparison is made cell by cell, not against an average."
 H.beat_table(df, cdays)
 ```
 

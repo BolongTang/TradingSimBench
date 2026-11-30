@@ -14,9 +14,11 @@ Writes: results/official/official.jsonl, results/official/MANIFEST.json
 from __future__ import annotations
 
 import argparse
+import gzip
 import itertools
 import json
 import shutil
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -115,6 +117,16 @@ def build(root: Path = ROOT, sources=SOURCES, dry_run: bool = False) -> dict:
             shutil.copyfile(found, tdir / name)
             copied += 1
 
+    unreadable = []
+    for key in ordered:
+        if key.split("|")[2].startswith("llm:") and (tdir / key_to_transcript(key)).exists():
+            try:
+                with gzip.open(tdir / key_to_transcript(key), "rt") as fh:
+                    for _ in fh:
+                        pass
+            except (OSError, EOFError, zlib.error):
+                unreadable.append(key)
+
     per = {}
     for key in ordered:
         r, src = chosen[key]
@@ -123,7 +135,8 @@ def build(root: Path = ROOT, sources=SOURCES, dry_run: bool = False) -> dict:
     manifest = {
         "plan": spec.get("name"), "planned_runs": len(wanted), "canonical_runs": len(ordered),
         "missing_runs": missing, "error_records_ignored": errors,
-        "llm_runs_without_transcript": no_transcript, "transcripts_copied": copied,
+        "llm_runs_without_transcript": no_transcript, "unreadable_transcripts": unreadable,
+        "transcripts_copied": copied,
         "runs_by_agent": dict(sorted(per.items())),
         "sources": {s.name: s.path for s in sources},
     }

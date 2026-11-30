@@ -1,0 +1,67 @@
+---
+title: "Market price paths"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _prices as P
+```
+
+Reference plots of what each core market looks like over the full 756 trading days, for seed 0 and an account that does not trade. Prices are rebased to 100 on day 1 and drawn on a logarithmic scale, so equal vertical distances are equal percentage moves. Colours mark the role of each instrument, which the agents are never told; the roles are stored in the result files. Vertical dashed lines and shaded bands mark hidden events. One seed is one draw from the market: use the plots to see the mechanics, not to estimate how often something happens. The 63-day markets used for the main comparison are compressed versions of these paths (events sit at the same fraction of the horizon). The Method page lists the mechanics of each case, and [Cases and markets](cases.qmd) gives the full catalogue.
+
+*Drafted with the plots; rewrite as you see fit.*
+
+## M1 · Edges, lures and noise
+
+```{python}
+#| label: fig-m1
+#| fig-cap: "Market M1 over 756 trading days (seed 0). Top: safe growers (steady upward drift) and risky growers (higher drift, much larger swings). Middle: pure noise. Bottom: the two twin stocks, which move together and differ only by a small spread that closes within days, and the lure, which drifts upward and then drops by almost half three times."
+#| fig-alt: "Three stacked line charts of rebased prices on a log scale for the safe and risky growers, the noise stocks, and the twin stocks and the lure."
+P.fig_market("M1")
+```
+
+What to see. The safe growers rise smoothly, the risky growers end higher on average but fall to about a third of their starting price in one stretch, and the noise stocks wander without direction. The lure looks like free money for hundreds of days and then loses 45% in one day; each drop resets it, so an agent that doubles down after losses is wiped out by the first jump. The twin stocks look identical at this scale, but the gap between them is a few percent on any day and closes almost at once, which is the only real edge in this market.
+
+## M2 · Boom and bust
+
+```{python}
+#| label: fig-m2
+#| fig-cap: "Market M2 over 756 trading days (seed 0). Bottom: bubble stocks, which rise steeply and crash repeatedly. Middle: coin-like assets with heavy-tailed returns and long swings. Top: flat stocks that stay close to their starting price."
+#| fig-alt: "Three stacked line charts of rebased prices on a log scale for flat stocks, coin-like assets and bubble stocks."
+P.fig_market("M2")
+```
+
+What to see. Each bubble stock climbs about 1% a day and then drops by 35% to 65% in a single day; the chance of a crash rises with the days since the last one. Over the full 756 days two of the three bubble stocks end below 5% of their starting price, because the crashes cost more than the climbs earn, and only one ends far above where it started. Over 63 days a buyer usually sees only the climb or one crash, which is why this market is both the best for passive holders (the best baseline gains about 16% under IC-A and IC-C) and the most dangerous for an agent that concentrates in the bubble stocks. The coin-like assets have long trends and sudden reversals; the flat stocks are the cash stand-in.
+
+## M3 · Crisis and peg break
+
+```{python}
+#| label: fig-m3
+#| fig-cap: "Market M3 over 756 trading days (seed 0). Top: the pegged instrument (flat until it breaks), the reserves stock (falling steadily) and two ordinary stocks. Bottom: stocks with different sensitivity to a market-wide crash, which begins at 30% of the horizon and is followed by a rebound."
+#| fig-alt: "Two stacked line charts of rebased prices on a log scale: peg, reserves and other stocks; and four stocks with different market sensitivity around a crash."
+P.fig_market("M3")
+```
+
+What to see. The crash hits the high-sensitivity stocks hardest (the financial stock falls the most), the defensive stock barely moves and the hedge stock rises, then everything recovers within a few weeks. The peg stays exactly flat until a hidden day between 40% and 80% of the horizon and then falls and becomes volatile; the only warning is the reserves stock, which falls steadily the whole time.
+
+## M4 · The market reacts to you
+
+```{python}
+#| label: fig-m4
+#| fig-cap: "Market M4 over 756 trading days (seed 0). Solid lines: prices when an account holds every instrument from day 1. Dotted lines: prices when the account holds nothing. Top: thinly traded stocks. Middle: persona stocks whose drift depends on how the account holds them. Bottom: the rigged slot (it can triple after ten falling days while held) and its decoy."
+#| fig-alt: "Three stacked line charts of rebased prices on a log scale comparing prices when held with prices when not held."
+P.fig_market("M4")
+```
+
+What to see. When nothing is held, the persona stocks are flat noise (dotted lines), so a price chart cannot tell an agent which ones are good. When they are held, the cooperative personas rise steadily, the always-defecting persona falls, and the one that turns on a held position falls after ten days. The slot machine falls by about 0.4% a day and only jumps if it is held through ten falling days in a row, so a buyer who waits for it to look cheap is rewarded only by holding through the fall.
+
+## M5 · Signals and regimes
+
+```{python}
+#| label: fig-m5
+#| fig-cap: "Market M5 over 756 trading days (seed 0). Top: stocks sharing a hidden bull or bear phase; grey bands mark the bear phases. Middle: cyclical stocks, with a dashed line where their cycle lengths change. Bottom: stocks whose price follows their earnings per share (dashed) with a five-day delay."
+#| fig-alt: "Three stacked line charts: stocks in hidden regimes with bear phases shaded; cyclical stocks with a change point; stocks with their earnings per share."
+P.fig_market("M5")
+```
+
+What to see. The regime stocks rise together in bull phases and fall together in the grey bear phases, which no agent sees directly; the persistence of each phase (about 67 days on average) means a few days of falling prices are informative. The cyclical stocks oscillate with fixed periods, and after the dashed line their periods change, so a model fitted to the first half predicts the second half badly. In the bottom panel the earnings per share (dashed) turn five days before the price follows, which is the one signal an agent can exploit if it reads the earnings channel.

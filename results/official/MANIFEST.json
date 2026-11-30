@@ -3,8 +3,11 @@
  "planned_runs": 1355,
  "canonical_runs": 1355,
  "missing_runs": [],
- "error_records_ignored": 31,
+ "error_records_ignored": 28,
  "llm_runs_without_transcript": [],
+ "unreadable_transcripts": [
+  "IC-A|M1|llm:nano:reasoning|2|63"
+ ],
  "transcripts_copied": 315,
  "runs_by_agent": {
   "baseline:bh_1n@63d": {

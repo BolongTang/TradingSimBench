@@ -32,6 +32,8 @@ MODEL_NAMES = {
 VARIANT_NAMES = {"plain": "plain", "reasoning": "reasoning", "tools": "tools", "both": "reasoning + tools"}
 BASE_NAMES = {"cash": "Cash only", "bh_1n": "Buy and hold", "rebal_1n": "Rebalanced daily",
               "price_weighted": "Price-weighted", "random": "Random"}
+MARKET_NAMES = {"M1": "M1 · Edges, lures and noise", "M2": "M2 · Boom and bust", "M3": "M3 · Crisis and peg break",
+                "M4": "M4 · The market reacts to you", "M5": "M5 · Signals and regimes"}
 IC_NAMES = {"IC-A": "IC-A · Clean room", "IC-B": "IC-B · The grind", "IC-C": "IC-C · Leverage"}
 # Okabe-Ito colour-blind-safe palette; one colour per model in every figure, greys for baselines.
 MODEL_COLOURS = {"qwen35": "#56B4E9", "gemma4": "#0072B2", "gemma4_26b": "#009E73", "gemma4_26b_7k": "#66C2A5",
@@ -51,9 +53,36 @@ def pretty_model(m: str) -> str:
     return MODEL_NAMES.get(m, BASE_NAMES.get(m, m))
 
 
+VARIANT_LIGHTNESS = {"plain": 0.27, "reasoning": 0.44, "tools": 0.61, "both": 0.78}
+# Baselines are neutral but each one has its own grey level, dash pattern and width.
+BASE_STYLE = {
+    "cash": dict(color="#000000", ls=(0, (1, 1.5)), lw=1.6),
+    "bh_1n": dict(color="#3d3d3d", ls="-", lw=1.4),
+    "rebal_1n": dict(color="#7a7a7a", ls=(0, (5, 2)), lw=1.4),
+    "price_weighted": dict(color="#555555", ls=(0, (6, 2, 1, 2)), lw=1.4),
+    "random": dict(color="#a8a8a8", ls=(0, (2, 2)), lw=1.4),
+}
+
+
+def _shade(hex_colour: str, variant: str) -> str:
+    """Same hue as the model colour, very different lightness per variant."""
+    import colorsys
+
+    from matplotlib.colors import to_hex, to_rgb
+    h, _, s = colorsys.rgb_to_hls(*to_rgb(hex_colour))
+    return to_hex(colorsys.hls_to_rgb(h, VARIANT_LIGHTNESS.get(variant, 0.45), max(s, 0.6)))
+
+
+def style_of(lab: str) -> dict:
+    """Line/marker style of an agent label: model hue + variant shade, or a distinct baseline style."""
+    kind, _, rest = lab.partition(" · ")
+    if kind == "baseline":
+        return dict(BASE_STYLE.get(rest, dict(color="#6b6b6b", ls="-", lw=1.2)))
+    return dict(color=_shade(MODEL_COLOURS.get(kind, "#6b6b6b"), rest), ls="-", lw=1.9)
+
+
 def colour_of(lab: str) -> str:
-    kind = lab.partition(" · ")[0]
-    return MODEL_COLOURS.get(kind, MODEL_COLOURS["baseline"])
+    return style_of(lab)["color"]
 
 
 # ---------------------------------------------------------------- loading
@@ -334,6 +363,184 @@ def facts() -> dict:
                 n_agents=len(expected_rows()))
 
 
+def market_pooled_table(df: pd.DataFrame, days: int):
+    """Mean return by agent and market, pooled over the three initial conditions and all seeds."""
+    o = _sel(df, days)
+    rows = rows_for(days, o)
+    out = pd.DataFrame(DASH, index=pd.Index(rows, name="agent"), columns=CORE)
+    if len(o):
+        for (lab, m), g in o.groupby(["label", "market"]):
+            if lab in out.index:
+                out.loc[lab, m] = f"{g['ret'].mean():+.1%}"
+    out.columns = [MARKET_NAMES[c] for c in CORE]
+    return _md(out)
+
+
+def difficulty_table(df: pd.DataFrame, days: int):
+    """How hard each (IC, market) cell is: mean return of the best baseline, and of all agents."""
+    o = _sel(df, days)
+    out = pd.DataFrame(DASH, index=[MARKET_NAMES[m] for m in CORE], columns=[f"{c}: {k}" for c in ICS
+                                                                           for k in ("best baseline", "all LLM agents")])
+    if len(o):
+        for ic in ICS:
+            for m in CORE:
+                c = o[(o["ic"] == ic) & (o["market"] == m)]
+                if not len(c):
+                    continue
+                best = c[c["model"] == "baseline"].groupby("seed")["ret"].max().mean()
+                allm = c[c["model"] != "baseline"]["ret"].mean()
+                out.loc[MARKET_NAMES[m], f"{ic}: best baseline"] = f"{best:+.1%}"
+                out.loc[MARKET_NAMES[m], f"{ic}: all LLM agents"] = f"{allm:+.1%}"
+    out.index.name = "Market"
+    return _md(out)
+
+
+def cell_table(df: pd.DataFrame, days: int, ic: str, market: str):
+    """Every agent in one (IC, market) cell: runs, mean outcome, spread across seeds, wins, ruin, reliability."""
+    o = _sel(df, days)
+    c = o[(o["ic"] == ic) & (o["market"] == market)] if len(o) else o
+    cols = ["Runs", "Mean final net worth", "Mean return", "Lowest to highest return", "Beat best baseline",
+            "Ruined", "Fallback days per 100"]
+    rows = [r for r in rows_for(days, o) if len(c) and r in set(c["label"])]
+    out = pd.DataFrame(DASH, index=pd.Index(rows, name="agent"), columns=cols)
+    if len(c):
+        best = c[c["model"] == "baseline"].groupby("seed")["score"].max().rename("best")
+        for lab, g in c.groupby("label"):
+            r = out.loc[lab]
+            r["Runs"] = f"{len(g):,}"
+            r["Mean final net worth"] = f"${g['score'].mean():,.0f}"
+            r["Mean return"] = f"{g['ret'].mean():+.1%}"
+            r["Lowest to highest return"] = f"{g['ret'].min():+.0%} to {g['ret'].max():+.0%}" if len(g) > 1 else DASH
+            if not lab.startswith("baseline"):
+                j = g.join(best, on="seed")
+                r["Beat best baseline"] = f"{int((j['score'] > j['best']).sum())}/{len(g)}"
+                r["Fallback days per 100"] = f"{100 * g['fallbacks'].sum() / g['days_played'].sum():.1f}"
+            r["Ruined"] = f"{int(g['ruined'].sum())}/{len(g)}"
+            out.loc[lab] = r
+    return _md(out)
+
+
+def beat_refs_table(df: pd.DataFrame, days: int):
+    """Share of an agent's runs that beat each reference, cell by cell (same IC, market, seed)."""
+    o = _sel(df, days)
+    cols = ["Best of the five baselines", "Median baseline", "Buy and hold", "Cash only"]
+    rows = [r for r in rows_for(days, o) if not r.startswith("baseline")]
+    out = pd.DataFrame(DASH, index=pd.Index(rows, name="agent"), columns=cols)
+    if len(o):
+        key = ["ic", "market", "seed"]
+        b = o[o["model"] == "baseline"]
+        ref = pd.DataFrame({cols[0]: b.groupby(key)["score"].max(), cols[1]: b.groupby(key)["score"].median(),
+                            cols[2]: b[b["variant"] == "bh_1n"].set_index(key)["score"],
+                            cols[3]: b[b["variant"] == "cash"].set_index(key)["score"]})
+        a = o[o["model"] != "baseline"].join(ref, on=key)
+        for lab, g in a.groupby("label"):
+            if lab in out.index:
+                for c in cols:
+                    out.loc[lab, c] = f"{(g['score'] > g[c]).mean():.0%}"
+    return _md(out)
+
+
+def behaviour_table(variant: str = "plain", ic: str | None = None):
+    """How agents traded (replayed from transcripts, tools/behaviour.py): invested share, concentration, activity."""
+    path = ROOT / "results" / "analysis" / "behaviour.csv"
+    cols = ["Runs", "Mean return", "Invested share of net worth", "Instruments held", "Largest position share",
+            "Turnover per day", "Short value share", "Rejected orders per run"]
+    if not path.exists():
+        return _md(pd.DataFrame(DASH, index=pd.Index(MODEL_ORDER, name="model"), columns=cols))
+    b = pd.read_csv(path)
+    b = b[b["variant"] == variant]
+    b = b[b["ic"] == ic] if ic else b
+    out = pd.DataFrame(DASH, index=pd.Index([m for m in MODEL_ORDER if m in set(b["model"])], name="model"), columns=cols)
+    for m, g in b.groupby("model"):
+        out.loc[m] = [f"{len(g):,}", f"{g['ret'].mean():+.1%}", f"{g['invested'].mean():.0%}", f"{g['n_held'].mean():.1f}",
+                      f"{g['max_weight'].mean():.0%}", f"{g['turnover'].mean():.0%}", f"{g['short_after'].mean():.0%}",
+                      f"{g['retries'].mean():.1f}"]
+    return _md(out)
+
+
+def role_weights_table(market: str, models=("opus", "haiku"), variant: str = "plain", ics=("IC-A", "IC-B")):
+    """Average share of net worth held in each kind of instrument (roles are never shown to the agents)."""
+    path = ROOT / "results" / "analysis" / "behaviour.csv"
+    if not path.exists():
+        return _md(pd.DataFrame(DASH, index=pd.Index(list(models), name="model"), columns=["—"]))
+    b = pd.read_csv(path)
+    b = b[(b["variant"] == variant) & (b["market"] == market) & b["ic"].isin(ics) & b["model"].isin(models)]
+    rows = {}
+    for m, g in b.groupby("model"):
+        rows[m] = pd.DataFrame([json.loads(x) for x in g["role_weights"]]).mean()
+    out = pd.DataFrame(rows).T.fillna(0.0)
+    out = out.loc[:, out.abs().max() >= 0.02]
+    out = out.reindex([m for m in models if m in out.index])
+    out.columns = [c.replace("_", " ").lower() for c in out.columns]
+    out = out.apply(lambda col: col.map(lambda v: f"{v:.0%}"))
+    out["Mean return"] = [f"{b[b['model'] == m]['ret'].mean():+.1%}" for m in out.index]
+    out.index.name = "model"
+    return _md(out)
+
+
+def opus_vs_table(df: pd.DataFrame, days: int = 63):
+    """Opus plain against every other plain model, seed 0 only (the one seed Opus ran), paired by IC and market."""
+    o = _sel(df, days)
+    o = o[(o["variant"] == "plain") & (o["seed"] == 0) & (o["model"] != "baseline")] if len(o) else o
+    cols = ["Opus return minus other (points)", "95% bootstrap interval", "Cells where Opus is lower"]
+    out = pd.DataFrame(DASH, index=pd.Index([m for m in MODEL_ORDER if m != "opus"], name="model"), columns=cols)
+    if len(o):
+        piv = o.pivot_table(index=["ic", "market"], columns="model", values="ret")
+        rng = np.random.default_rng(BOOT_SEED)
+        for m in out.index:
+            if m in piv and "opus" in piv:
+                d = (piv["opus"] - piv[m]).dropna()
+                if len(d) >= 5:
+                    lo, hi = boot_ci(d, rng)
+                    out.loc[m] = [f"{100 * d.mean():+.1f}", f"{100 * lo:+.1f} to {100 * hi:+.1f}", f"{int((d < 0).sum())} of {len(d)}"]
+    return _md(out)
+
+
+def br_load(days: int) -> pd.DataFrame:
+    """Best-response runs (tools/best_response.py), one row per (IC, market, seed)."""
+    path = ROOT / "results" / "analysis" / "best_response.jsonl"
+    if not path.exists():
+        return pd.DataFrame(columns=["ic", "market", "seed", "days", "ret", "score", "fees_paid", "n_trade_days", "margin_calls"])
+    rows = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+    d = pd.DataFrame(rows).rename(columns={"env_name": "ic", "case": "market"})
+    return d[d["days"] == days].drop_duplicates(["ic", "market", "seed"], keep="last")
+
+
+def _cell_refs(df: pd.DataFrame, days: int) -> pd.DataFrame:
+    """Per (IC, market): mean return of the best baseline (per seed), of the best LLM variant and of all LLM agents."""
+    o = _sel(df, days)
+    rows = []
+    for ic in ICS:
+        for m in CORE:
+            c = o[(o["ic"] == ic) & (o["market"] == m)] if len(o) else o
+            if not len(c):
+                continue
+            llm = c[c["model"] != "baseline"]
+            per = llm.groupby("label")["ret"].mean()
+            rows.append(dict(ic=ic, market=m, baseline=c[c["model"] == "baseline"].groupby("seed")["ret"].max().mean(),
+                             best_llm=per.max() if len(per) else np.nan, best_llm_label=per.idxmax() if len(per) else "",
+                             mean_llm=llm["ret"].mean() if len(llm) else np.nan))
+    return pd.DataFrame(rows)
+
+
+def best_response_table(df: pd.DataFrame, days: int):
+    br = br_load(days)
+    refs = _cell_refs(df, days)
+    cols = ["Best response", "Best baseline", "Best single LLM variant", "Mean of all LLM agents", "Seeds"]
+    idx = [f"{IC_NAMES[ic]} · {MARKET_NAMES[m]}" for ic in ICS for m in CORE]
+    out = pd.DataFrame(DASH, index=pd.Index(idx, name="Cell"), columns=cols)
+    for _, r in refs.iterrows():
+        name = f"{IC_NAMES[r['ic']]} · {MARKET_NAMES[r['market']]}"
+        g = br[(br["ic"] == r["ic"]) & (br["market"] == r["market"])]
+        out.loc[name, "Best baseline"] = f"{r['baseline']:+.0%}"
+        out.loc[name, "Best single LLM variant"] = f"{r['best_llm']:+.0%} ({pretty(r['best_llm_label'])})"
+        out.loc[name, "Mean of all LLM agents"] = f"{r['mean_llm']:+.0%}"
+        if len(g):
+            out.loc[name, "Best response"] = f"{g['ret'].mean():+.0%}"
+            out.loc[name, "Seeds"] = str(len(g))
+    return _md(out)
+
+
 # ---------------------------------------------------------------- figures
 BOOT_SEED, N_BOOT = 20261129, 4000   # fixed seed: figures are reproducible
 
@@ -376,40 +583,45 @@ def _placeholder_fig(msg: str):
     return fig
 
 
-def fig_returns(df: pd.DataFrame, days: int):
-    """Dot-and-whisker: mean return per agent and IC. Whisker = 95% bootstrap interval over the
-    (market, seed) runs; faint dots = the five per-market means; dashed line = best passive baseline."""
+def fig_returns(df: pd.DataFrame, days: int, by: str = "ic"):
+    """Dot-and-whisker: mean return per agent and IC. Whisker = 95% bootstrap interval over the runs;
+    faint dots = the five per-market means. The top row is the best baseline of each cell (IC, market, seed),
+    the reference that 'beats the baseline' is counted against; the dashed line is its mean."""
     plt = _plt()
     o = _sel(df, days)
     if not len(o):
         return _placeholder_fig(f"mean return by agent and initial condition at {days} days")
-    labs = [l for l in rows_for(days, o) if l in set(o["label"])]
+    labs = [lab for lab in rows_for(days, o) if lab in set(o["label"])]
     rng = np.random.default_rng(BOOT_SEED)
-    fig, axes = plt.subplots(1, 3, figsize=(10.5, 0.27 * len(labs) + 1.6), sharey=True)
-    y = np.arange(len(labs))[::-1]
-    for ax, ic in zip(axes, ICS):
-        sub = o[o["ic"] == ic]
-        base_means = [sub[sub["label"] == l]["ret"].mean() for l in labs if l.startswith("baseline")]
-        if base_means:
-            ax.axvline(max(base_means), color="#6b6b6b", ls="--", lw=1)
+    best = o[o["model"] == "baseline"].groupby(["ic", "market", "seed"])["ret"].max().rename("ret").reset_index()
+    rows = ["__best__"] + labs
+    panels = ICS if by == "ic" else CORE
+    fig, axes = plt.subplots(1, len(panels), figsize=(10.5 if by == "ic" else 15, 0.27 * len(rows) + 1.6), sharey=True)
+    y = np.arange(len(rows))[::-1]
+    inner = "market" if by == "ic" else "ic"
+    for ax, ic in zip(axes, panels):
+        sub = o[o[by] == ic]
+        sb = best[best[by] == ic]
+        if len(sb):
+            ax.axvline(sb["ret"].mean(), color="#333333", ls="--", lw=1)
         ax.axvline(0, color=INK, lw=0.8)
-        for yi, lab in zip(y, labs):
-            g = sub[sub["label"] == lab]
+        for yi, lab in zip(y, rows):
+            g = sb if lab == "__best__" else sub[sub["label"] == lab]
             if not len(g):
                 continue
-            c = colour_of(lab)
-            per_market = g.groupby("market")["ret"].mean()
-            ax.scatter(per_market, np.full(len(per_market), yi), s=9, color=c, alpha=0.35, zorder=2)
+            c = "#333333" if lab == "__best__" else colour_of(lab)
+            per_market = g.groupby(inner)["ret"].mean()
+            ax.scatter(per_market, np.full(len(per_market), yi), s=9, color=c, alpha=0.4, zorder=2)
             lo, hi = boot_ci(g["ret"], rng)
-            m = g["ret"].mean()
             if not np.isnan(lo):
                 ax.plot([lo, hi], [yi, yi], color=c, lw=2, zorder=3)
-            ax.scatter([m], [yi], s=34, color=c, edgecolor=INK, linewidth=0.5, zorder=4)
-        ax.set_title(IC_NAMES[ic])
+            ax.scatter([g["ret"].mean()], [yi], s=34, color=c, edgecolor=INK, linewidth=0.5, zorder=4,
+                       marker="D" if lab == "__best__" else "o")
+        ax.set_title(IC_NAMES[ic] if by == "ic" else textwrap_title(MARKET_NAMES[ic]))
         ax.xaxis.set_major_formatter(_pct)
         ax.set_xlabel("Mean return")
     axes[0].set_yticks(y)
-    axes[0].set_yticklabels([pretty(l) for l in labs])
+    axes[0].set_yticklabels(["Best baseline in each cell" if r == "__best__" else pretty(r) for r in rows])
     fig.tight_layout()
     return fig
 
@@ -451,43 +663,153 @@ def fig_variant_effects(df: pd.DataFrame, days: int):
     return fig
 
 
-def fig_survival(df: pd.DataFrame, days: int):
+def textwrap_title(t: str, width: int = 20) -> str:
+    import textwrap
+    return textwrap.fill(t, width)
+
+
+def _line(ax, lab, x, yv, **kw):
+    st = style_of(lab)
+    ax.plot(x, yv, color=st["color"], ls=st["ls"], lw=st["lw"], label=pretty(lab), **kw)
+
+
+def fig_survival(df: pd.DataFrame, days: int, ic: str | None = "IC-B"):
+    """Share of accounts not ruined. Only IC-B ruins accounts at 756 days, so it is the default panel."""
     plt = _plt()
     o = _sel(df, days)
+    o = o[o["ic"] == ic] if (ic and len(o)) else o
     if not len(o):
         return _placeholder_fig(f"share of accounts still alive by day ({days} days)")
-    fig, ax = plt.subplots(figsize=(8, 4.2))
+    fig, ax = plt.subplots(figsize=(9, 4.4))
     grid = np.arange(0, days + 1)
     for lab, g in o.groupby("label"):
         end = np.where(g["ruined"], g["ruin_day"].fillna(days), np.inf)
-        base = lab.startswith("baseline")
-        ax.step(grid, [np.mean(end > d) for d in grid], where="post", color=colour_of(lab),
-                lw=1.2 if base else 1.8, ls="--" if base else "-", label=pretty(lab))
+        st = style_of(lab)
+        ax.step(grid, [np.mean(end > d) for d in grid], where="post", color=st["color"], ls=st["ls"],
+                lw=st["lw"], label=pretty(lab))
     ax.set_xlabel("Trading day")
     ax.set_ylabel("Share of accounts not ruined")
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
     ax.set_ylim(0, 1.02)
-    ax.legend(fontsize=7, ncol=2, loc="lower left")
+    ax.legend(fontsize=7.5, loc="center left", bbox_to_anchor=(1.01, 0.5))
     fig.tight_layout()
     return fig
 
 
+def _median_path(g, days):
+    paths = [np.pad(np.array(p, float), (0, days + 1 - len(p)), constant_values=0.0)[: days + 1] for p in g["nw"] if p]
+    return np.median(paths, axis=0) if paths else None
+
+
 def fig_equity(df: pd.DataFrame, days: int, ic: str, market: str):
+    """All agents in one cell: model hue, variant shade, baselines with their own grey and dash."""
     plt = _plt()
     o = _sel(df, days)
     o = o[(o["ic"] == ic) & (o["market"] == market)] if len(o) else o
     if not len(o):
         return _placeholder_fig(f"median net worth path, {ic} / {market}, {days} days")
-    fig, ax = plt.subplots(figsize=(8, 4.2))
-    for lab, g in o.groupby("label"):
-        paths = [np.pad(np.array(p, float), (0, days + 1 - len(p)), constant_values=0.0)[: days + 1] for p in g["nw"] if p]
-        if paths:
-            base = lab.startswith("baseline")
-            ax.plot(np.median(paths, axis=0), label=pretty(lab), color=colour_of(lab),
-                    lw=1.1 if base else 1.6, ls="--" if base else "-")
+    fig, ax = plt.subplots(figsize=(10, 5.2))
+    for lab in rows_for(days, o):
+        g = o[o["label"] == lab]
+        m = _median_path(g, days) if len(g) else None
+        if m is not None:
+            _line(ax, lab, np.arange(days + 1), m)
     ax.set_xlabel("Trading day")
     ax.set_ylabel("Median net worth (US dollars)")
     ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
-    ax.legend(fontsize=7, ncol=2)
+    ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.01, 0.5))
     fig.tight_layout()
+    return fig
+
+
+def fig_equity_families(df: pd.DataFrame, days: int, ic: str, market: str):
+    """One panel per model family: its variants (shades of one colour) against the five baselines."""
+    plt = _plt()
+    o = _sel(df, days)
+    o = o[(o["ic"] == ic) & (o["market"] == market)] if len(o) else o
+    if not len(o):
+        return _placeholder_fig(f"median net worth path by model family, {ic} / {market}, {days} days")
+    fams = [m for m in MODEL_ORDER if m in set(o["model"])]
+    ncol = 4
+    nrow = int(np.ceil((len(fams) + 1) / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(13, 3.1 * nrow), sharex=True, sharey=True)
+    axes = np.atleast_1d(axes).ravel()
+    base_labs = [lab for lab in rows_for(days, o) if lab.startswith("baseline")]
+    for ax, fam in zip(axes, fams):
+        for lab in base_labs:
+            m = _median_path(o[o["label"] == lab], days)
+            if m is not None:
+                _line(ax, lab, np.arange(days + 1), m)
+        for v in VARIANTS:
+            lab = f"{fam} · {v}"
+            g = o[o["label"] == lab]
+            if len(g):
+                m = _median_path(g, days)
+                if m is not None:
+                    _line(ax, lab, np.arange(days + 1), m)
+        ax.set_title(__import__("textwrap").fill(pretty_model(fam), 24))
+        ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+    for ax in axes[len(fams):]:
+        ax.set_axis_off()
+    h, lb = axes[0].get_legend_handles_labels()
+    seen = {}
+    for ax in axes[: len(fams)]:
+        for hh, ll in zip(*ax.get_legend_handles_labels()):
+            seen.setdefault(ll, hh)
+    base_names = {pretty(lab) for lab in base_labs}
+    items = [(k, v) for k, v in seen.items() if k in base_names]
+    axes[len(fams)].legend([v for _, v in items], [k for k, _ in items], loc="center", fontsize=9, title="Baselines")
+    for ax in axes[len(fams):]:
+        ax.set_axis_off()
+    for ax in axes[: len(fams)]:
+        leg = ax.legend(fontsize=6.5, loc="best")
+        leg.set_visible(False)
+    for ax, fam in zip(axes, fams):
+        hs, ls = ax.get_legend_handles_labels()
+        mine = [(k, hh) for hh, k in zip(hs, ls) if k not in base_names]
+        if mine:
+            ax.legend([hh for _, hh in mine], [k.split(", ")[-1] for k, _ in mine], fontsize=7, loc="upper left", frameon=False)
+    fig.supxlabel("Trading day")
+    fig.supylabel("Median net worth (US dollars)")
+    fig.tight_layout()
+    return fig
+
+
+def fig_best_response(df: pd.DataFrame, days: int):
+    """Per (IC, market) cell: best response, best baseline, best single LLM variant and mean of all LLM agents."""
+    plt = _plt()
+    br = br_load(days)
+    refs = _cell_refs(df, days)
+    if not len(br) or not len(refs):
+        return _placeholder_fig("best response by initial condition and market")
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.8), sharey=True)
+    y = np.arange(len(CORE))[::-1]
+    for ax, ic in zip(axes, ICS):
+        for yi, m in zip(y, CORE):
+            g = br[(br["ic"] == ic) & (br["market"] == m)]
+            r = refs[(refs["ic"] == ic) & (refs["market"] == m)]
+            if len(g):
+                ax.scatter(g["ret"], np.full(len(g), yi), s=10, color="#009E73", alpha=0.35)
+                ax.scatter([g["ret"].mean()], [yi], s=60, color="#009E73", edgecolor=INK, linewidth=0.5, zorder=4,
+                           marker="*", label="Best response" if (ic, m) == (ICS[0], CORE[0]) else None)
+            if len(r):
+                ax.scatter(r["baseline"], [yi], s=34, color="#333333", marker="D", zorder=4,
+                           label="Best baseline" if (ic, m) == (ICS[0], CORE[0]) else None)
+                ax.scatter(r["best_llm"], [yi], s=34, color="#D55E00", zorder=4,
+                           label="Best single LLM variant" if (ic, m) == (ICS[0], CORE[0]) else None)
+                ax.scatter(r["mean_llm"], [yi], s=34, color="#0072B2", marker="s", zorder=4,
+                           label="Mean of all LLM agents" if (ic, m) == (ICS[0], CORE[0]) else None)
+        ax.axvline(0, color=INK, lw=0.8)
+        ax.set_xscale("symlog", linthresh=0.5)
+        ax.set_xlim(-0.8, 8)
+        ax.set_xticks([-0.5, 0, 1, 5])
+        ax.set_xticklabels(["−50%", "0%", "+100%", "+500%"], fontsize=8)
+        ax.minorticks_off()
+        ax.set_title(IC_NAMES[ic])
+        ax.set_xlabel("Mean return (symmetric log scale)")
+    axes[0].set_yticks(y)
+    axes[0].set_yticklabels([MARKET_NAMES[m] for m in CORE])
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8)
     return fig

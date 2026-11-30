@@ -58,3 +58,12 @@ Fill one row per claim you make below. If a claim has no row, delete it from the
 3. **Sentence 3.** Name the single experiment that would most reduce your uncertainty (candidates: more seeds and a tools or reasoning variant for Opus, re-running the M5 tool variants with the `info` history, or Sonnet 5.5 as a sixth model).
 4. **Sentence 4.** Say what it would cost, using the budget table and the Limitations register; the remaining budget is about $10.
 :::
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 7: did the benchmark measure long-horizon decision making? (5 sentences)"}
+Draft analysis: [Diagnostics](diagnostics.qmd), last section.
+1. **Sentence 1.** Answer directly and with calibrated words: in our runs the benchmark measured daily portfolio decisions under risk rules over a short horizon well, and long-horizon planning only weakly.
+2. **Sentence 2.** Give the evidence for the short-horizon claim: paired prices, baselines in every cell, ruin and margin-call counts, fallback rates.
+3. **Sentence 3.** Give the evidence against the long-horizon claim: the cross-model comparison is at 63 days; three years was run only for plain, one seed, two models; the agent is stateless, so a long horizon means many independent decisions, not a carried plan.
+4. **Sentence 4.** Say what dominated the scores: the level of exposure, the choice of market and the initial condition's rules, and that few agents exploited the designed structure (cite the best response gap on [Best response](best_response.qmd)).
+5. **Sentence 5.** Say what would be needed to support the stronger claim: longer horizons for more models, memory across days, more seeds.
+:::

@@ -380,3 +380,21 @@ CHANGELOG
                       results/README.md and never feed tables. Directories were labeled, not moved, because
                       teammates' configs, tests and docs reference them.
                   (9) Observed spend about $40 of the $50 cap (recorded about $37.9 plus the nano ledger).
+2026-11-30  v0.8a ANALYSIS ADDITIONS (no change to the rules, markets, prompts or scoring of the benchmark).
+                  (1) Reference agents for analysis only: tradingsimbench/agents/oracle.py. BestResponse reads the live
+                      market (hidden state included), estimates tomorrow's return distribution by simulating the case
+                      forward from the true state, and holds the constrained growth-optimal portfolio (long-only in
+                      IC-A/B, leverage limits in IC-C, a cash reserve for the IC-B living cost, trades only when the gain
+                      pays for fees and slippage). BestResponseM4 is a scripted rule set for the reactive market M4.
+                      Results (tools/best_response.py, results/analysis/best_response.jsonl): a LOWER BOUND on the best
+                      response, not a proof of the optimum; reported on the site page "Best response".
+                  (2) tools/behaviour.py replays every LLM run's saved replies through the engine to recover how each
+                      agent traded (invested share, concentration, turnover, shorts, holdings by instrument role);
+                      results/analysis/behaviour.csv feeds the site page "Diagnostics".
+                  (3) Data integrity: one canonical nano transcript (IC-A|M1|llm:nano:reasoning|2|63) is unreadable in
+                      the nano branch's own source (corrupt gzip); the run's result record is intact. Listed in
+                      results/official/MANIFEST.json as unreadable_transcripts. The three Opus billing-error attempts
+                      were dropped from the canonical file when it was rebuilt (they remain in git history).
+                  (4) Site: figures use one hue per model and one lightness per variant, baselines have distinct grey
+                      styles; new Reference pages (Cases and markets, Every cell, Market price paths, Best response,
+                      Diagnostics); aggregation by market added next to aggregation by initial condition.

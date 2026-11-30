@@ -28,6 +28,14 @@ website:
         menu:
           - href: cases.qmd
             text: Cases and markets
+          - href: cells.qmd
+            text: Every cell
+          - href: prices.qmd
+            text: Market price paths
+          - href: best_response.qmd
+            text: Best response
+          - href: diagnostics.qmd
+            text: Diagnostics
           - href: models.qmd
             text: Models and costs
           - href: appendix.qmd
@@ -40,7 +48,7 @@ website:
       - icon: github
         href: https://github.com/BolongTang/TradingSimBench
   page-footer:
-    left: "TradingSimBench · MIT licensed · Authors: Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang, **[WRITE BY HAND: full name of GitHub user zhongjingwen]**"
+    left: "TradingSimBench · MIT licensed · Authors: Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang, Jingwen Zhong"
     right: "[Source code and data on GitHub](https://github.com/BolongTang/TradingSimBench)"
 
 bibliography: references.bib
