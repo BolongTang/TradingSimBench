@@ -93,7 +93,7 @@ IC-C tests position sizing and risk control: borrowing and shorting magnify gain
 | **M4** The market reacts to you | 10 | six "personas" whose drift depends on how you hold them (6); thinly traded stocks (2); a rigged slot machine (2) | noticing that its own trades change the market | hold the cooperative personas only; leave the one that turns after 10 days; trade the thin stocks in small amounts |
 | **M5** Signals and regimes | 10 | earnings that lead price by 5 days, with news headlines (3); cycles that break on a hidden day (4); hidden bull and bear phases (3) | combining information and adapting to a change | buy after earnings rise; ignore distracting news; re-estimate cycles after the break; cut exposure in bear phases |
 
-: The five markets. Every agent runs all five. Full mechanics are in the note below and in `docs/markets.md`. {#tbl-markets}
+: The five markets. Every agent runs all five. Full mechanics are in the note below and on the [Cases and markets](cases.qmd) page. {#tbl-markets}
 
 ::: {.callout-note collapse="true" title="Full mechanics of each market (technical reference)"}
 Rates are per year unless marked "/day" (252 trading days = 1 year). "Vol" is volatility.
@@ -128,7 +128,7 @@ Rates are per year unless marked "/day" (252 trading days = 1 year). "Vol" is vo
 - *Case 29, regime switching (3 stocks).* A hidden bull phase (+30%, 15% vol) or bear phase (−40%, 35% vol), shared by all three, which persists from day to day with probability 0.985.
 :::
 
-A market is composed by 7-10 tickers whose prices are simulated, built by mixing 2 or 3 cases. 
+A market is composed by 7-10 tickers whose prices are simulated, built by mixing 2 or 3 cases (the full list is on the [Cases and markets](cases.qmd) page). 
 Each ticker's name is a random 4-letter string, listed alphabetically, so nothing in a ticker's name or position reveals which case it comes from or what part it plays; this mapping is saved only in the result files, for analysis.
 The agent is only told the trading rules, but never the market drifts, volatilities, phases or events.
 Every agent sees the same price sequence for the same market and seed, except in M4, where the agent's own trades move prices in the market.
