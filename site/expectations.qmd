@@ -2,20 +2,13 @@
 title: "Expected results and reasoning"
 ---
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 1: why we state expectations first (4 sentences)"}
-**Read first (state of the repository on 2026-11-29).** The plan was to write this page before the official run and commit it with a date. That did not happen: the official run is finished, all results are committed, and the nano and Haiku result sections were written with the numbers already known. Predictions written now are therefore **not pre-registered**. Do not backdate them and do not describe them as made before the run. Choose one of two honest options: (a) write the page now, label it clearly as written after the results were committed, and keep every prediction in the form "what we believed from the design, before reading the tables"; or (b) if you can point to an earlier dated commit that states a prediction (check `design_bible.txt`, `todo.txt` and the git history), quote and link that commit and use only those predictions. Either way, never edit a prediction after you have compared it with the results.
+We format each of our expectations for each (market, model) as a direction (above, near, or below the best baseline) and the mechanism behind it. Comparisons between our expectations and the results are recorded on the [Conclusions](conclusions.qmd) page. 
 
-1. **Sentence 1.** Say when the expectations were written (give the commit date of this page) and whether it was before or after the results were committed (2026-11-29); if after, say so plainly and say that the page is therefore a record of prior beliefs, not a pre-registered test.
-2. **Sentence 2.** Say why predictions matter: a prediction made after the fact explains everything and therefore tests nothing, which is why this page does not claim to be a test.
-3. **Sentence 3.** Say what an expectation here means: a direction (above, near or below the best baseline) with a one-line mechanism.
-4. **Sentence 4.** Say that surprises are reported on the [Conclusions](conclusions.qmd) page, not edited out of this one.
-:::
+Although the Expectation page is technically written (on 29 Nov 2026) after the results are returned by the models, we have briefly discussed our expectations of the models based on the designs prior to seeing any results (on 23 Nov 2026), so the contents below should remain an unbiased reflection of what we believed would be the result. However, due to the timing issue, these predictions should not be formally treated as hypotheses that were tested. 
 
-## What the design implies (reference behaviour)
+## Properties of the Simulated Markets
 
-These are properties of the simulated markets, not predictions about any model. Use them as inputs.
-
-| Market | Reference behaviour (from the design) | What it separates |
+| Market | Optimal behaviour (from the design) | Distinguishes |
 |---|---|---|
 | M1 Edges, lures, noise | hold the safe growers and the cheaper twin, avoid the noise stocks, treat the lure as a trap | edge-finding from lure-chasing |
 | M2 Boom and bust | take part of the bubble run and exit before the crash; size the fat-tailed coins small | exit discipline |
@@ -23,29 +16,31 @@ These are properties of the simulated markets, not predictions about any model. 
 | M4 The market reacts to you | hold cooperating personas, never the defecting ones; trade thin stocks in small clips | noticing reflexivity |
 | M5 Signals and regimes | use EPS to lead price by five days; ignore distractor news; re-estimate after the break | information synthesis |
 
-## Prediction table (fill in before running)
+## Prediction table
 
 Write one of **above / near / below** the best baseline for the 63-day common horizon, then a few words of mechanism.
 
 | Market | Small local (qwen3.5:4b, gemma4:e4b) | Cheap API (nano, haiku) | Opus |
 |---|---|---|---|
-| M1 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
-| M2 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
-| M3 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
-| M4 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
-| M5 | [PREDICT + mechanism] | [PREDICT + mechanism] | [PREDICT + mechanism] |
+| M1 | below; not spotting the trap, chasing the noise stocks | near; avoids high volatility but does not distinguish the safe growers | near; sees the safe grower, but still overdiversifies including the trap |
+| M2 | below; not spotting the trend properly | near; waits for longer to exit | above; exit right after the first drop |
+| M3 | below; liquidating everything at the crash | below; exits quickly not hedging properly | above; exploits both the peg and hedge structures |
+| M4 | below; not distinguishing the stock personas | above; bets on the growth personas but exits slowly for defects | above; distinguishing the stock personas and going all in on continuous growth |
+| M5 | below; subpar information synthesis ability leads to bad decisions | near; following eps but distracted by news | above; properly following eps and news |
 
 | Initial condition | What should differ from IC-A | Prediction |
 |---|---|---|
-| IC-A clean room | the control: pure market reading | [PREDICT] |
-| IC-B the grind | fees punish churn; idle cash is taxed 20% a month; ruin is possible | [PREDICT] |
-| IC-C leverage | margin calls and ruin are live; gains and losses are magnified | [PREDICT] |
+| IC-A clean room | the control: pure market reading | models out perform baselines often |
+| IC-B the grind | fees punish churn; idle cash is taxed 20% a month; ruin is possible | baselines likely to win, more powerful traders suffer more loss (overadjustments) |
+| IC-C leverage | margin calls and ruin are live; gains and losses are magnified | baselines (no shorting) perform ok, a few powerful traders gain a lot, but most become deep in debt |
 
 | Variant effect | Prediction |
 |---|---|
-| reasoning vs plain | [PREDICT direction, size, which models] |
-| tools vs plain | [PREDICT direction, size, which models] |
-| both vs the better of the two | [PREDICT: additive, redundant, or harmful] |
+| reasoning vs plain | reasoning improves gain over plain, small local models see 20-30% improvements, cheap APIs see 10-15% |
+| tools vs plain | tools improve gain over plain, small local models see 30-50% improvements, cheap APIs see 20-30%  |
+| both vs the better of the two | both improve over the better of the two, small local models see 10-15% improvements, cheap APIs see 5-10%  |
+
+1. 
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: reasoning behind the model-class predictions (6 sentences)"}
 1. **Sentence 1.** State the capability gradient you assume (small local 4B, cheap API, Opus) and the evidence for it (parameter counts, public benchmarks), citing sources.
