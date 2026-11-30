@@ -26,6 +26,8 @@ website:
         text: Limitations
       - text: Reference
         menu:
+          - href: cases.qmd
+            text: Cases and markets
           - href: models.qmd
             text: Models and costs
           - href: appendix.qmd

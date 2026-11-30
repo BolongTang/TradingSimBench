@@ -1,0 +1,5 @@
+---
+pagetitle: "Cases"
+---
+
+{{< include ../docs/markets.md >}}
