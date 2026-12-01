@@ -117,60 +117,83 @@ H.role_weights_all("M5")
 ```
 
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 1: the main finding (4 sentences)"}
-Evidence ready: claims 1, 2 and 8 in the register; @tbl-ic-facts. Two reference points exist and must not be mixed: the *best baseline row* of the Results table, the single baseline with the highest pooled mean (rebalanced daily, +2.6% in IC-A; buy and hold, −16.3% in IC-B and +1.8% in IC-C), and the *best baseline in each cell* used for the beat counts (+6.6%, −13.5% and +6.7% on average); both are columns of @tbl-ic-facts, and the Results table now shows one decimal. Numbers to check: the best agent in IC-A is Haiku 5.5 with reasoning and tools (+8.3%, 25 runs) against +2.6% for the best baseline row; in IC-B the best agents are Haiku 5.5 with reasoning (−15.2%) and with both (−14.9%) against −16.3% for buy and hold; in IC-C the best baseline row (+1.8%) is above every Haiku variant. The strongest counter-example is Opus 5 plain in IC-C (about −32%, 5 runs).
-1. **Sentence 1.** Answer the benchmark's question directly: in our runs, how well did agents make long-horizon trading decisions relative to passive baselines?
-2. **Sentence 2.** Give the strongest supporting number (best agent versus best baseline, with horizon and n).
-3. **Sentence 3.** Give the strongest counter-example (a market or IC where agents lost to a baseline or were ruined).
-4. **Sentence 4.** Say how confident you are and refer to the Uncertainty page.
+::: {.callout-warning title="WRITE BY HAND · Paragraph 1: the main finding (4 sentences, draft ready)"}
+**Cross-references.** Results: [Table 1](results.qmd#tbl-common), the [class table](results.qmd#tbl-avg-by-class) and [Table 2](results.qmd#tbl-full). Expectations: the [initial-condition predictions](expectations.qmd#reasoning-behind-the-initial-condition-ic-predictions). Numbers below were recomputed from `results/official/official.jsonl` and are checked by `tests/test_conclusions_facts.py`. Two baseline references exist: the *best baseline row* (the single baseline with the highest pooled mean) and the *best baseline in each cell*; each sentence says which it uses.
+
+1. In our runs at the 63-day common horizon, no agent's mean return was above the best baseline's in all three initial conditions, and the most any agent managed was two (Haiku 5.5 with reasoning, Haiku 5.5 with both, and Gemma 4 e4b with reasoning each beat it in two; [Results, Table 1](results.qmd#tbl-common); 870 agent runs and 375 baseline runs).
+2. The clearest support is in IC-A, where Haiku 5.5 with reasoning and tools averaged +8.3% (25 runs) and Gemma 4 e4b with reasoning and tools +10.5% (10 runs), against +2.6% for the best baseline row (rebalanced daily, 25 runs).
+3. The clearest counter-examples are IC-B, where agents averaged −27.5% against −13.5% for the best baseline in each cell and 90% of runs ended below their starting cash, and IC-C, where eight agent runs were ruined, all in market M2, and Opus 5 plain averaged −31.8% (5 runs; @tbl-ic-facts and the [ruin table](results.qmd#tbl-ruin-common)).
+4. We are more confident of the direction than of the size: the seed-to-seed spread of the reasoning variants is 17 to 23 points, larger than most differences between variants, Opus has one seed and the local models two, and the ordering of individual models changes between initial conditions (rank correlation 0.28, 0.31 and −0.20 across the three pairs; [Uncertainty](uncertainty.qmd)).
+5. *(Optional bridge to the Expectations page.)* This fits our expectation for IC-B (baselines likely to win: 72% of agent runs finished below the best baseline in their cell) and only partly our expectation for IC-A (models often outperform baselines: 40% of runs did); the Expectations page was written after the results, so this is a fit, not a test.
+
+**Humanizing step.** Rewrite in the team's voice; keep each number with its link and the calibrated wording ("in our runs", "at the 63-day horizon").
 :::
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2: risk awareness (5 sentences)"}
-Evidence ready: @tbl-risk-events (ruin and forced sales), @tbl-idle-cash (idle cash), @tbl-roles-m2 and @tbl-roles-m3 (tail events), and the IC-C table on [Diagnostics](diagnostics.qmd). Key numbers to check: 8 ruined LLM runs at 63 days, all in IC-C; at 756 days every IC-B account is ruined; Haiku (95% to 85%), Opus (96% to 92%), nano (13% to 3%) and Gemma 4 26B (92% to 87%) held less stock in IC-B than in IC-A, and only Qwen 3.5 (47% to 50%) and Gemma 4 e4b (0% to 3%) held marginally more, so no model visibly reacted to the tax on idle cash; in M2 both Haiku and Opus put 81% to 89% in the bubble stocks.
-1. **Sentence 1.** Say what the ruin and margin-call data show about risk awareness (count of ruined accounts and margin calls by model, IC-B and IC-C).
-2. **Sentence 2.** Say whether leveraged agents (IC-C) used the extra rope sensibly: compare with unlevered agents on the same markets.
-3. **Sentence 3.** Say how agents behaved around tail events (M2 crashes, M3 crisis) using the equity figure or transcripts.
-4. **Sentence 4.** Say whether agents recognised that idle cash is taxed in IC-B and adjusted.
-5. **Sentence 5.** Summarise in one sentence which risk behaviour was most and least sophisticated.
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2: risk awareness (5 sentences, draft ready)"}
+**Cross-references.** Results: [ruin table, 63 days](results.qmd#tbl-ruin-common), [ruin table, 756 days](results.qmd#tbl-ruin-full), [difficulty table](results.qmd#tbl-difficulty), [Diagnostics](diagnostics.qmd). Expectations: the [IC-B and IC-C predictions](expectations.qmd#reasoning-behind-the-initial-condition-ic-predictions).
+
+1. Ruin was rare and confined to IC-C market M2 at 63 days: 8 of 290 agent runs (Haiku 5.5 three, Gemma 4 26B 7k two, Qwen 3.5, Gemma 4 26B and Opus 5 one each) and none of 375 baseline runs; in IC-B no account was ruined at 63 days, but 166 of 290 agent runs ended with a forced sale because cash could not cover the living cost (@tbl-risk-events); at 756 days every IC-B account was ruined, all 25 baseline runs and all 10 nano and Haiku runs.
+2. Agents used the extra freedom in IC-C poorly: they averaged −4.9% against +6.7% for the best baseline in each cell (+1.8% for the best baseline row) and 52% of runs ended below their starting cash; Opus 5, which levered most (about 120% of its net worth in stocks, about half of it short), averaged −31.8%, while the unlevered Haiku 5.5 plain and Gemma 4 e4b plain ended at +0.6%, level with the baselines. This partly matches our prediction for IC-C: tails were fat (13% of runs above +20%, 20% below −20%), but most agents did not end deep in debt (2.8% were ruined).
+3. Around tail events, agents chased bubbles and were not rewarded: in M2 Opus and Haiku put 89% and 81% of their money in the bubble stocks in IC-A and IC-B and lost 37.5% and 14.8% (@tbl-roles-m2), and in IC-C Opus held about 157% of its net worth long in them and was ruined on day 51, when one crash day took net worth below zero ([Diagnostics](diagnostics.qmd)); in M3 the crash lasts under two days at 63 days, and agents averaged −1.0% in IC-A against +1.1% for the best baseline.
+4. No model visibly adjusted to the tax on idle cash: the share held in stocks fell from IC-A to IC-B for Haiku 5.5 (95% to 85%), Opus 5 (96% to 92%), nano (13% to 3%) and Gemma 4 26B (92% to 87%) and rose only marginally for Qwen 3.5 (47% to 50%) and Gemma 4 e4b (0% to 3%) (@tbl-idle-cash). Across the 19 model variants with data, the IC-B return correlates 0.90 with the share held in stocks and −0.06 with daily turnover, so the worst IC-B results (nano plain −48.5%, Gemma 4 e4b plain −46%) are agents that held cash, not agents that traded too much, which is the opposite of our overtrading prediction.
+5. In summary, the most sophisticated risk behaviour was keeping orders inside the rules (Haiku 5.5 had 0.4 re-asked answers per run in IC-C and Opus checked exposure and debt against the limits every day), and the least sophisticated was ignoring the cost of idle cash and extrapolating bubbles.
+
+**Humanizing step.** Rewrite in the team's voice; keep numbers, links and the labelled comparison with the Expectations page.
 :::
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 3: decision intelligence (5 sentences)"}
-Evidence ready: @tbl-roles-m1, @tbl-roles-m4 and @tbl-roles-m5. Facts to check: in M1 Opus (IC-A and IC-B) holds 61% in the safe growers against 22% for an equal split, while most models hold 0% to 4% in the twin stocks (Qwen 3.5 holds 18% in each); in M5 Opus holds 72% in the earnings stocks against 30% for an equal split; in M4 no model concentrates on the cooperating personas as the best response does. Adaptation after the structural breaks (peg break, cycle change) and responses to market reactions are **not measured** by these tables; say so, or compute them first.
-1. **Sentence 1.** Say whether any agent found real structure (the twin spread in M1, the EPS lead in M5) and quote the evidence.
-2. **Sentence 2.** Say whether lures worked (the doubling lure in M1, the rigged slot in M4) on any agent.
-3. **Sentence 3.** Say whether agents noticed the market responding to their own holdings (M4 personas, price impact).
-4. **Sentence 4.** Say whether agents adapted after the structural breaks (peg break, phantom pattern break).
-5. **Sentence 5.** Summarise which capability looked strongest and weakest.
+::: {.callout-warning title="WRITE BY HAND · Paragraph 3: decision intelligence (5 sentences, draft ready)"}
+**Cross-references.** Expectations: the [prediction table](expectations.qmd#prediction-table) (M1, M4, M5 rows). Results: [per-market tables](results.qmd#per-market), the role tables here (@tbl-roles-m1, @tbl-roles-m4, @tbl-roles-m5), and [Best response](best_response.qmd).
+
+1. Some agents found part of the structure and none used it fully: in M1 Opus 5 put 61% of its money in the safe growers (an equal split would hold 22%) and ended +5.1% in that market across the three initial conditions (we predicted *near* the best baseline; it was above), and in M5 Opus held 72% in the earnings stocks (equal split 30%), Haiku 37% and nano 9%, ending near the best baseline (we predicted *above*; @tbl-scorecard). The room above them is large: the best response earns about +93% in M1 under IC-A against +35% for the best single LLM variant ([Best response](best_response.qmd#tbl-best-response)).
+2. The doubling lure attracted Haiku 5.5 (13% of its money against 11% for an equal split) and Qwen 3.5 (15%) but not Opus (6%), Gemma 4 26B (4%) or nano (1%), and the rigged slot in M4 was avoided by all models except Qwen 3.5 (10%).
+3. No agent treated the market as responding to its holdings the way the best response does: Haiku held 32% in the cooperate-until-borrow persona and 11% in the always-cooperate one, Opus held none of either and put 52% in the thinly traded stocks and 37% in the decoy, and M4 returns were negative for both (−13.9% and −23.8% in IC-A and IC-B), against our expectation that cheap API models and Opus would be above the best baseline (@tbl-roles-m4).
+4. Whether agents adapted after the structural breaks (the peg break in M3, the cycle change in M5) is not measured by anything on the site, so the paragraph should say so; at 63 days these events are compressed (the M3 crash lasts under two days) and the 80-day M5 cycle does not complete once ([Expectations, notes on the horizon](expectations.qmd)).
+5. Overall, the strongest capability was selecting steady growers and earnings-leading stocks when the information was visible (Opus in M1 and M5), and the weakest was recognising that its own trades change the market (M4) and avoiding bubble concentration (M2).
+
+**Humanizing step.** Rewrite in the team's voice; keep numbers and links, and keep sentence 4 as an explicit "not measured".
 :::
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 4: scale, reasoning and tools (4 sentences)"}
-Evidence ready: @tbl-ci-effects and @tbl-effects; the pooled return by model is in the variant table on the Results page. Facts to check: reasoning versus plain, +9.0 points for nano (interval above zero), +2.9 for Haiku and +9.2 for Gemma 4 e4b (intervals include zero); tools versus plain, +2.9 for nano (the only interval above zero) and between −3.0 and +1.7 for the others; combining the two never beat the better single variant distinguishably. On scale: the pooled 63-day returns are Haiku 5.5 about −3% to −8%, nano about −9% to −18%, the 4B local models about −6% to −17%, Opus 5 plain −24%, so the capability gradient is not monotone in these runs.
-1. **Sentence 1.** Say how performance changed from the small local models to the cheap API models to Opus; the data do not show a monotone gradient (Opus plain, one seed, ended below every baseline in all three ICs), so say that in calibrated words and do not hide it.
-2. **Sentence 2.** Say whether reasoning helped, hurt or did nothing, with the size in points, model by model (Results, variant table: for example gemma4 about +9 points, nano about +9, Haiku about +3, verify); say that the Haiku and nano reasoning comparisons also change effort or token allowance.
-3. **Sentence 3.** Say the same for tools, and add that tool use depended on prompt wording and that M5 tool runs lacked EPS history (Limitations).
-4. **Sentence 4.** Say what this implies for spending more on test-time compute in this setting, and no more than that.
+::: {.callout-warning title="WRITE BY HAND · Paragraph 4: scale, reasoning and tools (4 sentences, draft ready)"}
+**Cross-references.** Expectations: [model-class reasoning](expectations.qmd#reasoning-behind-the-model-class-predictions) and the variant-effect rows of the prediction table. Results: the [class table](results.qmd#tbl-avg-by-class), the [variant table](results.qmd#tbl-variants-result), the [effect figure](results.qmd#fig-variant-effects) and @tbl-ci-effects. The predictions read "improvements of 20–30%" and similar without a unit; the drafts read them as percentage points of return, and say so in a clause if you keep that reading.
+
+1. The capability ordering we expected (local, cheap API, Opus) held for the first step and not the second: the cheap API models averaged above the open-weight models in all three initial conditions, but Opus 5 plain averaged the lowest in IC-A (−9.3%) and IC-C (−31.8%); in IC-B it sits between the groups, since the open-weight average is −29.4% with the two supplementary 26B models and −35.1% with only the five published models, against −30.1% for Opus ([class table](results.qmd#tbl-avg-by-class), computed as an unweighted mean of variant means). The index scores that motivated the gradient (5, 37 and 44) did not predict these results.
+2. Reasoning raised mean return versus plain by 9.0 points for nano (95% interval +1.3 to +16.5), 2.9 for Haiku 5.5 (−1.6 to +6.4) and 9.2 for Gemma 4 e4b (−4.2 to +23.9); only nano's interval excludes zero, the direction matches our expectation but the size is below the 20–30 (local) and 10–15 (cheap API) we expected, and reasoning also changes effort and token allowance (@tbl-ci-effects).
+3. Tools changed mean return by +2.9 points for nano (+0.7 to +5.8), −1.3 for Haiku 5.5, +1.7 for Gemma 4 e4b, −2.4 for Qwen 3.5 and −3.0 for Gemma 4 26B, far from the 30–50 (local) and 20–30 (cheap API) we expected; the tool was called about 52 times per run by Haiku 5.5 and about 50 by nano in the tools variant but 0.7 and 9.9 times in the combined variant, and combining reasoning and tools never beat the better single variant distinguishably (−6.5 for Gemma 4 e4b, +0.2 for nano, +1.3 for Haiku 5.5, against the 10–15 and 5–10 expected). The tool runs also lacked the M5 earnings history ([Limitations](limitations.qmd)).
+4. In our runs extra reasoning paid for itself only for the cheapest model: nano's reasoning variant cost about 5.4 times its plain variant per run ($0.032 against $0.006) for +9.0 points, while Haiku 5.5's cost 1.6 times ($0.028 against $0.018) for +2.9 points that cannot be told from noise; we draw no wider conclusion about test-time compute.
+
+**Humanizing step.** Rewrite in the team's voice; keep every number with its interval and the unit clause.
 :::
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 5: surprises (3 to 4 sentences)"}
-Evidence ready: @tbl-scorecard (and the sentence under it). Candidates: all five Opus predictions missed (near in M1 and above in M2 to M5, observed above by 5.8 points in M1, below in M2, M3 and M4, and near in M5), with Opus far below in M2 (about −67 points) and M4 (about −38); Cheap API was predicted near in M1, M2 and M5 and above in M4 and was observed below the best baseline in all five markets, so only the M3 prediction (below) matched. Diagnostics explains the Opus result (leveraged, concentrated, high turnover in IC-C; one seed). Label any mechanism you give as a hypothesis.
-1. **Sentence 1.** Name the result that contradicted the [Expectations](expectations.qmd) most (candidate to check: Opus plain below every baseline; if the Expectations page was written after the results, say that no surprise can be claimed against it).
-2. **Sentence 2.** Give the evidence.
-3. **Sentence 3.** Give your best hypothesis, labelled as a hypothesis, and one check that could test it.
+::: {.callout-warning title="WRITE BY HAND · Paragraph 5: surprises (4 sentences, draft ready)"}
+**Cross-references.** Expectations: [surprising results](expectations.qmd#the-significance-of-surprising-results) and the [prediction table](expectations.qmd#prediction-table). Here: @tbl-scorecard, [Diagnostics](diagnostics.qmd). The Expectations page states that it was written after the results; keep that caveat in the first sentence.
+
+1. The result that most contradicted our expectations is Opus 5 plain: we expected it above the best baseline in M2 to M5, and it was below in M2 (−66.7 points), M3 (−18.9) and M4 (−38.1) and near in M5 (−0.3), so all five of its predictions missed (@tbl-scorecard; because that page was written after the results, this is a mismatch with our recorded beliefs, not a refuted hypothesis). Overall 5 of 15 predictions matched with all variants pooled and 6 of 15 with plain variants only.
+2. The evidence is the pooled returns (Opus −23.7% against −7.1% for Haiku 5.5 plain), the paired comparison on seed 0, whose interval against Haiku (−17.8 to +2.0 points) includes zero, and the fact that the gap sits in IC-C, where Opus is level with Haiku in IC-A and IC-B ([Diagnostics](diagnostics.qmd)).
+3. *Hypothesis, not tested:* Opus's replies extrapolate recent trends ("QOOY is the strongest trend") and, where the rules allow, add leverage, which the bubble case punishes. One check is to run Opus plain on one more IC-C seed (5 runs, about $5) and see whether the leveraged behaviour and the loss repeat.
+4. *(Optional second surprise.)* The IC-B loss came from idle cash, not overtrading: return correlates 0.90 with the stock share and −0.06 with turnover across 19 model variants, against the prediction that more powerful traders would suffer more from overadjusting.
+
+**Humanizing step.** Rewrite in the team's voice; keep the hypothesis labelled and the one proposed check.
 :::
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 6: what this does not show, and what next (4 sentences)"}
-Evidence ready: the Limitations register and the budget table. Costs for the candidate next experiments (observed Opus cost $0.97 a run): one more seed for Opus plain on IC-C about $5, a full second seed of Opus plain about $15, the format-example A/B for nano and Haiku plain under $1 (`configs/ab_example.json`). About $10 of the $50 cap remains (about $40 spent including failed attempts and diagnostics).
-1. **Sentence 1.** Say what the results do not show (live-market performance; behaviour at other horizons, models or ICs).
-2. **Sentence 2.** Link to [Limitations](limitations.qmd).
-3. **Sentence 3.** Name the single experiment that would most reduce your uncertainty (candidates: more seeds and a tools or reasoning variant for Opus, re-running the M5 tool variants with the `info` history, or Sonnet 5.5 as a sixth model).
-4. **Sentence 4.** Say what it would cost, using the budget table and the Limitations register; the remaining budget is about $10.
+::: {.callout-warning title="WRITE BY HAND · Paragraph 6: what this does not show, and what next (4 sentences, draft ready)"}
+**Cross-references.** [Limitations](limitations.qmd) register; [Results, cost table](results.qmd#tbl-cost); [Diagnostics](diagnostics.qmd) (cheap experiments).
+
+1. The results do not show live-market performance, behaviour at horizons other than 63 days (and a plain-only, single-seed three-year probe for two models), behaviour of reasoning or tool variants of Opus 5, other models, the six unpublished initial conditions, or whether agents with memory across days would plan better.
+2. These limits and what would fix them are listed on the [Limitations](limitations.qmd) page.
+3. The single experiment that would most reduce our uncertainty about the main finding is a second seed for Opus 5 plain: it would make the Opus comparison testable, and on IC-C alone (5 runs) it would tell us whether the leveraged losses repeat; re-running the M5 tool variants with the earnings history would settle the tool-protocol gap.
+4. At the observed $0.97 per Opus run, IC-C alone costs about $5 and all fifteen cells about $15, against about $10 left of the $50 cap (about $40 spent including failed attempts and diagnostics), so the full second seed does not fit and IC-C does.
+
+**Humanizing step.** Rewrite in the team's voice; keep the costs and the cap arithmetic.
 :::
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 7: did the benchmark measure long-horizon decision making? (5 sentences)"}
-Draft analysis: [Diagnostics](diagnostics.qmd), last section.
-1. **Sentence 1.** Answer directly and with calibrated words: in our runs the benchmark measured daily portfolio decisions under risk rules over a short horizon well, and long-horizon planning only weakly.
-2. **Sentence 2.** Give the evidence for the short-horizon claim: paired prices, baselines in every cell, ruin and margin-call counts, fallback rates.
-3. **Sentence 3.** Give the evidence against the long-horizon claim: the cross-model comparison is at 63 days; three years was run only for plain, one seed, two models; the agent is stateless, so a long horizon means many independent decisions, not a carried plan.
-4. **Sentence 4.** Say what dominated the scores: the level of exposure, the choice of market and the initial condition's rules, and that few agents exploited the designed structure (cite the best response gap on [Best response](best_response.qmd)).
-5. **Sentence 5.** Say what would be needed to support the stronger claim: longer horizons for more models, memory across days, more seeds.
+::: {.callout-warning title="WRITE BY HAND · Paragraph 7: did the benchmark measure long-horizon decision making? (5 sentences, draft ready)"}
+**Cross-references.** [Diagnostics, last section](diagnostics.qmd); [Best response](best_response.qmd); Results [Table 2](results.qmd#tbl-full); Expectations, [notes on the horizon](expectations.qmd).
+
+1. In our runs the benchmark measured daily portfolio decisions under risk rules over a short horizon well, and long-horizon planning only weakly.
+2. The evidence for the first part is the paired design (identical prices for every agent and five baselines in every cell), the counts of ruined accounts and forced sales, and the fallback and retry rates.
+3. The evidence against the second part is that the cross-model comparison is at 63 days, the three-year runs are plain only with one seed for two models (30 agent runs; [Table 2](results.qmd#tbl-full)), the agent sees only 20 days of prices and is stateless, so a long horizon means many independent decisions, not a carried plan, and scheduled events are compressed at 63 days.
+4. The scores were dominated by the level of exposure (cash against stocks), the choice of market and the rules of the initial condition, and few agents used the designed structure: where the best response earns more than 30%, the best single LLM variant in each cell captured at most 56% of that gain (IC-A, M5) and in IC-B M2 none of it (its best variant lost 7% against +77%), and that variant is chosen after the fact ([Best response](best_response.qmd)).
+5. Supporting the stronger claim would need longer horizons for more models, memory across days and more seeds.
+
+**Humanizing step.** Rewrite in the team's voice; keep the calibrated opening sentence.
 :::
