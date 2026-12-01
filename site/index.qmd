@@ -1,6 +1,6 @@
 ---
 title: "TradingSimBench"
-subtitle: "[WRITE BY HAND: one-line subtitle, see the instruction box below]"
+subtitle: "Measuring Long-horizon Day Trading Decisions on Internally Consistent Simulated Markets"
 ---
 
 ```{python}
@@ -13,23 +13,13 @@ Markdown(H.banner(df))
 
 ## Purpose
 
-::: {.callout-warning title="WRITE BY HAND · Subtitle (1 line, at most 14 words)"}
-1. **Words 1–6:** name the thing measured ("Long-horizon trading decisions").
-2. **Words 7–14:** name the setting ("on internally consistent simulated markets"). No evaluative adjectives.
-:::
+TradingSimBench tests AI agents’ day trading abilities over long horizons on internally consistent simulated market data. It distinguishes agents with high risk awareness and decision intelligence from the rest, measured by the terminal net worth, with its 3 initial conditions and 5 core markets built from 14 price processes. Its default 756-trading-day (three-year) horizon allows models to detect long-term dynamics that are inspired by real markets. It is especially suitable for researchers and traders who wish to choose and stress-test their agents on data without leakage. Note that the benchmark does not forecast profit in live markets and is not investment advice.
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 1: the purpose (5 sentences)"}
-Facts for the paragraph: 3 initial conditions, 5 core markets built from 14 price processes, 4 variants, 5 published models plus 2 supplementary, 1,355 completed runs, 63 days common horizon and 756 days (three years), $50 budget cap (about $40 spent). Related work to position against: [Benchmark card](card.qmd), table of related benchmarks.
-This is the most important paragraph on the site. State the purpose plainly; do not hedge in this paragraph (hedging belongs on the Limitations page).
+TradingSimBench tests 5 published models on a short 63-day horizon, but cheaper models ran separately across the full 756-day horizon. In total, ~$40 is spent out of $50. See [Results](results.qmd) for details on the 1,355 completed runs. See [Benchmark card](card.qmd) for related literature and benchmarks.
 
-1. **Sentence 1, the thesis.** Say that TradingSimBench tests how well different AI agents make long-horizon decisions when trading. Use the exact phrase "long-horizon decision making". Say "agents", not only "language models", because baselines and tool-using variants are agents too.
-2. **Sentence 2, the data.** Say the decisions are made on simulated market data that is *internally consistent*. In one clause define that: no state an agent can reach breaks the simulator's own accounting (cash, positions, fees, margin). Link the clause to the [Method](method.qmd) page.
-3. **Sentence 3, what it exposes.** One sentence that lists, after a colon, the aspects of *risk awareness* (ruin, leverage and margin, tail events, the running cost of living) and, after a semicolon, the aspects of *decision intelligence* (finding real structure, resisting lures, adapting to structural breaks, noticing a market that reacts to you, combining information sources). Keep it to one sentence even if it is long.
-4. **Sentence 4, the horizon.** Define "long horizon": 756 trading days, three years. Add that a shorter 63-day horizon is the only one every model could afford, so it is the cross-model comparison window. Cite the two tables on the [Results](results.qmd) page by name.
-5. **Sentence 5, the disclaimer.** Say that the benchmark does not forecast profit in live markets and is not investment advice.
-
-*Do not:* claim real-market validity; name a winning model; use the word "revolutionary". *Cite:* [Method](method.qmd), [Results](results.qmd), [Limitations](limitations.qmd).
-:::
+Specifically, aspects tested include:
+Risk awareness: ruin, leverage and margin, tail events, and the running cost of living
+Decision Intelligence: finding real structure, resisting lures, adapting to structural breaks, noticing unusual market responses, and combining information sources
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: why synthetic data (4 sentences)"}
 Sources and facts: real-price benchmarks cannot say what the right action was and must avoid training-data overlap [@chen2025stockbench; @li2024investorbench]; language models trained on finance text already forecast returns from headlines [@lopezlira2023chatgpt]. Control facts: every agent sees the same prices for the same market and seed (common random numbers, checked by tests that the random draws do not depend on the agent), tickers are random four-letter strings, and the only exception is M4, where the agent's own holdings change prices.
