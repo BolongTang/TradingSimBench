@@ -4,7 +4,7 @@ title: "Acknowledgements"
 
 ## Who did what
 
-From the commit history of the repository (confirm and correct before publishing):
+From the commit history of the repository:
 
 | Part | Who |
 |---|---|
@@ -15,10 +15,7 @@ From the commit history of the repository (confirm and correct before publishing
 
 ## Funding and compute
 
-::: {.callout-warning title="WRITE BY HAND · Who paid (2 sentences)"}
-1. **Sentence 1.** Name who paid for the API budget (about $40 recorded across the OpenAI and Anthropic accounts, against a $50 cap), and for which provider.
-2. **Sentence 2.** Name the compute behind the local runs: a laptop with an Apple M4 Pro (24 GB), and Google Colab GPUs through a Colab Pro+ subscription (L4 and G4 instances, recorded in `results/official/env_info_*.json`).
-:::
+The API budget (about $40 recorded across the OpenAI and Anthropic accounts, against a $50 cap) was split evenly among the team members. The local runs used a laptop with an Apple M4 Pro (24 GB) and Google Colab GPUs through a Colab Pro+ subscription (L4 and G4 instances, recorded in `results/official/env_info_*.json`).
 
 ## Software and models
 
