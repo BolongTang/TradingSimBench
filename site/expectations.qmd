@@ -70,7 +70,7 @@ IC-C primarily tests risk assessment and timing. It is without trading fees and 
 
 We expect IC-C to separate the models most in terms of terminal net worth because it allows for the greatest amount of variation in risk-taking levels. A model that executes properly can do extremely well, and daring but less capable models will be in ruins, while relatively passive strategies will experience slow growth. IC-B, on the other hand, can effectively separate the models by survival time, because it distinguishes between the desperate models that overtrade (which can be ruined very early) and the models close to optimal execution (which can last perhaps even till the end). 
 
-## The Significance of Surprising Results
+## The Significance of Surprising Results
 
 If a result differs from our expectation, it may imply mistakes in our assumptions, such as the ordering of the models by capabilities. For example, we may find small open-weight models to decide to trade less often than cheap APIs, and thus actually perform better on average on IC-B due to being less affected by trading fees and on IC-C due to not taking substantial risks. 
 
