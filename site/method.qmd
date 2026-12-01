@@ -206,17 +206,18 @@ Markdown("**System prompt**\n\n```\n" + g.sample[0] + "\n```\n\n**User prompt (d
 
 : The four variants each model can run. {#tbl-variants}
 
-Each model is run in up to four variants (@tbl-variants), while the prompt wording is the same for every model. The one exception is gpt-5-nano, which gets an extra retry hint after a reply is cut off at the token cap.
-The prompt will differ for variants: prompt will turn on thinking if we want to test on reasoning mode, for the two tool variants, a short description of the Python tool plus a one-line reminder in each daily prompt.
+Each model is run in up to four variants (@tbl-variants), and the prompt wording is the same for every model. The one exception is gpt-5-nano, which gets an extra retry hint after a reply is cut off at the token cap (@tbl-model-settings).
+The prompt text also stays the same across variants. The reasoning variants change only a setting in the API request, and the two tool variants add a short description of the Python tool to the system prompt plus a one-line reminder to each daily prompt.
 
-"Reasoning off" means differently per model, since providers are different. Opus 5 and Haiku 5.5 defines reasoning off as having thinking disabled (Haiku also at effort low), GPT nano uses minimal effort, and the local models have thinking switched off.
+"Reasoning off" means different things for different models, since each provider has its own switch. Opus 5 and Haiku 5.5 have thinking disabled (Haiku also at effort low), GPT-5 nano uses minimal effort, and the local models have thinking switched off.
 
-"Reasoning on" differs by model likewisely, Claude models with adaptive thinking (Haiku at the default effor medium) is defined as with reasoning, nano with low effort, and medium for local models.
+"Reasoning on" differs by model likewise: the Claude models use adaptive thinking (Haiku at the default effort, medium), nano uses low effort, and the local models use medium. 
+The token ceiling per reply is higher for the reasoning variants (4,000 instead of 1,000 for most models, 8,000 for nano), because a reasoning model spends tokens thinking before it writes its answer. The local models ran on different machines (a laptop for the 4B models and Colab cloud GPUs for gemma4:26b) at temperature 0.6, with the run seed sent on every call, so their runs can be repeated by seed but are not guaranteed to come out identical on another machine.
 
-We define with the tool being that agent may send Python code that runs over the full price history in a resource-limited subprocess and gets the output back before answering.
+With the tool, the agent may reply with a JSON object holding Python code, which runs over the full price history in a resource-limited subprocess, and the printed output is sent back before the agent gives its answer. The tool works through plain JSON in the reply rather than any provider's function-calling feature, so every model uses exactly the same mechanism. A model is free not to use the tool, and how much it does is part of what we measure. In the 63-day runs, Haiku called it 3,927 times in its tools variant but only 51 times in its both variant, and nano 3,734 and 745 times.
 
-Not every model ran every variant: Claude Opus 5 ran only the plain variant because of its cost, and qwen3.5:4b ran plain and tools (seed 0 only for tools), with reasoning only as a 10-day sample because in smoke tests it never finished thinking within its token budget; gemma4:e4b, GPT-5 nano and Claude Haiku 5.5 ran all four variants. The two supplementary gemma4:26b models are not part of the five published models: gemma4_26b ran plain and tools, and gemma4_26b_7k (a larger thinking budget) ran reasoning and both on seed 0 only. 
-Prices, settings and run counts for each model are on the [Models and costs](models.qmd) page.
+Not every model ran every variant: Claude Opus 5 ran only the plain variant because of its cost, and qwen3.5:4b ran plain and tools (seed 0 only for tools), with reasoning only as a 10-day sample because in smoke tests it never finished thinking within its token budget; gemma4:e4b, GPT-5 nano and Claude Haiku 5.5 ran all four variants. The two supplementary gemma4:26b models are not part of the five published models: gemma4_26b ran plain and tools, and gemma4_26b_7k (a larger thinking budget) ran reasoning and both on seed 0 only.
+Exact settings for every model are in `configs/models.json`, and prices, settings and run counts are on the [Models and costs](models.qmd) page.
 
 ## Baselines
 
@@ -259,7 +260,7 @@ We do not keep a running chat history. Every day the prompt is rebuilt from scra
 
 ## Differences between models that the reader must know
 
-The harness is identical for every model, but the settings below differ and the results depend on them. This table is facts, not prose; the instruction box under it says what to write.
+The harness is identical for every model, but the settings below differ and the results depend on them.
 
 | Setting | Local (qwen3.5:4b, gemma4:e4b, gemma4:26b) | gpt-5-nano | claude-haiku-5-5 | claude-opus-5 |
 |---|---|---|---|---|
@@ -272,20 +273,6 @@ The harness is identical for every model, but the settings below differ and the 
 | Seeds at 63 days | 2 (1 for qwen3.5 tools, 26b 7k) | 5 | 5 | 1 |
 | Cost | $0 (hardware time only) | $7.50 | $10.57 | $14.53 |
 
-: Settings that differ between models (verify each cell against `configs/models.json` before publishing). {#tbl-model-settings}
+: Settings that differ between models. {#tbl-model-settings}
 
 Two protocol facts apply to everything above. First, every final tools and both run (all models) used the daily one-line tool reminder; the earlier Haiku runs without it are kept only as a control in `results/official_tools_prompt_v0/`. Second, the tool results of Haiku, nano and the local models were produced before the sandbox received the per-day `info` history, so in market M5 their Python tool could not read the earnings (EPS) history; the 20-day prompt window still showed the current `info`. This was documented and not re-run (design bible v0.8).
-
-::: {.callout-warning title="WRITE BY HAND · Paragraph: what differed between models (5 sentences)"}
-1. **Sentence 1.** Say that the harness, rules, markets, prices and prompt wording were identical for every model and name the one exception (nano's retry hint after a truncated reply), pointing at @tbl-model-settings.
-2. **Sentence 2.** Say that "reasoning off" and "reasoning on" are implemented by each provider's own switch, so they are comparable in intent but not identical in mechanism, and that token ceilings differ because reasoning models spend tokens before answering.
-3. **Sentence 3.** Say that the local models ran on different hardware (laptop and cloud GPUs) with sampling temperature 0.6, so their runs are repeatable by seed but not guaranteed identical across machines.
-4. **Sentence 4.** Say the tools protocol gap: tool runs for Haiku, nano and the local models could not read the M5 EPS history through the sandbox, and this was documented rather than re-run for budget reasons; say which market this can affect (M5 only) and which variants (tools, both).
-5. **Sentence 5.** Say where the exact settings live (`configs/models.json`) and that the supplementary gemma4:26b models are extra rows, never part of the five-model comparison.
-:::
-
-::: {.callout-warning title="WRITE BY HAND · Paragraph: what the tool does and does not give the agent (3 sentences)"}
-1. **Sentence 1.** Describe the tool in one sentence: the model replies with a JSON object holding Python code, the code runs in a resource-limited subprocess over the full price history (and, where it exists, the daily `info` history), and the printed output is returned before the model answers.
-2. **Sentence 2.** Say that the tool is provider-neutral (the model reads and writes plain JSON, no provider function-calling feature), so every provider uses the same mechanism.
-3. **Sentence 3.** Say how often the tool was actually called (Results page, reliability table) and that a model may skip it; use of the tool is therefore part of what is measured.
-:::
