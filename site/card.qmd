@@ -64,13 +64,12 @@ Each price process was written from a known generator, so the “right behavior�
 
 : Related benchmarks and how this one differs. {#tbl-related}
 
-::: {.callout-warning title="WRITE BY HAND · Card paragraph 4: related work and positioning (5 sentences)"}
-1. **Sentence 1.** Say what existing trading benchmarks do (real data, short or long windows) and cite them.
-2. **Sentence 2.** Say the gap they leave in your own words, without the phrases the prose rules forbid: the right action is unknown on real data, so failures cannot be explained.
-3. **Sentence 3.** Say what a synthetic benchmark adds: known truth, controlled scenarios, repeatable seeds, cheap cost; cite [@cummins2026gardenbench] for reporting cost and run time beside scores.
-4. **Sentence 4.** Say what it gives up: realism, and say the two kinds of benchmark are complements.
-5. **Sentence 5.** Say that the statistical reporting follows recommendations for evaluations [@miller2024errorbars] and the bootstrap [@efron1979bootstrap], that runs are recorded so they can be repeated [@biderman2024lessons], and that the four variants follow the move from scoring a model to scoring a model with its scaffold and tools [@chen2026emerging].
-:::
+Existing trading benchmarks like StockBench [@chen2025stockbench] and InvestorBench [@li2024investorbench] let LLM agents trade on real price histories, from a few recent months of stock prices to historical data on stocks, crypto, and ETFs.
+However, no one knows what the right trade was on real data, so when an agent loses money it is hard to tell whether it made a bad decision or whether there was simply nothing to gain in the market during that time.
+Using a synthetic benchmark gives us a known best response for each case, scenarios we control, seeds that reproduce the same prices, and a low cost, which we report in our results along with run times, as GardenBench suggests [@cummins2026gardenbench].
+What our approach gives up is realism, since our markets are built from a few designed price processes with no order book, taxes, or news, so we see the two kinds of benchmarks as complements, where real data shows how an agent does in actual markets, and synthetic data shows why.
+For the statistics we follow recommendations for reporting evaluations [@miller2024errorbars] and use the bootstrap [@efron1979bootstrap], and we keep every run's results, transcripts, and seeds so it's reproducible [@biderman2024lessons].
+The four variants reflect the shift from scoring a model alone to scoring a model together with its scaffold and tools [@chen2026emerging].
 
 ## Benchmark lifecycle checklist
 
