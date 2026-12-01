@@ -226,3 +226,13 @@ def test_table_one_marks_exactly_the_agents_above_every_baseline(data):
         "Claude Haiku 5.5, reasoning", "Claude Haiku 5.5, reasoning + tools"])
     assert "*" not in H.perf_table(df, 63).data          # off by default, and never on a baseline row
     assert all("*" not in line for line in t.splitlines() if any(b in line for b in ("Cash only", "Buy and hold", "Rebalanced", "Price-weighted", "Random")))
+
+
+def test_card_cites_the_new_benchmarks_and_the_bibliography_has_them():
+    card = (ROOT / "site" / "card.qmd").read_text()
+    bib = (ROOT / "site" / "references.bib").read_text()
+    for key in ("fan2025aitrader", "qian2025agentmarketarena", "yu2025livetradebench", "zhu2026ktdfin",
+                "zhang2026alphaforgebench", "xue2026execution", "zeng2025futurex", "li2025finsaber", "chen2025stockbench"):
+        assert f"@{key}" in card and f"{{{key}," in bib, key
+    for arxiv in ("2512.10971", "2510.11695", "2511.03628", "2605.28359", "2602.18481", "2610.05077", "2407.06567", "2508.11987"):
+        assert arxiv in bib, arxiv

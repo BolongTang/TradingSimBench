@@ -15,7 +15,7 @@ We ran TradingSimBench as a small-scale experiment under a $50 budget. Every con
 | Design | **Extended markets (M6–M10) are not in the official plan** | `docs/markets.md` | run M6–M10 on any model | modest |
 | Realism | **Cases may be too simple.** Mostly GBM-like or scripted processes; no order book, no news richness beyond templated headlines | `markets/cases.py` | richer generators, real-data replay | engineering time |
 | Realism | **Not representative of real markets.** No volatility smile, no microstructure, no correlation breakdowns beyond a single factor, no regulation beyond margin and caps | `design_bible.txt` section 9 | calibrate to data | substantial |
-| Realism | **Same-day fills at quoted prices, infinite liquidity except one case, no bid/ask, no borrow fees, no taxes** | `engine.py` | add frictions | engineering time |
+| Realism | **Same-day fills at quoted prices, infinite liquidity except one case, no bid/ask, no borrow fees, no taxes.** A study on synthetic paths found that fill and slippage conventions can change the ranking of trading policies over short horizons [@xue2026execution]; we did not test this for our rankings | `engine.py` | add frictions; rerun a subset under a spread and impact setting | engineering time |
 | Realism | **Case 11 (options), futures, swaps, multi-agent play not implemented** | `todo.txt` F1–F3 | implement | substantial |
 | Realism | **Composite markets blur attribution:** a result in M4 cannot be assigned to one case | `composites.py` | run single cases (supported) | small |
 | Method | **IC-B is very harsh at 756 days** (cash-only ruined at day 252; all passive baselines ruined) | `docs/initial_conditions.md` | soften the living-cost rule | none |
