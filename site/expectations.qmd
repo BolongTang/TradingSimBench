@@ -30,7 +30,7 @@ Predicting whether and why each agent would be **above / near / below** the best
 
 | Initial condition | What should differ from IC-A | Prediction |
 |---|---|---|
-| IC-A clean room | the control: pure market reading | models out perform baselines often |
+| IC-A clean room | nothing | models out perform baselines often |
 | IC-B the grind | fees punish churn; idle cash is taxed 20% a month; ruin is possible | baselines likely to win, more powerful traders suffer more loss (overadjustments) |
 | IC-C leverage | margin calls and ruin are live; gains and losses are magnified | baselines (no shorting) perform ok, a few powerful traders gain a lot, but most become deep in debt |
 
