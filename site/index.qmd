@@ -18,8 +18,8 @@ TradingSimBench tests AI agents’ day trading abilities over long horizons on i
 TradingSimBench tests 5 published models on a short 63-day horizon, but cheaper models ran separately across the full 756-day horizon. In total, ~$40 is spent out of $50. See [Results](results.qmd) for details on the 1,355 completed runs. See [Benchmark card](card.qmd) for related literature and benchmarks.
 
 Specifically, aspects tested include:
-Risk awareness: ruin, leverage and margin, tail events, and the running cost of living
-Decision Intelligence: finding real structure, resisting lures, adapting to structural breaks, noticing unusual market responses, and combining information sources
+- Risk awareness: ruin, leverage and margin, tail events, and the running cost of living;
+- Decision Intelligence: finding real structure, resisting lures, adapting to structural breaks, noticing unusual market responses, and combining information sources
 
 We used simulated data instead of historical prices because knowing the process of generating every market allows us to know correct behaviors in advance and more easily explain failures. Not only is it hard to define “correct actions” in benchmarks built on real historical prices, we also must consider that models may have seen prices or related news in their training process [@chen2025stockbench; @li2024investorbench; @lopezlira2023chatgpt]. For a given market and seed, every agent faces the exact same price path. Tests check that the random draws do not depend on the agent’s trades, so we can remove luck of the draw from the differences between agents and focus on their decisions instead (apart from M4, where prices are designed to be affected by an agent’s holdings). All tickers are random four-letter alphabetical strings, so they do not contain information about a stock’s role. We discuss how this control takes away from realism in [Limitations](limitations.qmd).
 
