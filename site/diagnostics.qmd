@@ -82,14 +82,14 @@ Whether the models are configured as well as they can be is an open question tha
 
 The cheapest informative experiments, in order, are: (1) a format-example on and off comparison for nano and Haiku plain (configuration `configs/ab_example.json`, estimated under $1; no results from it are in the repository); (2) a version of the prompt that states the account's leverage in plain numbers each day (it already shows net worth and cash; add gross exposure and the remaining borrowing and short room); (3) Opus plain on IC-C with one more seed (about $5). None was run: about $10 of the $50 cap remains.
 
-## Did the benchmark measure long-horizon trading decision making?
+## Did the benchmark measure long-horizon trading decision-making?
 
 Only partly, and the site should say so.
 
-* **What it measures well.** Whether an agent that sees prices and account status each day keeps its accounts within the rules, avoids ruin, holds sensible exposure under fees and costs, and can profit from simple, learnable structure over about three months. The paired design (same prices for every agent, five baselines in every cell) makes failures traceable.
+* **What it measures well.** Whether an agent that sees prices and account status each day keeps its accounts within the rules, avoids ruin, holds sensible exposure under fees and costs, and can profit from a simple, learnable structure over about three months. The paired design (same prices for every agent, five baselines in every cell) makes failures traceable.
 * **What it measures weakly.**
     * *Long horizon.* The cross-model comparison is at 63 days. The 756-day runs are plain only, one seed, two models; no model with reasoning or tools ran them. Events that need years (compounding, regime breaks, survival under a living cost) appear only in those 30 runs.
-    * *Planning.* The agent is stateless, so "long horizon" means many independent daily decisions, not a plan carried across time.
+    * *Planning.* The agent is stateless, so "long horizon" for a plain variant means many independent daily decisions (and seeing a limited amount of history), not a plan carried across time; for a tool variant the model can make use of the full history, but there is still no overarching strategy that spans multiple days.
     * *Decision intelligence.* Few agents exploited the designed structure: the twin-stock spread in M1 is held in small amounts by most agents, while the best response for that market earns many times the baseline (see [Best response](best_response.qmd)).
 * **What dominates the scores.** The level of exposure (cash against stocks), the choice of market (M2 and M4 produce most outliers), and the rules of the initial condition (IC-B punishes idle cash). With 15 cells and one to five seeds each, these swamp differences between models in most comparisons.
 
