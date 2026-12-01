@@ -84,7 +84,7 @@ H.fig_variant_effects(df, cdays)
 ### Tools results
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2e: what to say about the tools results (3 sentences)"}
-1. **Sentence 1.** Say how often each model called the tool (reliability table) and that every final tools and both run used the daily reminder line.
+1. **Sentence 1.** Say how often each model called the tool (the last column of the reliability table: Haiku 5.5 tools 52 calls per run, nano tools 50, Gemma 4 e4b tools 1.4, Qwen 3.5 tools 0.9, and for the reasoning + tools variants 0.7 for Haiku, 9.9 for nano, 13.7 for Gemma 4 e4b) and that every final tools and both run used the daily reminder line.
 2. **Sentence 2.** Say that the tool results for Haiku, nano and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool; the prompt still showed the recent window.
 3. **Sentence 3.** Say that this was documented and not re-run, and that it can only affect the M5 column of the tools and both variants.
 :::
@@ -359,7 +359,7 @@ both − reasoning.
 
 ```{python}
 #| label: tbl-reliability
-#| tbl-cap: "Reliability by agent at the common horizon: days on which no valid portfolio was produced (fallback), orders re-asked after an error (retries), forced liquidations per run, and mean maximum drawdown."
+#| tbl-cap: "Reliability by agent at the common horizon: days on which no valid portfolio was produced (fallback), orders re-asked after an error (retries), forced liquidations per run, mean maximum drawdown, and Python tool calls per run (tools and both variants only; the limit is three calls a day, 189 over 63 days)."
 H.reliability_table(df, cdays)
 ```
 

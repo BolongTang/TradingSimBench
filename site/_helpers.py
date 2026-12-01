@@ -136,7 +136,7 @@ def result_sources() -> tuple[Path, ...]:
 
 def load() -> pd.DataFrame:
     cols = ["label", "model", "variant", "ic", "market", "seed", "days", "status", "score", "ret", "ruined",
-            "ruin_day", "days_played", "max_dd", "fees", "retries", "fallbacks", "margin_calls", "usd", "nw"]
+            "ruin_day", "days_played", "max_dd", "fees", "retries", "fallbacks", "margin_calls", "usd", "nw", "tool_calls"]
     rows = []
     for source in result_sources():
         if not source.exists():
@@ -156,7 +156,8 @@ def load() -> pd.DataFrame:
                 ruined=bool(r.get("ruined", False)), ruin_day=r.get("ruin_day"), days_played=r.get("days_played", np.nan),
                 max_dd=r.get("max_drawdown", np.nan), fees=r.get("fees_paid", np.nan),
                 retries=r.get("n_invalid_retries", np.nan), fallbacks=r.get("n_invalid_fallbacks", np.nan),
-                margin_calls=r.get("margin_calls", np.nan), usd=r.get("run_usd", 0.0), nw=r.get("nw_history")))
+                margin_calls=r.get("margin_calls", np.nan), usd=r.get("run_usd", 0.0), nw=r.get("nw_history"),
+                tool_calls=(r.get("usage") or {}).get("tool_calls", np.nan)))
     df = pd.DataFrame(rows, columns=cols)
     completed = df["status"].eq("ok")
     run_key = ["label", "ic", "market", "seed", "days"]
@@ -296,13 +297,15 @@ def reliability_table(df: pd.DataFrame, days: int):
     o = o[o["model"] != "baseline"] if len(o) else o
     rows = [r for r in rows_for(days, o) if not r.startswith("baseline")]
     out = pd.DataFrame(DASH, index=pd.Index(rows, name="agent"),
-                       columns=["Fallback days per 100 days", "Retries per 100 days", "Margin calls per run", "Mean maximum drawdown"])
+                       columns=["Fallback days per 100 days", "Retries per 100 days", "Margin calls per run", "Mean maximum drawdown",
+                                "Tool calls per run"])
     if len(o):
         for lab, g in o.groupby("label"):
             if lab in out.index:
                 d = g["days_played"].sum()
                 out.loc[lab] = [f"{100 * g['fallbacks'].sum() / d:.1f}", f"{100 * g['retries'].sum() / d:.1f}",
-                                f"{g['margin_calls'].mean():.2f}", f"{g['max_dd'].mean():.0%}"]
+                                f"{g['margin_calls'].mean():.2f}", f"{g['max_dd'].mean():.0%}",
+                                f"{g['tool_calls'].mean():.1f}" if g["variant"].isin(["tools", "both"]).all() else DASH]
     return _md(out)
 
 
