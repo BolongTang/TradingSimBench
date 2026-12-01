@@ -4,8 +4,6 @@ title: "Changelog"
 
 The design bible (`design_bible.txt`) is the rulebook the code answers to; this page lists its versions in one line each, then the releases of results. Dates are from the bible and the commit history.
 
-*Drafted from the bible's changelog; rewrite as you see fit.*
-
 ## Design versions
 
 | Date | Version | What changed |
