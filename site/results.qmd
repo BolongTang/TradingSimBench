@@ -50,15 +50,13 @@ IC-C: buy and hold +1.8% (25 runs);
 
 Notably, all the best agents beat the corresponding best baselines by IC, except for Gemma 4 e4b tools on IC-C (+1.1% < +1.8%). The advantage of active trading is most apparent in IC-A (+10.5% and +8.3% against +2.6%), which is reasonable, since IC-A has no trading fee like IC-B (which punishes overtrading) nor borrowing or shorting like IC-C (which may produce catastrophic losses). 
 
-We observe that by average performance across each group's variants, the ordering is the same across all three ICs: Cheap APIs > Open weight > Opus, every time.
+We observe that by average performance across each group's variants, the Cheap APIs rank first in all three ICs, while the order of the other two groups is not the same: Opus ranks last in IC-A and IC-C and between the small local models and the Cheap APIs in IC-B. The two supplementary Gemma 4 26B models are shown separately and are not part of the five-model comparison; counting them with the small local models would put Opus last in IC-B as well.
 
-| IC | Open weight avg | Cheap APIs avg | Opus |
-|:---|---:|---:|---:|
-| IC-A (Clean room) | +1.1% (n=10) | +1.75% (n=8) | -9% |
-| IC-B (The grind) | -29.5% (n=10) | -25.9% (n=8) | -30% |
-| IC-C (Leverage) | -8.7% (n=10) | -3.1% (n=8) | -32% |
-
-: Average return by model class and IC {#tbl-avg-by-class}
+```{python}
+#| label: tbl-avg-by-class
+#| tbl-cap: "Average return by model class and initial condition at the common horizon: the unweighted mean, over each class's variants, of each variant's mean return pooled over markets and seeds. Opus has one variant and one seed."
+H.class_average_table(df, cdays)
+```
 
 However, we must emphasize that the rankings of individual models are not stable across ICs, because each IC reveals a different set of strengths and weaknesses. This ordering difference is evidenced by the weak rank correlation of the 19 agents’ mean returns: 0.28 between IC-A and IC-B, 0.31 between IC-A and IC-C, and −0.20 between IC-B and IC-C. 
 

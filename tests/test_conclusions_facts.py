@@ -202,3 +202,15 @@ def test_best_response_share_of_gain(data):
                 shares[(ic, m)] = r.best_llm.iloc[0] / g.ret.mean()
     assert round(max(shares.values()), 2) == 0.56 and max(shares, key=shares.get) == ("IC-A", "M5")
     assert shares[("IC-B", "M2")] < 0 and round(refs[(refs.ic == "IC-B") & (refs.market == "M2")].best_llm.iloc[0], 2) == -0.07
+
+
+def test_class_average_table_matches_text(data):
+    df, o, L = data
+    tbl = H.class_average_table(df, 63).data.replace("-", "-")
+    for token in ("+1.3% (6 variants)", "-35.1% (6 variants)", "-5.5% (6 variants)", "+1.8% (8 variants)", "-26.1% (8 variants)",
+                  "-3.1% (8 variants)", "-9.3% (1 variant)", "-30.1% (1 variant)", "-31.8% (1 variant)"):
+        assert token in tbl, token
+    for token in ("+1.8% against +1.3%", "-26.1% against -35.1%", "-3.1% against -5.5%", "-29.4%"):
+        assert token in TEXT, token
+    results = (ROOT / "site" / "results.qmd").read_text()
+    assert "H.class_average_table(df, cdays)" in results and "Open weight avg" not in results

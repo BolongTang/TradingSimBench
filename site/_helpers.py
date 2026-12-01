@@ -647,6 +647,28 @@ def variant_effect_ci_table(df: pd.DataFrame, days: int):
     return _md(out)
 
 
+def class_average_table(df: pd.DataFrame, days: int):
+    """Mean return by model class and initial condition: the unweighted mean over a class's variants of each variant's
+    mean return (pooled over markets and seeds). The supplementary Gemma 4 26B models are a separate column."""
+    o = _sel(df, days)
+    o = o[o["model"] != "baseline"] if len(o) else o
+    classes = [("Small local models (Qwen 3.5, Gemma 4 e4b)", ("qwen35", "gemma4")),
+               ("Cheap API models (GPT-5 nano, Claude Haiku 5.5)", ("nano", "haiku")),
+               ("Claude Opus 5", ("opus",)),
+               ("Supplementary: Gemma 4 26B (both budgets)", ("gemma4_26b", "gemma4_26b_7k"))]
+    out = pd.DataFrame(DASH, index=pd.Index([IC_NAMES[i] for i in ICS], name="Initial condition"), columns=[c for c, _ in classes])
+    if len(o):
+        v = o.groupby(["model", "variant", "ic"])["ret"].mean().reset_index()
+        for name, models in classes:
+            g = v[v["model"].isin(models)]
+            for ic in ICS:
+                x = g[g["ic"] == ic]
+                if len(x):
+                    n = x[["model", "variant"]].drop_duplicates().shape[0]
+                    out.loc[IC_NAMES[ic], name] = f"{100 * x['ret'].mean():+.1f}% ({n} variant{'s' if n != 1 else ''})"
+    return _md(out)
+
+
 def opus_vs_table(df: pd.DataFrame, days: int = 63):
     """Opus plain against every other plain model, seed 0 only (the one seed Opus ran), paired by IC and market."""
     o = _sel(df, days)
