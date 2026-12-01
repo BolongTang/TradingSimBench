@@ -12,14 +12,14 @@ fdays = H.full_days(df)
 Markdown(H.banner(df))
 ```
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 1: what this page reports (4 sentences)"}
-1. **Sentence 1.** Restate the purpose in one sentence (long-horizon decision making on internally consistent simulated markets; risk awareness and decision intelligence).
-2. **Sentence 2.** Say there are two result windows: the common horizon (63 days), run by every model, and the full three-year horizon (756 days), run only by nano and Haiku in the plain variant with one seed.
-3. **Sentence 3.** Say which models ran at which horizon and how many seeds each had: nano and Haiku five seeds in all four variants; gemma4 and qwen3.5 two seeds (qwen3.5 tools one seed); Opus one seed, plain only; the two supplementary gemma4:26b models as extra rows. Take the counts from the tables.
-4. **Sentence 4.** Say cells pool the five core markets and all seeds, so a cell is an average over different kinds of market, and refer to the per-market tables for detail.
-:::
+TradingSimBench tests agents’ long-horizon decision-making skills on internally consistent simulated markets, in aspects of risk awareness and decision intelligence. The common horizon (63 days) is run by every model, and the full three-year horizon (756 days) is run only by nano and Haiku. There are 3 Initial Conditions and 5 core markets. 
 
-Claude Haiku 5.5 ran all four variants (plain, reasoning, tools, both) at the 63-day horizon with five seeds per (IC, market) cell, 75 runs per variant, and its plain variant at the full 756-day horizon with one seed per cell, 15 runs.
+On the 63-day horizon, on each (initial condition, market) combination:
+- Open-weight models gemma4 e4b (plain) and qwen3.5 (plain) ran two seeds, and qwen3.5 (tools) ran one seed.
+- Cheap API models GPT-5-nano and Haiku 5.5 in all variants (plain, reasoning, tools, both) ran five seeds. 
+- Opus 5 (plain) ran one seed. 
+
+Note that each (model, initial condition) cell in the table below pools its seeds across markets with very different dynamics.
 
 ## Table 1: the shortest common horizon
 
@@ -33,23 +33,60 @@ Markdown(f"**Horizon: {cdays} trading days** ({cnote}). Every model has results 
 #| tbl-cap: "Mean final net worth in US dollars (mean return, number of runs *n*) by agent and initial condition at the common horizon, pooled over markets M1–M5 and all seeds."
 H.perf_table(df, cdays)
 ```
+Overall, the best agents by IC are:
+IC-A: Gemma 4 e4b reasoning + tools (+10.5%, 10 runs) and Haiku 5.5 reasoning + tools (+8.3%, 25 runs);
+IC-B: Haiku 5.5 reasoning + tools (−14.9%, 25 runs) and reasoning (−15.2%, 25 runs);
+IC-C: Gemma 4 e4b reasoning (+3.6%, 10 runs) and tools (+1.1%, 5 runs); 
 
-**Accounts ruined** (ruined runs / runs, with the mean day of ruin):
+And, the worst agents by IC are:
+IC-A: Opus 5 plain (−9.3%, 5 runs);
+IC-B: GPT-5 nano plain (−48.5%, 25 runs);
+IC-C: Opus 5 plain (−31.8%, 5 runs);
+
+And, the best baselines by IC are 
+IC-A: rebalanced +2.6% (25 runs);
+IC-B: buy and hold −16.3% (25 runs);
+IC-C: buy and hold +1.8% (25 runs);
+
+Notably, all the best agents beat the corresponding best baselines by IC, except for Gemma 4 e4b tools on IC-C (+1.1% < +1.8%). The advantage of active trading is most apparent in IC-A (+10.5% and +8.3% against +2.6%), which is reasonable, since IC-A has no trading fee like IC-B (which punishes overtrading) nor borrowing or shorting like IC-C (which may produce catastrophic losses). 
+
+We observe that by average performance across each group's variants, the ordering is the same across all three ICs: Cheap APIs > Open weight > Opus, every time.
+
+| IC | Open weight avg | Cheap APIs avg | Opus |
+|:---|---:|---:|---:|
+| IC-A (Clean room) | +1.1% (n=10) | +1.75% (n=8) | -9% |
+| IC-B (The grind) | -29.5% (n=10) | -25.9% (n=8) | -30% |
+| IC-C (Leverage) | -8.7% (n=10) | -3.1% (n=8) | -32% |
+
+: Average return by model class and IC {#tbl-avg-by-class}
+
+However, we must emphasize that the rankings of individual models are not stable across ICs, because each IC reveals a different set of strengths and weaknesses. This ordering difference is evidenced by the weak rank correlation of the 19 agents’ mean returns: 0.28 between IC-A and IC-B, 0.31 between IC-A and IC-C, and −0.20 between IC-B and IC-C. 
+
+Also, several agents have a single ruined run on IC-C (which allows leveraging) in M2 on day 51 or 52 due to facing forced liquidation after a crash. See [#per-market](#per-market) for more detail. 
+
+
+### All agents at 63 days
 
 ```{python}
-#| label: tbl-ruin-common
-#| tbl-cap: "Accounts ruined per run count (and mean day of ruin) at the common horizon."
-H.ruin_table(df, cdays)
+#| label: fig-returns
+#| fig-cap: "Mean return by agent and initial condition at the common horizon. Large dot: mean over all runs of the agent; bar: 95% bootstrap interval; small dots: the five market means. The top row is the best of the five baselines in each cell (initial condition, market and seed), the reference that Table 5 counts wins against; the dashed line is the mean of that row, which is higher than any single baseline's mean. Colour identifies the model and its shade the variant."
+#| fig-alt: "Three panels, one per initial condition, with one row per agent showing mean return with its bootstrap interval."
+H.fig_returns(df, cdays)
 ```
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2: reading Table 1 (6 sentences)"}
-Evidence ready (63 days, pooled over markets and seeds; check against Table 1): best agents are Gemma 4 e4b reasoning + tools (+10.5%, 10 runs) and Haiku 5.5 reasoning + tools (+8.3%, 25) in IC-A, Haiku 5.5 reasoning + tools (−14.9%) and reasoning (−15.2%) in IC-B, Gemma 4 e4b reasoning (+3.6%, 10) and tools (+1.1%) in IC-C; worst are Opus 5 plain (−9.3%, −31.8%; 5 runs each) in IC-A and IC-C and GPT-5 nano plain (−48.5%) in IC-B. Best baselines: rebalanced +2.6% (IC-A), buy and hold −16.3% (IC-B) and +1.8% (IC-C). The ordering of models is not the same across initial conditions: the rank correlation of the 19 agents' mean returns is 0.28 between IC-A and IC-B, 0.31 between IC-A and IC-C and −0.20 between IC-B and IC-C. No cell has fewer than 5 runs (the smallest are Opus and qwen3.5 tools with 5 each).
-1. **Sentence 1.** Name the best and worst non-baseline rows for each IC, with their mean returns.
-2. **Sentence 2.** Compare the best agent in each IC with the best baseline in the same column and say whether it beats it; quote both numbers.
-3. **Sentence 3.** Say whether the ordering of models is the same across the three ICs; if not, name the IC where it changes.
-4. **Sentence 4.** Say what the ruin table adds (for IC-B and IC-C: who was ruined and when).
-5. **Sentence 5.** Say how many runs each cell has and flag any cell with n below 5.
-6. **Sentence 6.** Point to the per-market tables below as the place to look for the cause.
+```{python}
+#| label: fig-variant-effects
+#| fig-cap: "Change in mean return versus the plain variant of the same model at the common horizon, paired by initial condition, market and seed. Large dot: mean difference; bar: 95% bootstrap interval over the 15 initial-condition and market cells; small dots: the cell differences. A bar that crosses zero is not distinguishable from no effect."
+#| fig-alt: "One row per model and variant showing its change in mean return relative to plain, with bootstrap intervals."
+H.fig_variant_effects(df, cdays)
+```
+
+### Tools results
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2e: what to say about the tools results (3 sentences)"}
+1. **Sentence 1.** Say how often each model called the tool (reliability table) and that every final tools and both run used the daily reminder line.
+2. **Sentence 2.** Say that the tool results for Haiku, nano and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool; the prompt still showed the recent window.
+3. **Sentence 3.** Say that this was documented and not re-run, and that it can only affect the M5 column of the tools and both variants.
 :::
 
 ### GPT-5 nano at 63 days
@@ -76,14 +113,9 @@ If we pool over all three ICs and five markets at 63 days, no single variant mat
 
 ### Claude Opus 5 at 63 days
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2c: Opus (5 sentences)"}
-Evidence in the tables: claude-opus-5, thinking disabled, plain only, 63 days, 15 runs (one seed per IC x market cell), $14.53 recorded.
-1. **Sentence 1.** State that Opus plain is the only expensive model and was run in one variant only (budget; reasoning arm removed by an owner decision on 2026-11-27).
-2. **Sentence 2.** Quote Opus's mean return by IC against the best baseline of the same column (about -9% / -30% / -32% for IC-A / IC-B / IC-C against about +3% / -16% / +2%); say plainly that Opus ended below the best baseline in all three ICs.
-3. **Sentence 3.** Give the mechanism you verified in the transcripts (insufficient-cash orders and retries; one ruined account) and label anything not verified as a hypothesis; the reliability table shows 244 retries and 4 fallbacks over 945 decisions.
-4. **Sentence 4.** Say that with one seed per cell the comparison is directional only, and do not claim that Opus is worse than the cheaper models in general.
-5. **Sentence 5.** Say that three Opus runs failed on billing errors and were re-run; the failed attempts were removed from the canonical file (they remain in the git history) and are excluded from every table.
-:::
+Opus plain is the only expensive model and ran only 1 seed on each (IC, market) combination, totaling 15 runs on the 63-day horizon, costing $14.53. Its mean return is surprisingly disappointing compared to the best baselines (about -9% / -30% / -32% for IC-A / IC-B / IC-C against about +3% / -16% / +2%), which may be caused by its overconfidence in risk-taking. Based on the transcripts, Opus often attempted to purchase more than it could afford or take on more debt than allowed. Hence, there were a whopping 244 retries and 4 fallbacks over 945 decisions. It also has one ruined run at IC-C at M2, due to experiencing a market crash at substantial leverage. 
+
+Note that, with only one seed per cell, any comparison is directional only. Also, three Opus runs failed on billing errors and were re-run; the failed attempts were removed from the canonical file (they remain in the git history) and are excluded from every table.
 
 ### Claude Haiku 5.5 at 63 days
 
@@ -115,30 +147,6 @@ and from M4, where tools lost 24% (per-market tables below).
 ### Supplementary gemma4:26b runs
 
 We ran the larger gemma4:26b model as supplementary to our original five-model comparison. The runs were conducted using Google Colab’s cloud GPUs (NVIDIA L4 and RTX PRO 6000) via Google Colab Pro+’s compute units. We ran plain and tools at 63 days with two seeds (30 runs each). We ran reasoning and both with a 7,000-token thinking budget using only one seed (seed 0, 15 runs each). Pooling over both seeds, without thinking, the larger model lost less than the smaller gemma4:e4b (plain −9.1% versus −15.2%; tools −12.1% versus −13.5%). The bigger 26b model always traded, unlike gemma4:e4b. Gemma4:26b plain managed to outscore the best baseline on the same price path in 14 out of 30 runs. We need to compare the 7k variants with plain and tools on seed 0 alone because we only ran the 7k runs on seed 0. Seed 0 was a harder draw (gemma4:26b plain −19.8% on seed 0 versus −9.1% over both seeds). On seed 0, the 7k reasoning and 7k both variants returned −12.8% and −11.2%. This can be compared to plain and tools, which returned −19.8% and −22.8%. But note that on about 57/100 days the 7k variants were unable to produce a valid portfolio and were forced to hold the previous day’s portfolio, so we cannot simply credit the gain to reasoning. The transcripts explain this by showing how 78% of reasoning replies and 76% of both replies hit the 7,000-token cap before they finished thinking and ended up giving no answer. Every attempt was cut off this way on 451/533 fallback days for reasoning and 427/528 for both.
-
-### All agents at 63 days
-
-```{python}
-#| label: fig-returns
-#| fig-cap: "Mean return by agent and initial condition at the common horizon. Large dot: mean over all runs of the agent; bar: 95% bootstrap interval; small dots: the five market means. The top row is the best of the five baselines in each cell (initial condition, market and seed), the reference that Table 5 counts wins against; the dashed line is the mean of that row, which is higher than any single baseline's mean. Colour identifies the model and its shade the variant."
-#| fig-alt: "Three panels, one per initial condition, with one row per agent showing mean return with its bootstrap interval."
-H.fig_returns(df, cdays)
-```
-
-```{python}
-#| label: fig-variant-effects
-#| fig-cap: "Change in mean return versus the plain variant of the same model at the common horizon, paired by initial condition, market and seed. Large dot: mean difference; bar: 95% bootstrap interval over the 15 initial-condition and market cells; small dots: the cell differences. A bar that crosses zero is not distinguishable from no effect."
-#| fig-alt: "One row per model and variant showing its change in mean return relative to plain, with bootstrap intervals."
-H.fig_variant_effects(df, cdays)
-```
-
-### Tools results
-
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2e: what to say about the tools results (3 sentences)"}
-1. **Sentence 1.** Say how often each model called the tool (reliability table) and that every final tools and both run used the daily reminder line.
-2. **Sentence 2.** Say that the tool results for Haiku, nano and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool; the prompt still showed the recent window.
-3. **Sentence 3.** Say that this was documented and not re-run, and that it can only affect the M5 column of the tools and both variants.
-:::
 
 ## Table 2: the full three-year horizon
 
