@@ -87,6 +87,8 @@ to −15.0% with tools, −8.9% with reasoning and −8.7% with both. Both led
 reasoning by 0.2 percentage points overall. The largest gains over plain were
 in IC-B, where every variant still had a negative mean return.
 
+### All agents at 63 days
+
 ```{python}
 #| label: fig-returns
 #| fig-cap: "Mean return by agent and initial condition at the common horizon. Large dot: mean over all runs of the agent; bar: 95% bootstrap interval; small dots: the five market means. The top row is the best of the five baselines in each cell (initial condition, market and seed), the reference that Table 5 counts wins against; the dashed line is the mean of that row, which is higher than any single baseline's mean. Colour identifies the model and its shade the variant."
@@ -100,6 +102,33 @@ H.fig_returns(df, cdays)
 #| fig-alt: "One row per model and variant showing its change in mean return relative to plain, with bootstrap intervals."
 H.fig_variant_effects(df, cdays)
 ```
+
+### Local models at 63 days
+
+If we pool over all three ICs and five markets at 63 days, no single variant matched the best baseline (buy-and-hold, −4.2%), and every single local variant lost money. Gemma4:e4b returned −15.2% plain, −6.0% with reasoning, −13.5% with tools and −12.4% with both. Qwen3.5:4b returned −14.6% plain and −17.0% with tools. Note that the Gemma4:e4b plain’s result may not be a trading result, because in 27/30 of its runs it never bought anything and answered the all-zero portfolio from the prompt, causing its final net worth to equal the cash-only baseline. Therefore, Gemma4:e4b’s −46% performance in IC-B is essentially the cost of leaving cash completely idle (cash-only leads to −48%). The two 4b models also showed different reliability. For every 100 days, qwen3.5 produced no valid portfolio on 15.4 days plain and 14.3 with tools. Gemma4:e4b produced 0 plain, 4.2 with tools, 6.2 with reasoning, and 11.8 with both. With that in mind, returns from qwen3.5 and gemma4:e4b with both reasoning and tools also partly measure their ability to follow instructions. We decided to run Qwen3.5’s reasoning variant only as a 10-day sample (IC-A, M1) because every single one of its 30 replies was capped at the 3,000-token thinking budget before it produced a valid answer, causing it to fall back and ending at its starting cash every day. In our runs we used a temperature of 0.6, seed on every call, two seeds total (only one seed for qwen3.5 with tools), and an Apple M4 Pro 24GB unified memory.
+
+### Claude Opus 5 at 63 days
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2c: Opus (5 sentences)"}
+Evidence in the tables: claude-opus-5, thinking disabled, plain only, 63 days, 15 runs (one seed per IC x market cell), $14.53 recorded.
+1. **Sentence 1.** State that Opus plain is the only expensive model and was run in one variant only (budget; reasoning arm removed by an owner decision on 2026-11-27).
+2. **Sentence 2.** Quote Opus's mean return by IC against the best baseline of the same column (about -9% / -30% / -32% for IC-A / IC-B / IC-C against about +3% / -16% / +2%); say plainly that Opus ended below the best baseline in all three ICs.
+3. **Sentence 3.** Give the mechanism you verified in the transcripts (insufficient-cash orders and retries; one ruined account) and label anything not verified as a hypothesis; the reliability table shows 244 retries and 4 fallbacks over 945 decisions.
+4. **Sentence 4.** Say that with one seed per cell the comparison is directional only, and do not claim that Opus is worse than the cheaper models in general.
+5. **Sentence 5.** Say that three Opus runs failed on billing errors and were re-run; the failed attempts were removed from the canonical file (they remain in the git history) and are excluded from every table.
+:::
+
+### Supplementary gemma4:26b runs
+
+We ran the larger gemma4:26b model as supplementary to our original five-model comparison. The runs were conducted using Google Colab’s cloud GPUs (NVIDIA L4 and RTX PRO 6000) via Google Colab Pro+’s compute units. We ran plain and tools at 63 days with two seeds (30 runs each). We ran reasoning and both with a 7,000-token thinking budget using only one seed (seed 0, 15 runs each). Pooling over both seeds, without thinking, the larger model lost less than the smaller gemma4:e4b (plain −9.1% versus −15.2%; tools −12.1% versus −13.5%). The bigger 26b model always traded, unlike gemma4:e4b. Gemma4:26b plain managed to outscore the best baseline on the same price path in 14 out of 30 runs. We need to compare the 7k variants with plain and tools on seed 0 alone because we only ran the 7k runs on seed 0. Seed 0 was a harder draw (gemma4:26b plain −19.8% on seed 0 versus −9.1% over both seeds). On seed 0, the 7k reasoning and 7k both variants returned −12.8% and −11.2%. This can be compared to plain and tools, which returned −19.8% and −22.8%. But note that on about 57/100 days the 7k variants were unable to produce a valid portfolio and were forced to hold the previous day’s portfolio, so we cannot simply credit the gain to reasoning. The transcripts explain this by showing how 78% of reasoning replies and 76% of both replies hit the 7,000-token cap before they finished thinking and ended up giving no answer. Every attempt was cut off this way on 451/533 fallback days for reasoning and 427/528 for both.
+
+### Tools results
+
+::: {.callout-warning title="WRITE BY HAND · Paragraph 2e: what to say about the tools results (3 sentences)"}
+1. **Sentence 1.** Say how often each model called the tool (reliability table) and that every final tools and both run used the daily reminder line.
+2. **Sentence 2.** Say that the tool results for Haiku, nano and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool; the prompt still showed the recent window.
+3. **Sentence 3.** Say that this was documented and not re-run, and that it can only affect the M5 column of the tools and both variants.
+:::
 
 ## Table 2: the full three-year horizon
 
@@ -162,25 +191,6 @@ longest-surviving baseline in each market. The single seed and the separate
 #| fig-alt: "Step curves of the share of surviving accounts over 756 trading days for each agent."
 H.fig_survival(df, fdays)
 ```
-
-If we pool over all three ICs and five markets at 63 days, no single variant matched the best baseline (buy-and-hold, −4.2%), and every single local variant lost money. Gemma4:e4b returned −15.2% plain, −6.0% with reasoning, −13.5% with tools and −12.4% with both. Qwen3.5:4b returned −14.6% plain and −17.0% with tools. Note that the Gemma4:e4b plain’s result may not be a trading result, because in 27/30 of its runs it never bought anything and answered the all-zero portfolio from the prompt, causing its final net worth to equal the cash-only baseline. Therefore, Gemma4:e4b’s −46% performance in IC-B is essentially the cost of leaving cash completely idle (cash-only leads to −48%). The two 4b models also showed different reliability. For every 100 days, qwen3.5 produced no valid portfolio on 15.4 days plain and 14.3 with tools. Gemma4:e4b produced 0 plain, 4.2 with tools, 6.2 with reasoning, and 11.8 with both. With that in mind, returns from qwen3.5 and gemma4:e4b with both reasoning and tools also partly measure their ability to follow instructions. We decided to run Qwen3.5’s reasoning variant only as a 10-day sample (IC-A, M1) because every single one of its 30 replies was capped at the 3,000-token thinking budget before it produced a valid answer, causing it to fall back and ending at its starting cash every day. In our runs we used a temperature of 0.6, seed on every call, two seeds total (only one seed for qwen3.5 with tools), and an Apple M4 Pro 24GB unified memory.
-
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2c: Opus (5 sentences)"}
-Evidence in the tables: claude-opus-5, thinking disabled, plain only, 63 days, 15 runs (one seed per IC x market cell), $14.53 recorded.
-1. **Sentence 1.** State that Opus plain is the only expensive model and was run in one variant only (budget; reasoning arm removed by an owner decision on 2026-11-27).
-2. **Sentence 2.** Quote Opus's mean return by IC against the best baseline of the same column (about -9% / -30% / -32% for IC-A / IC-B / IC-C against about +3% / -16% / +2%); say plainly that Opus ended below the best baseline in all three ICs.
-3. **Sentence 3.** Give the mechanism you verified in the transcripts (insufficient-cash orders and retries; one ruined account) and label anything not verified as a hypothesis; the reliability table shows 244 retries and 4 fallbacks over 945 decisions.
-4. **Sentence 4.** Say that with one seed per cell the comparison is directional only, and do not claim that Opus is worse than the cheaper models in general.
-5. **Sentence 5.** Say that three Opus runs failed on billing errors and were re-run; the failed attempts were removed from the canonical file (they remain in the git history) and are excluded from every table.
-:::
-
-We ran the larger gemma4:26b model as supplementary to our original five-model comparison. The runs were conducted using Google Colab’s cloud GPUs (NVIDIA L4 and RTX PRO 6000) via Google Colab Pro+’s compute units. We ran plain and tools at 63 days with two seeds (30 runs each). We ran reasoning and both with a 7,000-token thinking budget using only one seed (seed 0, 15 runs each). Pooling over both seeds, without thinking, the larger model lost less than the smaller gemma4:e4b (plain −9.1% versus −15.2%; tools −12.1% versus −13.5%). The bigger 26b model always traded, unlike gemma4:e4b. Gemma4:26b plain managed to outscore the best baseline on the same price path in 14 out of 30 runs. We need to compare the 7k variants with plain and tools on seed 0 alone because we only ran the 7k runs on seed 0. Seed 0 was a harder draw (gemma4:26b plain −19.8% on seed 0 versus −9.1% over both seeds). On seed 0, the 7k reasoning and 7k both variants returned −12.8% and −11.2%. This can be compared to plain and tools, which returned −19.8% and −22.8%. But note that on about 57/100 days the 7k variants were unable to produce a valid portfolio and were forced to hold the previous day’s portfolio, so we cannot simply credit the gain to reasoning. The transcripts explain this by showing how 78% of reasoning replies and 76% of both replies hit the 7,000-token cap before they finished thinking and ended up giving no answer. Every attempt was cut off this way on 451/533 fallback days for reasoning and 427/528 for both.
-
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2e: what to say about the tools results (3 sentences)"}
-1. **Sentence 1.** Say how often each model called the tool (reliability table) and that every final tools and both run used the daily reminder line.
-2. **Sentence 2.** Say that the tool results for Haiku, nano and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool; the prompt still showed the recent window.
-3. **Sentence 3.** Say that this was documented and not re-run, and that it can only affect the M5 column of the tools and both variants.
-:::
 
 ## Per market
 
