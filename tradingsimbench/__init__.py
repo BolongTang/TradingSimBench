@@ -1,4 +1,4 @@
-"""TradingSimBench: synthetic agentic day-trading benchmark."""
+"""TradingSimBench: synthetic agentic daily-rebalancing benchmark."""
 from .config import EnvConfig
 from .engine import RunResult, simulate
 

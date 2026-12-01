@@ -6,7 +6,7 @@ This card follows the spirit of the BetterBench checklist [@reuel2024betterbench
 
 ## At a glance
 
-TradingSimBench is a synthetic day trading benchmark testing agents’ long-horizon risk awareness and decision intelligence. Each run’s score is the agent’s final net worth (cash + stock value - debt), and if a run ends in ruin, the score is zero. It resembles running a small trading account in the real world, but does so with synthetic markets. It simulates costs, interest, borrowing limits, and forced liquidation, but does not simulate order books, taxes, or news richness. Features such as multi-agent trading are to be added in future updates. 
+TradingSimBench is a synthetic daily rebalancing benchmark testing agents’ long-horizon risk awareness and decision intelligence. Each run’s score is the agent’s final net worth (cash + stock value - debt), and if a run ends in ruin, the score is zero. It resembles running a small trading account in the real world, but does so with synthetic markets. It simulates costs, interest, borrowing limits, and forced liquidation, but does not simulate order books, taxes, or news richness. Features such as multi-agent trading are to be added in future updates. 
 
 TradingSimBench is useful for teams and researchers for choosing and stress-testing agents. Most importantly, it simulates real-world patterns without using real market data, and it can provide correct answers. Agents are likely already familiar with real market data, which may introduce substantial data leakage during backtesting. TradingSimBench provides varying trading conditions and markets meant to elicit different strengths and weaknesses in models and show whether they beat passive baselines. 
 

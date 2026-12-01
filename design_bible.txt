@@ -398,3 +398,8 @@ CHANGELOG
                   (4) Site: figures use one hue per model and one lightness per variant, baselines have distinct grey
                       styles; new Reference pages (Cases and markets, Every cell, Market price paths, Best response,
                       Diagnostics); aggregation by market added next to aggregation by initial condition.
+2026-12-01  v0.8b TERMINOLOGY (no change to rules, prompts or scoring): the benchmark is described as a "daily rebalancing"
+                  benchmark (the agent chooses its whole portfolio once a day), not a "day trading" benchmark, in the
+                  site, README metadata and package description. The system prompt keeps the sentence "You are a day
+                  trader in an emerging market" because every published run used exactly that wording (prompt wording
+                  is part of the experiment, v0.3a); it is shown unchanged on the Method page.
