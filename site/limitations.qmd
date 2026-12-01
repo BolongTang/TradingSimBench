@@ -2,11 +2,7 @@
 title: "Limitations"
 ---
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 1: how to frame limitations (3 sentences)"}
-1. **Sentence 1.** Say that the benchmark is a small, budget-limited experiment, and say what that does to the strength of every conclusion.
-2. **Sentence 2.** Say limitations are grouped into design (what was tested), realism (what the markets are), and method (how it was run).
-3. **Sentence 3.** Say each limitation is stated with what would fix it and roughly what that would cost.
-:::
+We ran TradingSimBench as a small-scale experiment under a $50 budget. Every conclusion on this entire site is about five models under three initial conditions, under a handful of seeds. We recommend approaching the conclusions as evidence about the particular settings we used rather than the trading agents in general. Our limitations are grouped by what was tested, the markets we used, and how we made the runs. The below register provides for each limitation: pointer to the evidence in the repository, what would fix it, and what the rough cost would be.
 
 ## Limitations register
 
@@ -59,50 +55,10 @@ low to medium changes returns. The 756-day Nano run used plain only and one
 seed per market and initial condition, which limits what it can show about
 variant effects and market variability over three years.
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2: budget limits what was tested (6 sentences)"}
-Evidence ready: actual spend about $40 of $50 ($32.60 on published runs; planned $33.92); three initial conditions published, six more in the menu at `docs/initial_conditions.md`; five published models and two supplementary; plain-only 756-day runs for nano and Haiku. A reason a different initial condition could change the ranking: the correlation of the agents' mean returns across initial conditions is only 0.28 (IC-A with IC-B), 0.31 (IC-A with IC-C) and −0.20 (IC-B with IC-C). The next dollar: one more Opus IC-C seed costs about $5.
-This is the limitation the benchmark owner wants stated most clearly.
+We ran the experiment under a $50 cap. We ended up spending ~$40. We spent $32.60 on published runs, and the other $7.40 on diagnostics, superseded runs, and failed runs. The cap limited us to three published initial conditions. It also limited the models we could use. Within the three initial conditions we chose, the performance rankings of the agents already change pretty drastically between them (rank correlation of 0.28 between IC-A and IC-B, 0.31 between IC-A and IC-C, -0.2 between IC-B and IC-C, where 1 means the same order). Opus 5 was the only expensive model, and we were able to run in one variant and one seed. The 63-day horizon is shared by all models, and the three-year horizon was only shared by nano and Haiku (plain and on one seed). So, keep in mind that claims on this site about “agents” are really claims about the five models we ran under the three specific initial conditions.
 
-1. **Sentence 1.** Say the whole experiment was run under a hard $50 cap, and give the actual spend: about $40 including failed attempts, superseded runs and diagnostics ($32.60 on the published runs).
-2. **Sentence 2.** Say what that cap forced on initial conditions: only three were published, and give one reason to think others would change the ranking.
-3. **Sentence 3.** Say what it forced on models: five published models, only one of them expensive and run in one variant and one seed, none of the frontier tier; the 26b local runs are supplementary.
-4. **Sentence 4.** Say what it forced on horizons: 63 days was the only horizon shared by all models, three years was run only by nano and Haiku (plain, one seed), and Opus had one seed.
-5. **Sentence 5.** Say how this weakens the headline claim (a statement about "agents" is really a statement about these five models under these three ICs).
-6. **Sentence 6.** Say what the next dollar would buy first.
-:::
+The test cases we use may not be hard enough to separate and compare strong agents. It may show up as more of a ceiling, where strong agents will all tie at the top. But so far, no agent beat our best baseline in all three initial conditions. The best-response reference greatly outperforms any agent ([Best response](best_response.qmd)). The markets we used are stylized, as most of our prices follow scripted regimes with hidden structures or random walks, so they may not cover properties that we see in real life returns such as fat tails, volatility clustering [@cont2001empirical] or rising correlations in crashes [@longin2001extreme]. There is also a lack of order books and changing liquidity, taxes and borrow fees, unclear news, and ambiguous regime changes with no set date, which we also see in real life. So, a strong score in our markets does not suggest competence in live trading, nor does a weak one prove incompetence. Some benchmarks use real prices to avoid this limitation, but then they lose the known correct answer [@chen2025stockbench; @li2024investorbench; @li2025finsaber]. Some choices to make markets harder may be to add correlated latent factors and ambiguous news.
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 3: the markets may be too simple and are not real markets (6 sentences)"}
-Sources: stylised facts of real returns that the markets lack, such as fat tails, volatility clustering and the absence of linear autocorrelation [@cont2001empirical]; correlations between markets that rise in crashes [@longin2001extreme]; and the benchmarks that use real prices to avoid this limit [@chen2025stockbench; @li2024investorbench; @li2025finsaber]. Ceiling effects: check against the data, they do not appear, because no agent beat the best baseline in all three initial conditions and the best response earns many times more ([Best response](best_response.qmd)). Real-market features not simulated: order books and variable liquidity (one case has price impact), taxes and borrow fees, news with unclear meaning, regime changes without a schedule.
-1. **Sentence 1.** Say the test cases may not be complicated enough to separate strong agents, and say how you would notice (ceiling effects, all strong agents tied).
-2. **Sentence 2.** Say the simulated markets are stylised: most prices follow geometric random walks or scripted regimes, with a small number of hidden structures.
-3. **Sentence 3.** Say what real markets have that these do not (order books, liquidity that varies, correlated crashes, news that is ambiguous, regime changes with no scheduled date).
-4. **Sentence 4.** Say that a strong score therefore does not imply competence in live trading and a weak one does not rule it out.
-5. **Sentence 5.** Say that the design deliberately trades realism for ground truth and consistency, and that this is a stated principle (design bible P1).
-6. **Sentence 6.** Say what you would add first to make the markets harder (for example correlated latent factors, ambiguous news).
-:::
+One single agent trades on its own at a time. There is no collaboration or strategizing between agents. Orders fill on the same day at the quote price, no bid-ask spread, which is better for strategies that trade often (except in cases with fees or price impact). Each of the markets we use combines two or three cases, so a result may not be easily attributed to one single phenomenon ([Cases and markets](cases.qmd)). The 63-day window we use also compresses scheduled events, so slower effects may not have much time to pay off. For example, the M3 crash only lasts two days in the 63-day window. We did not implement options, futures, swaps, and collaboration between agents.
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 4: other design limits (5 sentences)"}
-Facts: fills are at the quoted price on the same day without a spread (design principle P8); markets are mixtures of 2 or 3 cases, so a result cannot be attributed to one case ([Cases and markets](cases.qmd)); the 63-day window compresses scheduled events (the M3 crash lasts under two days at 63 days against about 20 at 756); options (case 11), futures, swaps and multi-agent play are not implemented.
-1. **Sentence 1.** Say that only one agent trades at a time, so there is no strategic interaction between agents.
-2. **Sentence 2.** Say that fills at quoted prices with no spread make high-turnover strategies look better than they would in reality, except where fees or impact apply.
-3. **Sentence 3.** Say that markets are composites, so a result belongs to a mix and not to a single phenomenon.
-4. **Sentence 4.** Say that the 63-day window gives slow effects little time to pay off.
-5. **Sentence 5.** Say that options and other instruments are not covered.
-:::
-
-::: {.callout-warning title="WRITE BY HAND · Paragraph 5: method limits (5 sentences)"}
-Evidence ready: the "Differences between models" table on the Method page; fallback rates per 100 days (63 days): Qwen 3.5 15.4 plain and 14.3 tools, Gemma 4 e4b 0.0 plain, 4.2 tools, 6.2 reasoning, 11.8 both, Gemma 4 26B 7k reasoning 57.1 and both 56.6, Opus 0.4, nano 0.1 to 0.6, Haiku 0.0 to 0.2. The prompt ends with a zero-share format example whose anchoring effect was never isolated (nano plain and Gemma 4 e4b plain held on average 7% and 1% of their net worth in stocks, so their results are close to the cash baseline). Nothing was repeated on the same seed.
-1. **Sentence 1.** Say that the prompt wording was fixed and not tuned per model (nano's retry hint is the single exception), so a model that needs different wording is disadvantaged.
-2. **Sentence 2.** Say that small local models may mostly test instruction following; report their invalid-action rates.
-3. **Sentence 3.** Say that "no reasoning" means different things across providers (list the three settings) and that Opus ran as Opus 5 with thinking disabled.
-5. **Sentence 5.** Say that no runs were repeated to isolate decision noise from seed noise.
-5. **Sentence 5.** Say that the tools protocol gap (no EPS history through the tool in M5) and mixed local hardware are documented deviations, not re-run for budget reasons; say what each could affect.
-:::
-
-::: {.callout-note title="DRAFT · Haiku 5.5 part (2026-11-25), merge into Paragraph 5 when all models are in"}
-For Haiku 5.5, "no reasoning" means thinking disabled at effort *low*, which is the lowest setting the model
-allows, and its reasoning variant also moves effort from *low* to the default *medium*. The tool instruction was
-changed once during the experiment, after Haiku's first tools and both runs made no tool calls at all; those
-runs are kept as a control and the published Haiku runs all use the revised wording. Confirmed on 2026-11-29: every tools and both transcript of the final runs
-(Haiku, nano, gemma4, qwen3.5) contains the reminder line; only the superseded Haiku runs kept in the control directory lack it.
-:::
+We used a fixed prompt wording instead of tuning it per model (except for nano’s retry hint if a reply gets cut off). A model that may require a different wording is disadvantaged. At the end of the prompt is an example portfolio of zero shares, and we did not test its pull towards holding cash on its own. (We bring this up because nano plain and gemma4:e4b plain held on average 7% and 1% of their net worth in stocks). For small local models, the scores partly measure instruction following ability. Qwen3.5:4b gave no valid portfolio on 15.4/100 days plain and 14.3/100 with tools, whereas the API models averaged at most 0.6. The “No reasoning” option is also different by provider. For Haiku and Opus it is “thinking disabled”, for nano it is “minimal effort”, and for the local models we switch off thinking. Haiku’s reasoning variant also raises effort from low to medium, so the reasoning effect may mix these two effort levels. We did not repeat any runs on the same seed, so we are unable to separate decision noise from price path noise. There were two documented deviations that we could not re-run due to time and budget constraints. First is that the tools and both runs were not able to read the M5 earnings history through the Python tool. The second is that local models ran on mixed hardware (4b models ran on Apple M4 Pro laptop with 24GB memory, 26b model ran on cloud G4 GPU), which may potentially change individual decisions.
