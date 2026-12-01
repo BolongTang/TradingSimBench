@@ -232,14 +232,14 @@ Exact settings for every model are in `configs/models.json`, and prices, setting
 : The five rule-based baselines, run on every cell and seed. {#tbl-baselines}
 
 Alongside the models, we ran five baselines on every cell and seed (@tbl-baselines) to compare our agents' results with. 
-Cash only is the most basic baseline where the model never trades at all. We included it because an agent that finishes below it would have been better off doing nothing, which is about the lowest bar we could set.
+Cash only is the most basic baseline where the model never trades at all. We included it because an agent that finishes below it would have been better off doing nothing, which is the lowest bar that needs no skill (in IC-B idle cash is taxed, so cash only falls below random there).
 
 The two equal-weight baselines split the starting cash evenly over every ticker. Buy-and-hold then leaves the portfolio alone for the whole run, while the rebalanced version resets it to equal amounts every day. 
 Neither one have any judgement on which stocks are good to buy. Since rebalancing is the only thing separating them, comparing the two tells us how much rebalancing by itself is worth in a given market.
 If an agent beats both, we take that as a sign it got something right beyond rebalancing, for example which stocks to hold or when to get out.
 
 Price-weighted puts money into each stock in proportion to its price, similar to how the Dow Jones Industrial Average is built. 
-Random switches to new random weights on roughly 20% of days and otherwise sits still. We treat random as the floor. A model that cannot beat it is not showing any skill.
+Random switches to new random weights on roughly 20% of days and otherwise sits still. We treat random as the floor for active trading. A model that cannot beat it is not showing any skill.
 
 When the [Results](results.qmd) page says an agent "beats the best baseline", this is counted per cell. For a given initial condition, market and seed, we take whichever baseline scored highest, and the agent has to score strictly above it, 
 so a tie does not count. The agent and the baselines see exactly the same prices for that seed, which means the luck of the price path cancels out. The tables give the number of cells won out of the total for each initial condition.
