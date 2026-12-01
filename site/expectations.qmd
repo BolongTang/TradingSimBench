@@ -18,7 +18,7 @@ Although the Expectation page is technically written (on 29 Nov 2026) after the 
 
 ## Prediction table
 
-Write one of **above / near / below** the best baseline for the 63-day common horizon, then a few words of mechanism.
+Predicting whether and why each agent would be **above / near / below** the best baseline for the 63-day common horizon. 
 
 | Market | Small local (qwen3.5:4b, gemma4:e4b) | Cheap API (nano, haiku) | Opus |
 |---|---|---|---|
