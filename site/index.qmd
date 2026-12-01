@@ -58,11 +58,11 @@ Evidence already in the repository (verify in the tables before quoting): at 63 
 :::
 
 [Table 1](results.qmd#tbl-common) and [Table 2](results.qmd#tbl-full) in the [Results](results.qmd) section provides the mean final net worth in dollars, the mean return in brackets and the number of runs n, pooled over five markets and all seeds.
-For Haiku and nano, there are 25 runs per initial condition, 10 for Gemma 4 e4b, 5 for Opus and Qwen 3.5 tools.
+For Haiku and nano, there are 25 runs per initial condition, 10 for Gemma 4 e4b, 5 for Opus and Qwen 3.5 4B tools.
 Results should only be compared with one horizon, because crashes and pattern breaks are placed at a fraction of the horizon, so comparing a 63-day result and a 756-day result is not valid.
-For cells coming from a single seed like Opus, Qwen 3.5 tools, Gemma 4 26b 7k variants, and all 756-day runs, we cannot measure how much they would move with a different price sequence.
+For cells coming from a single seed like Opus, Qwen 3.5 4B tools, Gemma 4 26B 7k variants, and all 756-day runs, we cannot measure how much they would move with a different price sequence.
 However, for Opus we do show a spread, referenced from nano and Haiku and labelled as an assumption on the [Uncertainty](uncertainty.qmd) page.
-The two Gemma 4 26b rows are an extra, exploratory run and are not part of the five-model comparison.
+The two Gemma 4 26B rows are an extra, exploratory run and are not part of the five-model comparison.
 
 ## Where to go next
 

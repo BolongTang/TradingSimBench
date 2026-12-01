@@ -10,7 +10,7 @@ df = H.load()
 ```
 One run is defined as one agent trading in one market under one initial condition (IC), using one seed and one horizon. 
 In our experiments, we designed three initial conditions (IC-A, IC-B, and IC-C) and five markets (M1-M5), which formed 3 * 5 = 15 cells, and each was run for 63 trading days by every agent. 
-Seeds per cell are 5 for nano and Haiku, 2 for the local models (1 for qwen3.5 tools and for the 26b 7k variants) and 1 for Opus; nano and Haiku *plain* also run 756 days (3 years) on seed 0.
+Seeds per cell are 5 for nano and Haiku, 2 for the local models (1 for Qwen 3.5 4B tools and for the Gemma 4 26B 7k variants) and 1 for Opus; nano and Haiku *plain* also run 756 days (3 years) on seed 0.
 
 Our experiment is not a backtest, which replays historical prices that is stochastic and generating process unknown. To make our result more controllable and avoid data leakage, every market here was built from cases whose price process we wrote ourselves.
 
@@ -212,11 +212,11 @@ The prompt text also stays the same across variants. The reasoning variants chan
 "Reasoning off" means different things for different models, since each provider has its own switch. Opus 5 and Haiku 5.5 have thinking disabled (Haiku also at effort low), GPT-5 nano uses minimal effort, and the local models have thinking switched off.
 
 "Reasoning on" differs by model likewise: the Claude models use adaptive thinking (Haiku at the default effort, medium), nano uses low effort, and the local models use medium. 
-The token ceiling per reply is higher for the reasoning variants (4,000 instead of 1,000 for most models, 8,000 for nano), because a reasoning model spends tokens thinking before it writes its answer. The local models ran on different machines (a laptop for the 4B models and Colab cloud GPUs for gemma4:26b) at temperature 0.6, with the run seed sent on every call, so their runs can be repeated by seed but are not guaranteed to come out identical on another machine.
+The token ceiling per reply is higher for the reasoning variants (4,000 instead of 1,000 for most models, 8,000 for nano), because a reasoning model spends tokens thinking before it writes its answer. The local models ran on different machines (a laptop for the 4B models and Colab cloud GPUs for Gemma 4 26B) at temperature 0.6, with the run seed sent on every call, so their runs can be repeated by seed but are not guaranteed to come out identical on another machine.
 
 With the tool, the agent may reply with a JSON object holding Python code, which runs over the full price history in a resource-limited subprocess, and the printed output is sent back before the agent gives its answer. The tool works through plain JSON in the reply rather than any provider's function-calling feature, so every model uses exactly the same mechanism. A model is free not to use the tool, and how much it does is part of what we measure. In the 63-day runs, Haiku called it 3,927 times in its tools variant but only 51 times in its both variant, and nano 3,734 and 745 times.
 
-Not every model ran every variant: Claude Opus 5 ran only the plain variant because of its cost, and qwen3.5:4b ran plain and tools (seed 0 only for tools), with reasoning only as a 10-day sample because in smoke tests it never finished thinking within its token budget; gemma4:e4b, GPT-5 nano and Claude Haiku 5.5 ran all four variants. The two supplementary gemma4:26b models are not part of the five published models: gemma4_26b ran plain and tools, and gemma4_26b_7k (a larger thinking budget) ran reasoning and both on seed 0 only.
+Not every model ran every variant: Claude Opus 5 ran only the plain variant because of its cost, and Qwen 3.5 4B ran plain and tools (seed 0 only for tools), with reasoning only as a 10-day sample because in smoke tests it never finished thinking within its token budget; Gemma 4 e4b, GPT-5 nano and Claude Haiku 5.5 ran all four variants. The two supplementary Gemma 4 26B models are not part of the five published models: Gemma 4 26B ran plain and tools, and Gemma 4 26B 7k (a larger thinking budget) ran reasoning and both on seed 0 only.
 Exact settings for every model are in `configs/models.json`, and prices, settings and run counts are on the [Models and costs](models.qmd) page.
 
 ## Baselines
@@ -266,11 +266,11 @@ The harness is identical for every model, but the settings below differ and the 
 |---|---|---|---|---|
 | Reasoning off (plain, tools) | thinking switched off (`reasoning_effort` none) | minimal effort | thinking disabled, effort low | thinking disabled |
 | Reasoning on (reasoning, both) | `reasoning_effort` medium | effort low | adaptive thinking, default effort medium | not run |
-| Token ceiling per reply (plain / reasoning / tools / both) | 1,000 / 4,000 / 1,600 / 4,600 (26b 7k: 1,000 / 7,000 / 1,600 / 7,600) | 1,000 / 8,000 / 1,600 / 8,600 | 1,000 / 4,000 / 1,600 / 4,600 | 1,000 (plain) |
+| Token ceiling per reply (plain / reasoning / tools / both) | 1,000 / 4,000 / 1,600 / 4,600 (Gemma 4 26B 7k: 1,000 / 7,000 / 1,600 / 7,600) | 1,000 / 8,000 / 1,600 / 8,600 | 1,000 / 4,000 / 1,600 / 4,600 | 1,000 (plain) |
 | Sampling | temperature 0.6, run seed sent with every call | provider default | provider default (a non-default temperature is rejected) | provider default |
 | Reply cut off at the ceiling | counted, no extra wording | a retry hint is added to the retry prompt (the only wording difference between models) | counted | counted |
-| Where it ran | M4 Pro laptop (4B models), Colab L4 and G4 GPUs (26b); recorded in `results/official/env_info_*.json` | OpenAI API | Anthropic API | Anthropic API |
-| Seeds at 63 days | 2 (1 for qwen3.5 tools, 26b 7k) | 5 | 5 | 1 |
+| Where it ran | M4 Pro laptop (4B models), Colab L4 and G4 GPUs (Gemma 4 26B); recorded in `results/official/env_info_*.json` | OpenAI API | Anthropic API | Anthropic API |
+| Seeds at 63 days | 2 (1 for Qwen 3.5 4B tools, Gemma 4 26B 7k) | 5 | 5 | 1 |
 | Cost | $0 (hardware time only) | $7.50 | $10.57 | $14.53 |
 
 : Settings that differ between models. {#tbl-model-settings}
