@@ -228,16 +228,20 @@ def _sel(df, days, markets=CORE):
     return o[(o["days"] == days) & (o["market"].isin(markets))] if len(o) else o
 
 
-def perf_table(df: pd.DataFrame, days: int):
+def perf_table(df: pd.DataFrame, days: int, mark_winners: bool = False):
     """Rows: agents planned at this horizon. Columns: ICs. Cell: mean final net worth (mean return) n=runs.
-    Pooled over the five core markets and all seeds."""
+    Pooled over the five core markets and all seeds. With mark_winners, an agent whose mean return in an initial condition is
+    above that of every baseline gets an asterisk after the percentage sign."""
     o = _sel(df, days)
     rows = rows_for(days, o)
     out = pd.DataFrame(DASH, index=pd.Index(rows, name="agent"), columns=ICS)
     if len(o):
+        means = o.groupby(["label", "ic"])["ret"].mean()
+        best = {ic: max((v for (lab, i), v in means.items() if i == ic and lab.startswith("baseline")), default=np.inf) for ic in ICS}
         for (lab, ic), g in o.groupby(["label", "ic"]):
             if lab in out.index:
-                out.loc[lab, ic] = f"${g['score'].mean():,.0f} ({g['ret'].mean():+.1%}) n={len(g)}"
+                star = "*" if mark_winners and not lab.startswith("baseline") and g["ret"].mean() > best[ic] else ""
+                out.loc[lab, ic] = f"${g['score'].mean():,.0f} ({g['ret'].mean():+.1%}{star}) n={len(g)}"
     return _md(out)
 
 

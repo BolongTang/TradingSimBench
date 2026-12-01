@@ -30,8 +30,8 @@ Markdown(f"**Horizon: {cdays} trading days** ({cnote}). Every model has results 
 
 ```{python}
 #| label: tbl-common
-#| tbl-cap: "Mean final net worth in US dollars (mean return, number of runs *n*) by agent and initial condition at the common horizon, pooled over markets M1–M5 and all seeds."
-H.perf_table(df, cdays)
+#| tbl-cap: "Mean final net worth in US dollars (mean return, number of runs *n*) by agent and initial condition at the common horizon, pooled over markets M1–M5 and all seeds. An asterisk after the percentage sign marks an agent whose mean return in that initial condition is above that of every baseline."
+H.perf_table(df, cdays, mark_winners=True)
 ```
 Overall, the best agents by IC are:
 IC-A: Gemma 4 e4b reasoning + tools (+10.5%, 10 runs) and Haiku 5.5 reasoning + tools (+8.3%, 25 runs);

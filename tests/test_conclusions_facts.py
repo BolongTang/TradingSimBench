@@ -214,3 +214,15 @@ def test_class_average_table_matches_text(data):
         assert token in TEXT, token
     results = (ROOT / "site" / "results.qmd").read_text()
     assert "H.class_average_table(df, cdays)" in results and "Open weight avg" not in results
+
+
+def test_table_one_marks_exactly_the_agents_above_every_baseline(data):
+    df, o, L = data
+    t = H.perf_table(df, 63, mark_winners=True).data
+    marked = [line.split("|")[1].strip() for line in t.splitlines() if "*" in line]
+    assert t.count("*") == 9
+    assert sorted(set(marked)) == sorted([
+        "Gemma 4 (e4b), reasoning", "Gemma 4 (e4b), reasoning + tools", "Gemma 4 (26B), plain", "GPT-5 nano, reasoning",
+        "Claude Haiku 5.5, reasoning", "Claude Haiku 5.5, reasoning + tools"])
+    assert "*" not in H.perf_table(df, 63).data          # off by default, and never on a baseline row
+    assert all("*" not in line for line in t.splitlines() if any(b in line for b in ("Cash only", "Buy and hold", "Rebalanced", "Price-weighted", "Random")))
