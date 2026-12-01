@@ -70,5 +70,5 @@ The two Gemma 4 26B rows are an extra, exploratory run and are not part of the f
 - [Expectations](expectations.qmd): what we predicted before looking, and why.
 - [Results](results.qmd): the tables and figures.
 - [Conclusions](conclusions.qmd), [Uncertainty](uncertainty.qmd), [Limitations](limitations.qmd).
-- Reference: [models and costs](models.qmd), [glossary and extras](appendix.qmd).
+- Reference: [models and costs](models.qmd), [glossary](appendix.qmd), [FAQ](faq.qmd).
 - [Reproduce](reproduce.qmd): run it yourself, local or API.

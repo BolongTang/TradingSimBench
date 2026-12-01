@@ -1,0 +1,49 @@
+---
+title: "Model cards"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+import numpy as np
+from IPython.display import Markdown
+df = H.load()
+cdays, _ = H.common_days(df)
+o = H._sel(df, cdays)
+
+FAIL = {
+  "qwen35": "Its reasoning variant never finished thinking inside the token budget in the smoke test, so it ran only as a 10-day sample; without thinking it produced no valid portfolio on about 15 days in 100.",
+  "gemma4": "The plain variant answered the all-zero example portfolio in most runs and so scored the cash baseline; reasoning and tools raised invalid answers (4% to 12% of days).",
+  "gemma4_26b": "Trades actively (about 100% invested) and was ruined once in IC-C M2; supplementary, not part of the five-model comparison.",
+  "gemma4_26b_7k": "About 78% of reasoning replies hit the 7,000-token cap before an answer, so about half of all days fell back to the previous portfolio; supplementary.",
+  "nano": "The plain variant holds mostly cash (about 7% of net worth in stocks), so it scores close to the cash baseline; the tools variant calls the tool about 50 times a run, though the one transcript read shows a placeholder call.",
+  "haiku": "Few invalid answers and diversified holdings; tool calls are frequent in the tools variant but mostly print raw prices, and almost absent when thinking is on.",
+  "opus": "Active, concentrated and in IC-C leveraged and short; the one ruin was a leveraged long in the bubble stocks of M2. One variant and one seed only.",
+}
+WHERE = {"qwen35": "Ollama (Apple M4 Pro laptop or Colab GPU; see `results/official/env_info_*.json`)", "gemma4": "Ollama (Apple M4 Pro laptop or Colab GPU; see `results/official/env_info_*.json`)",
+         "gemma4_26b": "Ollama on Colab GPUs", "gemma4_26b_7k": "Ollama on Colab GPUs",
+         "nano": "OpenAI API", "haiku": "Anthropic API", "opus": "Anthropic API"}
+out = []
+for k in H.MODEL_ORDER:
+    g = o[o["model"] == k]
+    cfg = H.MODELS[k]
+    price = "free (local)" if not cfg.get("price_in") else f"${cfg['price_in']:g} in / ${cfg['price_out']:g} out per million tokens"
+    variants = ", ".join(H.VARIANT_NAMES[v] for v in H.VARIANTS if v in set(g["variant"]))
+    seeds = int(g.groupby(["ic", "market", "variant"])["seed"].nunique().max()) if len(g) else 0
+    d = g["days_played"].sum()
+    fb = 100 * g["fallbacks"].sum() / d if len(g) else np.nan
+    rt = 100 * g["retries"].sum() / d if len(g) else np.nan
+    best = g.groupby("variant")["ret"].mean()
+    out.append(f"### {H.MODEL_NAMES[k]}\n\n"
+               f"- **Identifier and provider:** `{cfg['model']}`, {WHERE[k]}; {price}.\n"
+               f"- **Variants and seeds run (63 days):** {variants}; up to {seeds} seed{'s' if seeds != 1 else ''} per cell; {len(g):,} runs.\n"
+               f"- **Mean return (all initial conditions and markets):** "
+               + ", ".join(f"{H.VARIANT_NAMES[v]} {best[v]:+.1%}" for v in H.VARIANTS if v in best.index) + ".\n"
+               f"- **Invalid answers:** {fb:.1f} fallback days and {rt:.1f} re-asked answers per 100 days, all variants pooled.\n"
+               f"- **Observed failure mode:** {FAIL[k]}\n")
+Markdown("\n".join(out))
+```
+
+Counts and returns are computed from the committed results at the common horizon; the failure-mode lines are summaries of the analyses on the [Results](results.qmd) and [Diagnostics](diagnostics.qmd) pages. Exact request settings (reasoning switches, token ceilings, sampling) are in the table on the [Method](method.qmd) page and in [Models and costs](models.qmd).
+
+*The failure-mode lines are drafted; rewrite as you see fit.*

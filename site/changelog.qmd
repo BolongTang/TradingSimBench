@@ -1,0 +1,35 @@
+---
+title: "Changelog"
+---
+
+The design bible (`design_bible.txt`) is the rulebook the code answers to; this page lists its versions in one line each, then the releases of results. Dates are from the bible and the commit history.
+
+*Drafted from the bible's changelog; rewrite as you see fit.*
+
+## Design versions
+
+| Date | Version | What changed |
+|---|---|---|
+| 2026-11-20 | v0.1 | Initial rules from the design notes and the brainstorm list. |
+| 2026-11-21 | v0.2 | Owner decisions D1–D14 applied: same-day fills accepted as leak-free, ruin reported with its day, three initial conditions, ten composite markets (five core), five-model roster, global budget ledger, MIT licence. |
+| 2026-11-23 | v0.3 | IC-B living cost set to the larger of 5% of starting cash and 20% of cash at hand every 21 days; run plan re-cut around one common 63-day horizon plus a 756-day full horizon; five seeds for the cheap paid models. |
+| 2026-11-23 | v0.3a–c | Prompt revised after the first live smoke tests (valid tickers listed, format described in words, zero-share example last); no further prompt tuning for tiny models and no leniency for structured output; format-example anchoring recorded as a known confound. |
+| 2026-11-27 | v0.4, v0.4a | Tool data gains the per-day `info` history; 20-day window and stateless agent kept; format-example A/B configured; cost planner uses per-model token assumptions. |
+| 2026-11-27 | v0.5 | Base reply limit raised from 400 to 1,000 tokens; one-line tool reminder added for the tool variants; nano reasoning at low effort; local roster changed to Qwen 3.5 (4B) and Gemma 4 (e4b). |
+| 2026-11-27 | v0.6, v0.7, v0.7a | Opus reasoning arm removed; Opus 5.5 replaced by Claude Opus 5 with thinking disabled for plain; Opus gets no tools or reasoning arm. |
+| 2026-11-29 | v0.8 | Integration of the Haiku, nano and local branches: canonical results policy, per-model protocol differences recorded, tool/`info` gap documented, Gemma 4 26B added as a supplement. |
+| 2026-11-30 | v0.8a | Analysis additions with no rule changes: best-response reference agent, replay-based behaviour analysis, a data-integrity note on one unreadable transcript, new site pages. |
+
+: Versions of the design bible. {#tbl-versions}
+
+## Releases of results
+
+| Date | Release |
+|---|---|
+| 2026-11-23 to 2026-11-24 | Claude Haiku 5.5, 63-day runs (first tool runs without the tool reminder kept as a control; reminder added and tools and both re-run). |
+| 2026-11-25 | Haiku 5.5, 756-day plain runs; local 4B and Gemma 4 26B runs staged and run on Colab. |
+| 2026-11-26 | GPT-5 nano 63-day runs at low reasoning effort, then its 756-day plain runs; Gemma 4 26B large-thinking-budget runs. |
+| 2026-11-27 | Local and Colab results in the official format. |
+| 2026-11-29 | Claude Opus 5 plain, one seed per cell; all branches integrated into one canonical file of 1,355 completed runs. |
+
+: Releases of results. {#tbl-releases}

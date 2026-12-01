@@ -39,9 +39,25 @@ website:
           - href: models.qmd
             text: Models and costs
           - href: appendix.qmd
-            text: Glossary and extras
-          - href: references.qmd
-            text: References
+            text: Glossary
+          - text: "---"
+          - text: "Extras"
+          - href: examples.qmd
+            text: Example transcripts
+          - href: model_cards.qmd
+            text: Model cards
+          - href: faq.qmd
+            text: FAQ
+          - href: provenance.qmd
+            text: Data provenance
+          - href: changelog.qmd
+            text: Changelog
+          - href: ethics.qmd
+            text: Ethics and intended use
+          - href: acknowledgements.qmd
+            text: Acknowledgements
+      - href: references.qmd
+        text: Bibliography
       - href: reproduce.qmd
         text: Reproduce
     tools:
