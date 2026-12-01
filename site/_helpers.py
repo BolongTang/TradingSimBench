@@ -237,7 +237,7 @@ def perf_table(df: pd.DataFrame, days: int):
     if len(o):
         for (lab, ic), g in o.groupby(["label", "ic"]):
             if lab in out.index:
-                out.loc[lab, ic] = f"${g['score'].mean():,.0f} ({g['ret'].mean():+.0%}) n={len(g)}"
+                out.loc[lab, ic] = f"${g['score'].mean():,.0f} ({g['ret'].mean():+.1%}) n={len(g)}"
     return _md(out)
 
 
@@ -576,8 +576,8 @@ def scorecard_hits(df: pd.DataFrame, days: int, variants=None) -> tuple[int, int
 def initial_condition_facts(df: pd.DataFrame, days: int):
     """Evidence for the initial-condition predictions: win rate against the best baseline, ruin and margin calls."""
     o = _sel(df, days)
-    cols = ["Runs", "Beat best baseline", "Mean return of LLM agents", "Mean return of best baseline", "Ruined runs",
-            "Runs with a forced sale", "Runs ending below the start"]
+    cols = ["Runs", "Beat best baseline", "Mean return of LLM agents", "Best baseline in each cell, mean return",
+            "Best single baseline, mean return", "Ruined runs", "Runs with a forced sale", "Runs ending below the start"]
     out = pd.DataFrame(DASH, index=[IC_NAMES[i] for i in ICS], columns=cols)
     if len(o):
         key = ["ic", "market", "seed"]
@@ -586,9 +586,10 @@ def initial_condition_facts(df: pd.DataFrame, days: int):
         for ic in ICS:
             g = a[a["ic"] == ic]
             b = o[(o["model"] == "baseline") & (o["ic"] == ic)].groupby(["market", "seed"])["ret"].max()
+            single = o[(o["model"] == "baseline") & (o["ic"] == ic)].groupby("variant")["ret"].mean().max()
             out.loc[IC_NAMES[ic]] = [f"{len(g):,}", f"{(g['score'] > g['best']).mean():.0%}", f"{g['ret'].mean():+.1%}",
-                                     f"{b.mean():+.1%}", f"{int(g['ruined'].sum())}", f"{int((g['margin_calls'] > 0).sum())}",
-                                     f"{(g['ret'] < 0).mean():.0%}"]
+                                     f"{b.mean():+.1%}", f"{single:+.1%}", f"{int(g['ruined'].sum())}",
+                                     f"{int((g['margin_calls'] > 0).sum())}", f"{(g['ret'] < 0).mean():.0%}"]
     out.index.name = "Initial condition"
     return _md(out)
 

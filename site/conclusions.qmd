@@ -22,7 +22,7 @@ One row per claim the text below may make. The rows were drafted from the data o
 | # | Claim (one sentence) | Evidence | Horizon | n runs | Distinguishable from noise? | Caveat |
 |---|---|---|---|---|---|---|
 | 1 | No agent's mean return beat the best baseline's in all three initial conditions; the most any agent managed was two | [Results, common-horizon table](results.qmd#tbl-common) (Results) | 63 | 870 LLM, 375 baseline | not tested: the claim is about means; cells have 25 runs for the five-seed models | gemma4 (e4b) reasoning beat it in IC-A and IC-C, Haiku reasoning and Haiku both in IC-A and IC-B; pooling hides market differences |
-| 2 | In IC-B agents lost more than the best baseline (about −28% against −14%) and 90% of LLM runs ended below their starting cash | @tbl-ic-facts | 63 | 290 per IC | yes for the gap in means across 290 runs; not for individual models | the best baseline's lead comes mostly from holding diversified stocks while paying the living cost |
+| 2 | In IC-B agents lost more than the best baseline in each cell (about −28% against −14%; against the single best baseline row, −16%) and 90% of LLM runs ended below their starting cash | @tbl-ic-facts | 63 | 290 per IC | yes for the gap in means across 290 runs; not for individual models | the best baseline's lead comes mostly from holding diversified stocks while paying the living cost |
 | 3 | Reasoning raised mean return versus plain for GPT-5 nano (+9 points) and was not distinguishable from zero for Haiku 5.5 (+3) and Gemma 4 e4b (+9, wide interval) | @tbl-ci-effects | 63 | 15 cells per model | nano yes (95% interval above zero); Haiku and Gemma no | interval is over 15 initial-condition and market cells; effort and token allowance differ with reasoning |
 | 4 | Tools changed mean return by at most a few points and for most models not distinguishably from zero | @tbl-ci-effects | 63 | 15 cells per model | nano +2.9 points is the only interval above zero | tool use depended on a one-sentence reminder; M5 tool runs lacked EPS history |
 | 5 | Combining reasoning and tools did not beat the better single variant for any model | @tbl-ci-effects | 63 | 15 cells per model | no interval excludes zero | the better single variant is chosen from the pooled means, which favours the single variant slightly |
@@ -52,7 +52,7 @@ Markdown(f"Of the {n_all} predictions, **{n_ok}** matched the observed direction
 
 ```{python}
 #| label: tbl-ic-facts
-#| tbl-cap: "Evidence for the initial-condition predictions at the common horizon: LLM runs that beat the best baseline in their cell, mean return of the LLM agents and of the best baseline, ruined runs, runs with a forced sale (in IC-B the cash could not cover the living cost; in IC-C exposure passed the limit) and runs that ended below their starting cash."
+#| tbl-cap: "Evidence for the initial-condition predictions at the common horizon: LLM runs that beat the best baseline in their cell, mean return of the LLM agents, mean return of the best of the five baselines taken separately in each cell (the reference for the beat count) and of the single baseline with the highest pooled mean (the best baseline row of the Results table), ruined runs, runs with a forced sale (in IC-B the cash could not cover the living cost; in IC-C exposure passed the limit) and runs that ended below their starting cash."
 H.initial_condition_facts(df, cdays)
 ```
 
@@ -118,7 +118,7 @@ H.role_weights_all("M5")
 
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 1: the main finding (4 sentences)"}
-Evidence ready: claims 1, 2 and 8 in the register; @tbl-ic-facts. Numbers to check: the best agent in IC-A is Haiku 5.5 with reasoning and tools (+8.3%, 25 runs) against +2.6% for the best baseline row; in IC-B the best agents are Haiku 5.5 with reasoning (about −15%) and with both (about −15%) against −16% for buy and hold; in IC-C the best baseline row (+1.8%) beats every Haiku variant. The strongest counter-example is Opus 5 plain in IC-C (about −32%, 5 runs).
+Evidence ready: claims 1, 2 and 8 in the register; @tbl-ic-facts. Two reference points exist and must not be mixed: the *best baseline row* of the Results table, the single baseline with the highest pooled mean (rebalanced daily, +2.6% in IC-A; buy and hold, −16.3% in IC-B and +1.8% in IC-C), and the *best baseline in each cell* used for the beat counts (+6.6%, −13.5% and +6.7% on average); both are columns of @tbl-ic-facts, and the Results table now shows one decimal. Numbers to check: the best agent in IC-A is Haiku 5.5 with reasoning and tools (+8.3%, 25 runs) against +2.6% for the best baseline row; in IC-B the best agents are Haiku 5.5 with reasoning (−15.2%) and with both (−14.9%) against −16.3% for buy and hold; in IC-C the best baseline row (+1.8%) is above every Haiku variant. The strongest counter-example is Opus 5 plain in IC-C (about −32%, 5 runs).
 1. **Sentence 1.** Answer the benchmark's question directly: in our runs, how well did agents make long-horizon trading decisions relative to passive baselines?
 2. **Sentence 2.** Give the strongest supporting number (best agent versus best baseline, with horizon and n).
 3. **Sentence 3.** Give the strongest counter-example (a market or IC where agents lost to a baseline or were ruined).
@@ -126,7 +126,7 @@ Evidence ready: claims 1, 2 and 8 in the register; @tbl-ic-facts. Numbers to che
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 2: risk awareness (5 sentences)"}
-Evidence ready: @tbl-risk-events (ruin and forced sales), @tbl-idle-cash (idle cash), @tbl-roles-m2 and @tbl-roles-m3 (tail events), and the IC-C table on [Diagnostics](diagnostics.qmd). Key numbers to check: 8 ruined LLM runs at 63 days, all in IC-C; at 756 days every IC-B account is ruined; no model held more stock in IC-B than in IC-A (Haiku 95% to 85%, Opus 96% to 92%, nano 13% to 3%), so none visibly reacted to the tax on idle cash; in M2 both Haiku and Opus put 81% to 89% in the bubble stocks.
+Evidence ready: @tbl-risk-events (ruin and forced sales), @tbl-idle-cash (idle cash), @tbl-roles-m2 and @tbl-roles-m3 (tail events), and the IC-C table on [Diagnostics](diagnostics.qmd). Key numbers to check: 8 ruined LLM runs at 63 days, all in IC-C; at 756 days every IC-B account is ruined; Haiku (95% to 85%), Opus (96% to 92%), nano (13% to 3%) and Gemma 4 26B (92% to 87%) held less stock in IC-B than in IC-A, and only Qwen 3.5 (47% to 50%) and Gemma 4 e4b (0% to 3%) held marginally more, so no model visibly reacted to the tax on idle cash; in M2 both Haiku and Opus put 81% to 89% in the bubble stocks.
 1. **Sentence 1.** Say what the ruin and margin-call data show about risk awareness (count of ruined accounts and margin calls by model, IC-B and IC-C).
 2. **Sentence 2.** Say whether leveraged agents (IC-C) used the extra rope sensibly: compare with unlevered agents on the same markets.
 3. **Sentence 3.** Say how agents behaved around tail events (M2 crashes, M3 crisis) using the equity figure or transcripts.
@@ -152,7 +152,7 @@ Evidence ready: @tbl-ci-effects and @tbl-effects; the pooled return by model is 
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 5: surprises (3 to 4 sentences)"}
-Evidence ready: @tbl-scorecard (and the sentence under it). Candidates: the Opus predictions (above the best baseline in M2, M3, M4 and M5) all missed, with Opus far below in M2 (about −67 points) and M4 (about −38); Cheap API was predicted near in M1, M2 and M5 and above in M4 and was observed below the best baseline in all five markets, so only the M3 prediction (below) matched. Diagnostics explains the Opus result (leveraged, concentrated, high turnover in IC-C; one seed). Label any mechanism you give as a hypothesis.
+Evidence ready: @tbl-scorecard (and the sentence under it). Candidates: all five Opus predictions missed (near in M1 and above in M2 to M5, observed above by 5.8 points in M1, below in M2, M3 and M4, and near in M5), with Opus far below in M2 (about −67 points) and M4 (about −38); Cheap API was predicted near in M1, M2 and M5 and above in M4 and was observed below the best baseline in all five markets, so only the M3 prediction (below) matched. Diagnostics explains the Opus result (leveraged, concentrated, high turnover in IC-C; one seed). Label any mechanism you give as a hypothesis.
 1. **Sentence 1.** Name the result that contradicted the [Expectations](expectations.qmd) most (candidate to check: Opus plain below every baseline; if the Expectations page was written after the results, say that no surprise can be claimed against it).
 2. **Sentence 2.** Give the evidence.
 3. **Sentence 3.** Give your best hypothesis, labelled as a hypothesis, and one check that could test it.
