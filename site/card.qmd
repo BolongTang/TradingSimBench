@@ -29,14 +29,7 @@ Note that this benchmark does not predict live profit [Limitations](limitations.
 
 ## How the items were made
 
-::: {.callout-warning title="WRITE BY HAND · Card paragraph 2: item construction (5 sentences)"}
-Facts: 29 numbered mechanics in the brainstorm list, 28 implemented (case 11, options, deferred), 14 used in the five core markets, the rest in the extended markets M6 to M10 (not run); 290 automated tests including a test that each step draws a fixed number of random numbers and a test of the simulator's accounting; the best response agent ([Best response](best_response.qmd)) is a check that the stated best responses are achievable.
-1. **Sentence 1.** Say that every price process is written by the team from a known generator, so the right behaviour in each case is known in advance.
-2. **Sentence 2.** Say how cases were chosen: from a numbered brainstorm list of 29 mechanics, keeping those that isolate one skill; give the count (14 used in the five core markets, more in the extended markets M6–M10).
-3. **Sentence 3.** Say how cases were grouped: 2 or 3 cases per market so that one prompt stays small and one run tests several skills at once; point to the per-case table in [Method](method.qmd).
-4. **Sentence 4.** Say how truth is defined and checked: the known best response per case, baselines in every cell and unit tests that check the simulator's accounting (name the test count and where the tests are).
-5. **Sentence 5.** Say that the three initial conditions were chosen to change what a good decision is on the same market (no frictions, costs and a living cost, leverage).
-:::
+Each price process was written from a known generator, so the “right behavior” that leads to positive outcomes in each case is already known before any agent trades. We implemented 28 cases from a brainstorm list of market mechanics, and 14 (that each isolated one skill) were kept for the five core markets. The others were put into extended markets M6-M10. Each core market creates 7-10 tickers by mixing two or three of these cases, so daily prompts can be kept small, and one run may test several different skills. You can check the cases used in each market in the [Method](method.qmd) section. The ground truth is the known best response in each case, and it is checked by the best-response agent which is able to see the market’s hidden state (more details in [Best response](best_response.qmd) and explanation on the best-response agent being a lower bound in [Limitations](limitations.qmd#limitations-register)). There are also five baselines in every cell and 286 automated tests in tests/, such as checks of the accounting in the simulator, or that each day draws a fixed number of random numbers regardless of the agent’s action. On the same market, the three initial conditions change what a “good decision” is. IC-A has no frictions. IC-B introduces fees and a living cost. IC-C allows borrowing and short-selling.
 
 ## Leakage and contamination
 
