@@ -24,7 +24,7 @@ The rest of this page describes how the benchmark is organised, the three initia
 %%| fig-cap: "What fixes one run: an initial condition, a market, a seed, a horizon and an agent, where each market's tickers come from two or three cases, each a price process with a known best response. The [Results](results.qmd) tables report each (initial condition, market) cell as the mean over its seeds."
 flowchart TD
   R["One run"] --> IC["Initial condition (3)<br/>account and rulebook:<br/>IC-A, IC-B, IC-C"]
-  R --> M["Market (5)<br/>7 to 10 opaque tickers:<br/>M1 to M5"]
+  R --> M["Market (5)<br/>8 to 10 opaque tickers:<br/>M1 to M5"]
   M --> C["Cases (2 to 3 per market, 14 in all)<br/>price processes with a known best response"]
   R --> S["Seed<br/>fixes the price path;<br/>same path for every agent"]
   R --> HZ["Horizon<br/>63 days for all agents,<br/>756 days for nano and Haiku plain"]
@@ -128,7 +128,7 @@ Rates are per year unless marked "/day" (252 trading days = 1 year). "Vol" is vo
 - *Case 29, regime switching (3 stocks).* A hidden bull phase (+30%, 15% vol) or bear phase (−40%, 35% vol), shared by all three, which persists from day to day with probability 0.985.
 :::
 
-A market is composed by 7-10 tickers whose prices are simulated, built by mixing 2 or 3 cases (the full list is on the [Cases and markets](cases.qmd) page). 
+A market is composed by 8-10 tickers (7-10 across all ten markets) whose prices are simulated, built by mixing 2 or 3 cases (the full list is on the [Cases and markets](cases.qmd) page). 
 Each ticker's name is a random 4-letter string, listed alphabetically, so nothing in a ticker's name or position reveals which case it comes from or what part it plays; this mapping is saved only in the result files, for analysis.
 The agent is only told the trading rules, but never the market drifts, volatilities, phases or events.
 Every agent sees the same price sequence for the same market and seed, except in M4, where the agent's own trades move prices in the market.
@@ -137,7 +137,7 @@ Events are placed at fixed fractions of the horizon (for example, the M3 crash s
 Each market we designed is targeting to test one skill of the agent, M1 is testing whether it can tell an edge from noise, M2 is testing crash risk,
 M3 is testing whether it can identify a hidden market-wide event, M4 is testing how the market react to the agent, and M5 is testing how agent can use extra information.
 Every case has a known best response, which is used as the ground truth when evaluatig results.
-To keep within our budget ($50), we set the market to have at most 10 tickers because every ticker adds its price history to the daily prompt; at this size one prompt is about 1,100 tokens (measured on M1).
+To keep within our budget ($50), we set the market to have at most 10 tickers because every ticker adds its price history to the daily prompt; at this size one call uses about 1,000 to 1,750 input tokens depending on the model's tokenizer (provider-reported averages on M1 at 63 days, including the system prompt and any retries).
 
 ## A simulated day
 
@@ -159,7 +159,7 @@ flowchart TD
 
 As shown in @fig-day, the agent first receives its current status and the market information, which includes status like which day it is, net worth and portfolio composition, the value of stock on this day, as well as recent 20 days' price sequence.
 Summary statistics like percentage increase/decrease since start date, average daily yield rate, and fluctuation rate, will also be provided to the agent.
-M5 will in addition have that day's news title.
+M5 will in addition have each stock's earnings per share and that day's news titles.
 It will then returns the portfolio it wants to hold after trading, in specified JSON format (for example, `{"OYHV": 10, "WECW": 0}`).
 
 Then there will be a mechanical validator which can reject impossible portfolios, such as unknown ticker, part shares, shorting when not allowed, negative cash without borrowing, etc.

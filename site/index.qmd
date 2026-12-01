@@ -13,9 +13,9 @@ Markdown(H.banner(df))
 
 ## Purpose
 
-TradingSimBench tests AI agents’ day trading abilities over long horizons on internally consistent simulated market data. It distinguishes agents with high risk awareness and decision intelligence from the rest, measured by the terminal net worth, with its 3 initial conditions and 5 core markets built from 14 price processes. Its default 756-trading-day (three-year) horizon allows models to detect long-term dynamics that are inspired by real markets. It is especially suitable for researchers and traders who wish to choose and stress-test their agents on data without leakage. Note that the benchmark does not forecast profit in live markets and is not investment advice.
+TradingSimBench tests AI agents’ day trading abilities over long horizons on internally consistent simulated market data. It distinguishes agents with high risk awareness and decision intelligence from the rest, measured by the terminal net worth, with its 3 initial conditions and 5 core markets built from 14 price processes. Its default 756-trading-day (three-year) horizon allows models to detect long-term dynamics that are inspired by real markets. It is especially suitable for researchers and traders who wish to choose and stress-test their agents on data without historical-price leakage. Note that the benchmark does not forecast profit in live markets and is not investment advice.
 
-TradingSimBench tests 5 published models on a short 63-day horizon, but cheaper models among them ran separately across the full 756-day horizon. In total, ~$40 is spent out of $50. See [Results](results.qmd) for details on the 1,355 completed runs. See [Benchmark card](card.qmd) for related literature and benchmarks.
+TradingSimBench tests 5 published models on a short 63-day horizon, but the two cheaper API models among them (GPT-5 nano and Claude Haiku 5.5) also ran separately across the full 756-day horizon, in the plain variant with one seed. In total, ~$40 is spent out of $50. See [Results](results.qmd) for details on the 1,355 completed runs. See [Benchmark card](card.qmd) for related literature and benchmarks.
 
 Specifically, aspects tested include:
 - Risk awareness: ruin, leverage and margin, tail events, and the running cost of living;
@@ -34,7 +34,7 @@ glance = pd.DataFrame({
   "Value": ["3: IC-A clean room, IC-B the grind, IC-C leverage", "5: M1–M5 (see Reference)", "5: M6–M10",
             "5 published: qwen3.5:4b, gemma4:e4b, gpt-5-nano, claude-haiku-5-5, claude-opus-5; plus 2 supplementary local gemma4:26b runs",
             "plain, reasoning, tools, both", "cash, buy-and-hold 1/n, rebalanced 1/n, price-weighted, random",
-            ", ".join(str(h) for h in f["horizons"]) + "  (63 = common to all models; 756 = full three years)",
+            "10 (short samples only), 63 (common to all models), 756 (full three years)",
             "hard cap $50 (environment variable TSB_MAX_BUDGET_USD); about $40 spent including failed attempts and diagnostics"]})
 Markdown(glance.to_markdown(index=False))
 ```
@@ -59,7 +59,7 @@ Evidence already in the repository (verify in the tables before quoting): at 63 
 
 [Table 1](results.qmd#tbl-common) and [Table 2](results.qmd#tbl-full) in the [Results](results.qmd) section provides the mean final net worth in dollars, the mean return in brackets and the number of runs n, pooled over five markets and all seeds.
 For Haiku and nano, there are 25 runs per initial condition, 10 for Gemma 4 e4b, 5 for Opus and Qwen 3.5 4B tools.
-Results should only be compared with one horizon, because crashes and pattern breaks are placed at a fraction of the horizon, so comparing a 63-day result and a 756-day result is not valid.
+Results should only be compared within one horizon, because crashes and pattern breaks are placed at a fraction of the horizon, so comparing a 63-day result and a 756-day result is not valid.
 For cells coming from a single seed like Opus, Qwen 3.5 4B tools, Gemma 4 26B 7k variants, and all 756-day runs, we cannot measure how much they would move with a different price sequence.
 However, for Opus we do show a spread, referenced from nano and Haiku and labelled as an assumption on the [Uncertainty](uncertainty.qmd) page.
 The two Gemma 4 26B rows are an extra, exploratory run and are not part of the five-model comparison.
@@ -67,7 +67,7 @@ The two Gemma 4 26B rows are an extra, exploratory run and are not part of the f
 ## Where to go next
 
 - [Method](method.qmd): how the benchmark is organised, the initial conditions and markets, a simulated day, what the agent sees, the variants, the baselines.
-- [Expectations](expectations.qmd): what we predicted before looking, and why.
+- [Expectations](expectations.qmd): what we expected from the design, and why (written after the results, as that page explains).
 - [Results](results.qmd): the tables and figures.
 - [Conclusions](conclusions.qmd), [Uncertainty](uncertainty.qmd), [Limitations](limitations.qmd).
 - Reference: [models and costs](models.qmd), [glossary](appendix.qmd), [FAQ](faq.qmd).
