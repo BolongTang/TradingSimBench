@@ -12,7 +12,7 @@ Markdown(H.banner(df))
 ```
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 1: why a single number is never the answer (4 sentences)"}
-Sources for the argument: error bars and paired comparisons for model evaluations [@miller2024errorbars]; the bootstrap used for the intervals [@efron1979bootstrap]; the BetterBench finding that most benchmarks do not report statistical significance [@reuel2024betterbench]. Facts: every figure on the site draws a 95% bootstrap interval, fixed seed, 4,000 resamples, over the runs (Figure 1) or over the 15 initial-condition and market cells (the effect figures).
+Sources for the argument: error bars and paired comparisons for model evaluations [@miller2024errorbars]; the bootstrap used for the intervals [@efron1979bootstrap]; the BetterBench finding that most benchmarks do not report statistical significance [@reuel2024betterbench]. Facts: the interval figures on the site (the returns figures and the variant-effect figure) draw a 95% bootstrap interval with a fixed seed and 4,000 resamples, over the runs (returns figures) or over the 15 initial-condition and market cells (the variant-effect figure); the survival, equity-path, price and best-response figures show no intervals.
 1. **Sentence 1.** Say that every result is one draw from two random processes: the market and the agent.
 2. **Sentence 2.** Say that, with few seeds, differences smaller than the spread between seeds should not be read as differences between agents; cite [@biderman2024lessons] for reporting this spread.
 3. **Sentence 3.** Say that this page lists the known sources, shows the measured spread where it can be measured, and flags what is only assumed.
@@ -26,7 +26,7 @@ The first two groups come from the original brainstorming notes.
 | # | Source | Where it enters | How it is controlled or measured | Residual |
 |---|---|---|---|---|
 | 1 | Run-to-run **market randomness** (noise and non-deterministic stock growth) | every price path | fixed seeds, common random numbers; seed-to-seed spread table below | few seeds per cell (5 for nano and Haiku, 2 for local models, 1 for Opus, qwen3.5 tools and the 26b 7k variants) |
-| 2 | Run-to-run **agent decision variation**: temperature (reasoning and response), model version, tool version | every model call | prompt wording identical across models (one exception: nano's retry hint); temperature 0.6 and the run seed sent for local models; default sampling for API models (**not settable** for Claude 5.5 models) | decision noise cannot be separated from seed noise with n of 1 |
+| 2 | Run-to-run **agent decision variation**: temperature (reasoning and response), model version, tool version | every model call | prompt wording identical across models (one exception: nano's retry hint); temperature 0.6 and the run seed sent for local models; default sampling for API models (a non-default temperature is rejected by Claude Haiku 5.5 and Claude Opus 5, and none is sent for nano) | decision noise cannot be separated from seed noise with n of 1 |
 | 3 | **Prompt wording and format**, including a zero-share format example that can anchor answers toward holding | the system and user prompts | one fixed wording; example in [Method](method.qmd) | a different wording could change results; anchoring strength may differ by model |
 | 4 | **Provider model drift** | same model ID served differently over weeks | date of each run recorded | not reproducible after a silent update |
 | 5 | **Reasoning settings** | `reasoning_on/off` payloads | recorded in `configs/models.json`; Opus 5 *plain* has thinking disabled (a true no-reasoning reference); the other providers' "off" settings differ (nano uses minimal effort) | "no reasoning" is not identical across providers |
@@ -35,13 +35,13 @@ The first two groups come from the original brainstorming notes.
 | 8 | **Single-seed Opus** | Opus has one seed per cell | variance band borrowed from nano and haiku (flagged ASSUMPTION) | assumes small and large models share variance under the same market noise |
 | 9 | **Horizon dependence** | shorter horizons for costly models | cross-model comparison only at the common horizon | assumes behaviour does not depend materially on knowing the horizon |
 | 10 | **Cost and token assumptions** | budget plan | real spend from provider usage; ledger enforces the cap | estimates can be off by 2x (reasoning tokens) |
-| 11 | **Hardware nondeterminism and mixed hardware** | local inference ran on an M4 Pro laptop (4B models) and on Colab L4 and G4 GPUs (26b models) | seed sent with every call; hardware and Ollama versions recorded in `results/official/env_info_*.json` | kernels and quantisation can differ between machines and from run to run |
+| 11 | **Hardware nondeterminism and mixed hardware** | local inference ran on an Apple M4 Pro laptop and on Colab L4 and G4 GPUs; the environment files list the 4B models on the laptop and on the G4, and the 26B models on the L4 and G4 (the L4 file was reconstructed after the session) | seed sent with every call; hardware and Ollama versions recorded in `results/official/env_info_*.json` | kernels and quantisation can differ between machines and from run to run |
 | 12 | **Initial-condition harshness** | IC-B living cost | measured baseline ruin days reported | long-horizon IC-B measures survival time |
 | 13 | **Market composition** | each market mixes several cases | per-case roles stored in metadata | per-case attribution is not clean inside a mix |
 | 14 | **Tool-protocol gap** | tools and both runs of Haiku, nano and the local models predate the per-day `info` history in the sandbox | documented in design bible v0.8, not re-run | M5 tool results lack EPS history; effect on M5 tools and both is unknown |
 | 15 | **Nano prompt exception** | nano alone receives a retry hint after a reply is cut off at the token cap | counted in `truncated_replies` | nano's reliability numbers are not strictly comparable with other models |
 | 16 | **Supplementary runs** | gemma4:26b rows: one seed for the 7k variants, large share of fallbacks | labelled exploratory, outside the five-model comparison | not suitable for conclusions |
-| 17 | **Failed and re-run attempts** | 31 failed attempts (HTTP 400, network) and 3 Opus billing errors | excluded from tables; re-run to completion | a re-run can differ from a first attempt if the provider changed in between |
+| 17 | **Failed and re-run attempts** | 28 failed attempts still in the source files (21 nano HTTP 400, 7 network errors: 6 nano and 1 Haiku) and 3 Opus billing errors that were dropped from the canonical file (git history) | excluded from tables; re-run to completion; the manifest counts the 28 | a re-run can differ from a first attempt if the provider changed in between |
 
 ## Measured seed-to-seed spread
 
@@ -100,7 +100,7 @@ of a cell as independent, which they are not, so we report the cell-level interv
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 3: agent decision variation (5 sentences)"}
 1. **Sentence 1.** Name the sources of agent-side variation (temperature for reasoning and response, model version, tool version, prompt wording).
-2. **Sentence 2.** Say which of them were controlled (identical wording apart from nano's retry hint; temperature 0.6 and a seed on every call for the local models) and which could not be (Claude 5.5 models and nano take default sampling only; hardware differed between local runs).
+2. **Sentence 2.** Say which of them were controlled (identical wording apart from nano's retry hint; temperature 0.6 and a seed on every call for the local models) and which could not be (Claude Haiku 5.5, Claude Opus 5 and nano take default sampling only; hardware differed between local runs).
 3. **Sentence 3.** Say that no run was repeated on the same seed to isolate decision noise; say what that would cost.
 4. **Sentence 4.** Say what the variant comparison can and cannot show given that.
 5. **Sentence 5.** Say that model versions can change under the same ID and that the run date is recorded.
@@ -117,7 +117,7 @@ Haiku run was repeated on the same seed, so its decision noise is mixed into the
 1. **Sentence 1.** Say which cells have a measured seed-to-seed spread (nano and Haiku at 63 days with five seeds; gemma4 and the 26b plain and tools runs with two seeds, a rough estimate) and which have none (Opus; qwen3.5 tools; the 26b 7k variants; every 756-day run).
 2. **Sentence 2.** For the two-seed local models, say that a standard deviation from two points is unreliable and that you report it only as an order of magnitude.
 3. **Sentence 3.** For Opus, point to the borrowed-band table and repeat that the band is an assumption, not a measurement.
-4. **Sentence 4.** State that failed attempts were re-run and are not hidden: the counts are in the results manifest.
+4. **Sentence 4.** State that failed attempts were re-run and are not hidden: the manifest counts the 28 failed attempts still in the source files, and the three Opus billing errors are in the git history.
 :::
 
 ::: {.callout-warning title="WRITE BY HAND · Paragraph 4: assumptions that are not measured (6 sentences)"}
