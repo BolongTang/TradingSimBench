@@ -153,6 +153,18 @@ draft passages marked DRAFT are working notes to be rewritten by hand **[TEAM: c
   sandbox fix for the Python tool, raising the reply budget to 1,000 tokens and adding the daily tool reminder
   (`tradingsimbench/agents/llm.py`); the analysis of the Haiku results. Claude explained concepts and suggested example wording for the Method paragraphs, which I rewrote. The Haiku paragraphs in Results, Uncertainty and Limitations were drafted by Claude as notes and are rewritten by hand.
 
+- **Yi Zhi (Harry) Zhang** (open-weight local models: qwen3.5:4b, gemma4:e4b and the supplementary gemma4:26b runs;
+  Limitations page). Used Claude (Anthropic's Claude desktop and web app, which ran commands in the repository folder on
+  my laptop through the desktop app) with `claude-opus-5-5`, sessions of 2026-11-24 to 2026-12-01, for: choosing the
+  local models and the run plan; the local-model support in the harness (reasoning on/off, seed and temperature on every
+  call, cut-off reply counts in `tradingsimbench/agents/clients.py` and `llm.py`, machine records in
+  `tradingsimbench/local_env.py`, configs in `configs/models_local_small.json`, tests in `tests/test_local_models.py`);
+  the Colab notebook for the gemma4:26b runs (`tools/colab_gemma26.ipynb`); setting up, launching and monitoring the
+  runs on my laptop and on Colab; the analysis script `tools/analyze_open_models.py`; converting the results to the
+  official format; and adding references and fixing section headings on the site. Claude explained concepts, checked
+  figures against the result files and suggested example wording for my paragraphs in Results (local models and
+  gemma4:26b), Limitations, the Overview and the Benchmark card, which were rewritten by hand.
+
 ## Status / honesty notes
 
 - Engine, cases, composites and harness are unit-tested (283 tests), including RNG-stream
