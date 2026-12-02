@@ -41,28 +41,11 @@ Markdown(glance.to_markdown(index=False))
 
 ## Headline result
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 3: headline result (4 sentences, write last)"}
-Write this only after the Results page is final. Every number must be copied from a table or figure and carry its horizon and its *n*.
+At 63 trading days, Claude Haiku 5.5 with reasoning and tools had the highest mean return among the agents, at −2.9%, compared with −4.2% for equal-weight buy and hold, the best baseline overall (75 runs each, averaged across the three initial conditions in [Results](results.qmd#tbl-common)). No agent beat the best baseline in all three initial conditions. For GPT-5 nano, reasoning alone raised mean return by 9.0 percentage points and tools alone raised it by 2.9 points relative to plain (75 runs per variant across 15 initial-condition and market combinations, [variant comparisons](conclusions.qmd#tbl-ci-effects)). In IC-B, where agents had to pay living costs from cash, 166 of 290 agent runs had at least one forced sale at the same horizon ([risk results](conclusions.qmd#tbl-ic-facts)).
 
-Evidence already in the repository (verify in the tables before quoting): at 63 days (75 baseline runs per baseline, 15 IC x market cells x 5 seeds) the best passive baselines lose a few percent on average (bh_1n about -4%, rebal_1n and price_weighted about -5%, because IC-B charges a living cost) and cash only loses about -16%; Opus plain (15 runs, one seed) averaged about -24%, below every baseline, with one ruined account; Haiku both and Haiku reasoning (about -3% and -4%) are the closest to or above the passive baselines among the agents; nano plain is about -18% and nano both and reasoning about -9%; gemma4 reasoning (about -6%) beats gemma4 plain (about -15%). Treat these as pointers, not as text to copy.
-
-1. **Sentence 1.** State the single most important comparison at the 63-day common horizon: the best agent against the best baseline, with both mean returns and the table it comes from.
-2. **Sentence 2.** State how reasoning and tool use changed results (from the variant table), in the form "<variant> changed mean return by X points relative to plain for <models>".
-3. **Sentence 3.** State the most striking risk-awareness finding (for example ruin or margin-call counts under IC-B or IC-C).
-4. **Sentence 4.** One caveat sentence that names the two biggest limitations that apply to the three sentences above, with a link to [Limitations](limitations.qmd).
+::: {.callout-warning title="Warning"}
+Compare returns within the same horizon. Crashes and pattern breaks occur at set fractions of the run, so the 63-day and 756-day runs expose agents to different timings. At 63 days we had at most five seeds per initial-condition and market combination, and at 756 days we tested only plain GPT-5 nano and Claude Haiku 5.5, with one seed each. Single-seed results give no direct estimate of how returns vary across seeds. The spread shown for Opus uses nano and Haiku as a proxy, as explained in [Uncertainty](uncertainty.qmd). The supplementary Gemma 4 26B runs are exploratory and sit outside the five-model comparison. See [Limitations](limitations.qmd) for details.
 :::
-
-::: {.callout-warning title="WRITE BY HAND · Paragraph 4: how to read this site (4 sentences)"}
-3. **Sentence 3.** Say that cells with one seed (Opus, qwen3.5 tools, the 26b 7k variants, all 756-day runs) have no spread and that any variance band shown for them is borrowed, labelled as an assumption.
-4. **Sentence 4.** Say that the two gemma4:26b rows are supplementary, exploratory, and not part of the five-model comparison.
-:::
-
-[Table 1](results.qmd#tbl-common) and [Table 2](results.qmd#tbl-full) in the [Results](results.qmd) section provides the mean final net worth in dollars, the mean return in brackets and the number of runs n, pooled over five markets and all seeds.
-For Haiku and nano, there are 25 runs per initial condition, 10 for Gemma 4 e4b, 5 for Opus and Qwen 3.5 4B tools.
-Results should only be compared within one horizon, because crashes and pattern breaks are placed at a fraction of the horizon, so comparing a 63-day result and a 756-day result is not valid.
-For cells coming from a single seed like Opus, Qwen 3.5 4B tools, Gemma 4 26B 7k variants, and all 756-day runs, we cannot measure how much they would move with a different price sequence.
-However, for Opus we do show a spread, referenced from nano and Haiku and labelled as an assumption on the [Uncertainty](uncertainty.qmd) page.
-The two Gemma 4 26B rows are an extra, exploratory run and are not part of the five-model comparison.
 
 ## Where to go next
 

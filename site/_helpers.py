@@ -328,7 +328,7 @@ def seed_sd_table(df: pd.DataFrame, days: int):
 def borrowed_band_table(df: pd.DataFrame, days: int):
     """Opus has 1 seed: borrow the seed-to-seed sd of the cheaper API models (ASSUMPTION, bible 8.2)."""
     o = _sel(df, days)
-    out = pd.DataFrame(DASH, index=pd.Index(ICS, name="IC"), columns=["Borrowed standard deviation of return (nano and Haiku, plain)"])
+    out = pd.DataFrame(DASH, index=pd.Index(ICS, name="Initial condition"), columns=["Borrowed standard deviation of return (nano and Haiku, plain)"])
     if len(o):
         c = o[o["variant"].eq("plain") & o["model"].isin(["nano", "haiku"])]
         for ic in ICS:

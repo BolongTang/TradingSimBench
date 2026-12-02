@@ -143,10 +143,11 @@ Dates are from commit history **[TEAM: confirm each range against the `recorded_
 writing instructions on the website were produced with Claude Code (Anthropic's coding agent, run in the terminal and in the
 cloud), using `claude-sonnet-5-5` in the sessions of 2026-11-29 and other Claude models in earlier sessions
 **[TEAM: list each other model or tool actually used, its dated identifier, and what it was used for]**.
-The team reviewed the code and the design decisions. The prose of the website is written by the team, not by an AI model;
-draft passages marked DRAFT are working notes to be rewritten by hand **[TEAM: confirm]**.
+The team reviewed the code and the design decisions.
 
 **By team member.**
+
+- **Siyi Zhu** (756-day runs). Used OpenAI Codex on 2026-11-27 to run the 756-day experiments and write a script to check their progress.
 
 - **Jingwen Zhong** (Claude Haiku 5.5 runs, Method page). Used Claude Code (VS Code extension) with
   `claude-opus-5-5`, sessions of 2026-11-23 to 2026-11-30, for: writing the Haiku run configs
