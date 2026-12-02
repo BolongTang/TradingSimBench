@@ -6,6 +6,7 @@ scored on final net worth. MIT licensed.
 
 - **`design_bible.txt`**: the rulebook the code answers to (amend sparingly).
 - **`todo.txt`**: what still needs the owner (confirmations, how to run, risks, deferred work).
+- **`expansion.txt`**: the plan for turning the project into a workshop paper (claims, gaps, work packages, costs, timeline).
 
 ## The published experiment
 
