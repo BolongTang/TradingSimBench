@@ -65,6 +65,9 @@ Why it is not yet a workshop paper (the gaps, ranked by how much a reviewer woul
   G7. The scenario set is small (14 cases, 5 core markets) and handcrafted: a reviewer will ask whether
       results survive a different set. "Contamination-free" is true for prices, not for the public code.
   G8. No human or classical-ML reference point; no leaderboard; no held-out evaluation protocol.
+  G10. The long-horizon claim is not isolated. The agent is stateless with a 20-day price window, so "long
+      horizon" currently means many independent daily decisions. Nothing yet shows that a LONG horizon matters
+      (a benefit of memory that grows with horizon would). See WP16.
   G9. Terminology and framing: the benchmark decides once a day (we now call it "daily rebalancing"). It is
       not intraday trading and must not be sold as such.
 
@@ -99,10 +102,10 @@ Four to eight pages plus appendix. The Overleaf sheet and the site are the appen
 Each package lists: goal, tasks, cost, definition of done, risk. "Free" means no API spend. Costs use observed
 per-run prices: nano plain $0.006, nano reasoning $0.032, Haiku plain $0.018, Haiku reasoning $0.028,
 Opus plain $0.97 (63 days, one run); planner: python -m tradingsimbench budget <spec> --models configs/models.json.
-Budget today: about $10 of the $50 cap remains. Tier 1 below is designed to fit a $50 top-up (about $40 of
+Budget today: about $10 of the $50 cap remains. Tier 1 below is designed to fit a $60 top-up (about $55 of
 planned spend); Tier 2 adds about $80 (about $120 in total). See section 10 for the cost model and its checks. The cap is a policy (TSB_MAX_BUDGET_USD); raising it is the team's decision.
 
-TIER 1: MINIMUM VIABLE WORKSHOP PAPER (about 4 weeks, about $50 more API spend)
+TIER 1: MINIMUM VIABLE WORKSHOP PAPER (about 4 weeks, about $60 more API spend)
 
 WP1  Make the best response solid                                                    [free, 1 week]
   Goal: the thing that makes us different must survive a hostile read.
@@ -155,13 +158,11 @@ WP5  Pre-registered replication on held-out seeds                               
   Done when: a scorecard of pre-registered predictions with hits and misses, and tighter intervals.
   Why: this converts our biggest weakness (G2) into a methods contribution.
 
-WP6  Harness confound ablations                                                      [about $14]
+WP6  Harness confound ablations                                                      [about $9]
   Run on Haiku plain and nano plain, 75 runs each, 63 days. A simple ablation costs about $1.8 for both models
-  (Haiku $1.32 plus nano $0.44); longer prompts cost more: a 60-day window about 3x the input (about $4.5), and
-  the memory arm about $5 because an appended history grows the prompt quadratically (section 10):
+  (Haiku $1.32 plus nano $0.44); a 60-day window costs about 3x the input (about $4.5). Memory is a separate,
+  larger design (WP16):
    - Format example removed (configs/ab_example.json exists; never run).
-   - Memory: the previous day's own reply and a running trade log in the prompt (answers G6 and the
-     AlphaForgeBench statelessness argument).
    - Window length 5, 20, 60 days.
    - Local tools protocol: accept fenced and multi-line code blocks (or constrain the format) and re-run the
      Gemma 4 e4b and Qwen 3.5 tools variants (free, hardware time only); report executed versus attempted calls.
@@ -177,6 +178,41 @@ WP7  Same-seed repeats to measure decision noise                                
 WP8  Write-up, figures, release                                                      [free, 1.5 weeks]
   See section 4 (outline). Tag v1.0, archive on Zenodo with the DOI in CITATION.cff, record model identifiers
   and dates, publish the seed protocol (public dev seeds 0 to 9; a private test-seed range, below).
+
+WP16 History regimes: the actual long-horizon test                                    [about $15, plus engineering]
+  Question: does an agent make better decisions when it remembers, and does that benefit GROW with horizon?
+  If it does, the benchmark measures long-horizon decision making; if it does not, the long-horizon claim must go.
+  Why the present design cannot say: stateless, 20-day window (G10). Why not simply switch to an accumulating
+  history: see the discussion below. The history is a controlled FACTOR, not a new default; the 1,355 existing runs
+  stay the comparable baseline.
+  Arms (same prices, seeds, models; Haiku plain and nano plain; IC-A and IC-B; M1 to M5; 5 seeds):
+   H0  stateless, 20-day window (today).
+   H1  stateless, long price window (the full price history as a table, no conversation): information without
+       the agent's own memory. Isolates "can it use old information" from "can it remember its own plans".
+   H2  accumulating conversation: day i's request = instructions + day 1..i observations + the agent's own
+       replies (append-only, so prefix caching applies); the agent sees what it decided and why.
+   H3  bounded memory: the agent writes a short note each day that is carried forward (an agent-controlled
+       summary; cost stays near linear); optional, for models whose context cannot hold H2.
+  Horizons: 63 and 252 days (756 only for H3 or for nano/Haiku if caching is verified; see cost).
+  Predictions to pre-register: H2 and H1 beat H0 more at 252 days than at 63; the gain is largest in the cases
+  whose structure needs old data (the 80-day M5 cycle, the persistent regime, the slowly bleeding reserves stock
+  in M3) and near zero in M1 and M2; H2 minus H1 is the value of remembering one's own plan.
+  Cost (assumes about 350 new tokens a day, 200 observation plus 150 reply; MEASURE this on a real run first):
+  append-only input tokens per run = N(N+1)/2 x 350: 0.7M at 63 days, 11.2M at 252 days, 100M at 756 days.
+    Haiku 5.5 uncached $0.07 / $1.12 / $10.02 per run; with cache reads about $0.01 / $0.12 / $1.03.
+    nano uncached $0.04 / $0.56 / $5.01; cached about $0.00 / $0.06 / $0.52.
+    75 runs at 252 days: Haiku about $9 cached ($84 uncached), nano about $5 cached ($42 uncached).
+  So caching is not optional: implement Anthropic cache_control breakpoints in tradingsimbench/agents/clients.py
+  (OpenAI caches automatically), record cache read and write tokens, and verify on 5 real days before the full run.
+  Opus is out of reach at 252 days even cached (about $3.3 per run, about $250 per 75 runs).
+  Context limits: the final prompt is about 22k tokens at 63 days, 88k at 252 and 265k at 756. A 756-day history
+  does not fit many context windows (Gemma 4 E4B is listed at 128K; our Ollama servers ran with 16K), so local
+  models can only run H1/H3 at short windows or the 63-day H2.
+  Done when: a horizon-by-history table with intervals and the pre-registered predictions scored.
+  Risk: (1) long context can hurt through context length itself, not decision quality; include a placebo arm
+  with the same added tokens but uninformative content (shuffled old days) to separate the two; (2) agents copy
+  their previous portfolio (inertia), which lowers churn mechanically; report turnover and the share of days
+  the portfolio is unchanged; (3) cache expiry between days makes a call a full miss: keep the loop inside the TTL.
 
 TIER 2: STRONG WORKSHOP PAPER (additional 3 to 4 weeks, about $100 more)
 
@@ -262,7 +298,7 @@ IC-B return versus invested share (the 0.90); psychometric curves (WP9); rank-st
  - "Post-hoc expectations": pre-registered replication on fresh seeds (WP5).
  - "Few seeds": Tier 1 and 2 seeds plus power guidance; flag every one-seed cell.
  - "Contamination": prices are generated; mechanisms are public; renamed-case test (WP11); private test seeds (WP15).
- - "Stateless agent": memory ablation (WP6).
+ - "Stateless agent": history regimes H0 to H3 at two horizons, with a placebo for context length (WP16).
  - "Execution convention": spread and next-day fill test (WP6).
  - "Provider drift": record identifiers and dates; re-run a small control after a month.
  - "Terminology": call it daily rebalancing; never claim intraday trading.
@@ -334,10 +370,10 @@ QUADRATIC in days, with caching as the main lever. Consequences:
     about 270 output tokens per call and each call carries about 1,730 input tokens.
   - Caching does not help our main design: the stable prefix is about 300 tokens, below providers' minimum
     cacheable size, and the rest of the prompt changes every day.
-  - It DOES matter for any memory variant (WP6): appending d tokens a day over N days adds N(N+1)/2 x d input tokens.
-    With d about 150 and N = 63 that is about 300,000 extra input tokens per run, about $0.03 (Haiku) and $0.015
-    (nano) per run, so the memory arm costs about $5 for 75 runs of each model; at N = 756 it is about 43 million tokens,
-    about $4.30 per Haiku run uncached against $0.18 now, so a memory variant at three years is not affordable without
-    cache reads or summarisation.
+  - It DOES matter for any history variant (WP16): appending d tokens a day over N days adds N(N+1)/2 x d input
+    tokens. With d about 350 (our observation plus the agent's reply, not the external analysis' 40) that is 0.7M
+    tokens per 63-day run, 11.2M per 252-day run and 100M per 756-day run: Haiku $0.07, $1.12 and $10.02 uncached
+    against $0.01, $0.12 and $1.03 with cache reads. The external analysis' caching advantage (8.7x on plain)
+    therefore applies to us only in this variant, and only if cache reads are implemented and verified.
 Checks to run before spending: read usage back from the API on a handful of real days (input, output, cache read and
 write tokens per call), use `python -m tradingsimbench budget` on the exact spec, and keep the per-model caps.
