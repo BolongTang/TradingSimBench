@@ -81,11 +81,9 @@ H.fig_variant_effects(df, cdays)
 
 ### Tools results
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2e: what to say about the tools results (3 sentences)"}
-1. **Sentence 1.** Say how often each model called the tool (the last column of the reliability table: Haiku 5.5 tools 52 calls per run, nano tools 50, Gemma 4 e4b tools 1.4, Qwen 3.5 tools 0.9, and for the reasoning + tools variants 0.7 for Haiku, 9.9 for nano, 13.7 for Gemma 4 e4b) and that every final tools and both run used the daily reminder line.
-2. **Sentence 2.** Say that the tool results for Haiku, nano and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool; the prompt still showed the recent window.
-3. **Sentence 3.** Say that this was documented and not re-run, and that it can only affect the M5 column of the tools and both variants.
-:::
+For the tool-use variant, we observe that Haiku 5.5 and GPT-5-Nano (the more powerful models) used the tools more often than other models: on average, Haiku 5.5 made 52 tool calls per run, nano tools 50, Gemma 4 e4b tools 1.4, Qwen 3.5 tools 0.9. For the reasoning + tools variant, however, reasoning seemed to have taken away most of Haiku's and nano's need for tools, as seen in the drastic drop in average tool use counts per run: 0.7 for Haiku, 9.9 for nano, 13.7 for Gemma 4 e4b. 
+
+Note that the tool results for Haiku, nano, and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool, which affects only the M5 column of the tools and reasoning + tools variants.
 
 ### GPT-5 nano at 63 days
 
