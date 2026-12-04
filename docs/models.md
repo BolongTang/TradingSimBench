@@ -129,7 +129,7 @@ exceeds its `budget_usd`.
 | opus | 1,260 | 12.46 | 22 |
 | **Total paid** | | **33.92** | hard cap 50 |
 
-Why Opus has so few runs: one 756-day Opus run costs about $4.7 (plain) to $17+ (reasoning), so Opus
+Why Opus has so few runs: one 756-day Opus run costs about $9.80 (plain) to $25 (reasoning) in the planner (corrected 2026-12-04; the earlier $4.7 and $17 predate the prompt changes; the measured $0.97 per 63-day plain run would scale to about $11.60), so Opus
 runs only the 63-day common horizon, one seed, plain only on all ICs (the reasoning arm, planned on IC-B only, was removed on 2026-11-27 to save about $8.5 and the guesswork in its token cost). The opus reasoning/tools/both rows above are shown for reference only. Its variance
 band is borrowed from the cheaper models and must be labelled as such.
 

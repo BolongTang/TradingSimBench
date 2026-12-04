@@ -40,7 +40,9 @@ What we found that is worth reporting (all at 63 days, from the site):
       ruined by a bubble crash after it named the bubble stock "the strongest trend".
   F4. Reasoning and tools: reasoning helped nano (+9.0 points, interval +1.3 to +16.5), not detectably
       Haiku (+2.9) or Gemma 4 e4b (+9.2, wide); tools did little (-3.0 to +2.9); tool use collapsed when
-      thinking was on (Haiku 52 calls per run with tools, 0.7 with both).
+      thinking was on (Haiku 52 calls per run with tools, 0.7 with both). Caveat found 2026-12-04: the local 4B
+      models' tools variants mostly failed at the protocol level (Gemma 4 e4b attempted a tool call in 53% of
+      replies but only 1% were readable; Qwen 3.5 32% and 0.7%), so their tool effects are not tool effects.
   F5. Rankings are unstable: rank correlation of agents' mean returns across ICs is 0.28, 0.31 and -0.20.
   F6. Seed spread is large (17 to 23 points for reasoning variants) relative to the effects we can see
       (smallest detectable effect with the present design: half-widths of 2 to 14 points).
@@ -97,8 +99,8 @@ Four to eight pages plus appendix. The Overleaf sheet and the site are the appen
 Each package lists: goal, tasks, cost, definition of done, risk. "Free" means no API spend. Costs use observed
 per-run prices: nano plain $0.006, nano reasoning $0.032, Haiku plain $0.018, Haiku reasoning $0.028,
 Opus plain $0.97 (63 days, one run); planner: python -m tradingsimbench budget <spec> --models configs/models.json.
-Budget today: about $10 of the $50 cap remains. Tier 1 below is designed to fit a $50 top-up; Tier 2 needs
-about $150 in total. The cap is a policy (TSB_MAX_BUDGET_USD); raising it is the team's decision.
+Budget today: about $10 of the $50 cap remains. Tier 1 below is designed to fit a $50 top-up (about $40 of
+planned spend); Tier 2 adds about $80 (about $120 in total). See section 10 for the cost model and its checks. The cap is a policy (TSB_MAX_BUDGET_USD); raising it is the team's decision.
 
 TIER 1: MINIMUM VIABLE WORKSHOP PAPER (about 4 weeks, about $50 more API spend)
 
@@ -153,13 +155,16 @@ WP5  Pre-registered replication on held-out seeds                               
   Done when: a scorecard of pre-registered predictions with hits and misses, and tighter intervals.
   Why: this converts our biggest weakness (G2) into a methods contribution.
 
-WP6  Harness confound ablations                                                      [about $8]
-  Run on Haiku plain and nano plain, 75 runs each, 63 days (about $2 to $3 per ablation for both; longer
-  prompts cost more):
+WP6  Harness confound ablations                                                      [about $14]
+  Run on Haiku plain and nano plain, 75 runs each, 63 days. A simple ablation costs about $1.8 for both models
+  (Haiku $1.32 plus nano $0.44); longer prompts cost more: a 60-day window about 3x the input (about $4.5), and
+  the memory arm about $5 because an appended history grows the prompt quadratically (section 10):
    - Format example removed (configs/ab_example.json exists; never run).
    - Memory: the previous day's own reply and a running trade log in the prompt (answers G6 and the
      AlphaForgeBench statelessness argument).
    - Window length 5, 20, 60 days.
+   - Local tools protocol: accept fenced and multi-line code blocks (or constrain the format) and re-run the
+     Gemma 4 e4b and Qwen 3.5 tools variants (free, hardware time only); report executed versus attempted calls.
    - Execution convention: fills at the next day's price, and with a proportional spread and the
      existing square-root impact; test whether rankings flip (Kendall tau, as in the execution study).
   Done when: a robustness table with rank correlations between each ablation and the baseline setting.
@@ -175,15 +180,16 @@ WP8  Write-up, figures, release                                                 
 
 TIER 2: STRONG WORKSHOP PAPER (additional 3 to 4 weeks, about $100 more)
 
-WP9  Difficulty sweeps ("psychometric curves")                                       [about $15]
+WP9  Difficulty sweeps ("psychometric curves")                                       [about $3, $10 with reasoning]
   Because the markets are generated, signal strength is a dial. Sweep a parameter and plot the share of
   agents that use the structure against its strength: earnings lead (BETA and news accuracy in case 28),
   twin-spread reversion speed (case 1), bubble crash hazard (case 12), regime persistence (case 29). Five
-  levels x 3 cases x 2 models x 5 seeds, about 150 runs at 63 days. Question: how strong must a signal be
+  levels x 3 cases x 2 models x 5 seeds, about 150 runs at 63 days (about $1.8 for the plain variants of
+  Haiku and nano). Question: how strong must a signal be
   before an LLM agent trades it? This is something real-price benchmarks cannot do and may be the most
   publishable single figure.
 
-WP10 More and stronger models                                                         [$40 to $60 plus compute]
+WP10 More and stronger models                                                         [about $40 to $60 plus compute]
   Add at least one larger open-weight model (the 26B Gemma runs show feasibility), one more frontier
   family (price via the planner), and Opus plain with 5 seeds on all cells (about $58 for four more seeds,
   or IC-A and IC-C only, about $39). Keep the supplementary label for anything not run on the full grid.
@@ -205,8 +211,8 @@ TIER 3: STRETCH (only if time allows)
 
 WP13 Human baseline: 8 to 12 participants play M1, M2 and M5 in IC-B and IC-C through a simple web page that
      shows exactly the prompt data; compare with agents and the best response. Needs ethics review.
-WP14 Longer horizons for more models: 252 days plain for Haiku, nano and one open model (about $12 for
-     Haiku and nano); tests whether a horizon effect exists beyond the present 63 versus 756 comparison.
+WP14 Longer horizons for more models: 252 days plain for Haiku, nano and one open model (about $7 for
+     Haiku and nano, four times their 63-day cost of $1.76 per 75 runs each); tests whether a horizon effect exists beyond the present 63 versus 756 comparison.
 WP15 A small leaderboard and an evaluation server with private test seeds, so entries cannot overfit the
      public seeds. Publish only after v1.0 and the pre-registered replication.
 
@@ -306,3 +312,32 @@ Everything in the paper's prose is written by the team; AI tools are declared in
 Keep WP1, WP3, WP4, WP5; they carry the paper. WP2, WP6, WP7 are cheap and make it credible; WP9 is the
 most distinctive extra figure; WP10 to WP15 are the difference between a workshop paper and a stronger one.
 Do not add new markets, new models or a leaderboard before WP1, WP4 and WP5 are done.
+
+
+10. COST MODEL AND ITS CHECKS (added 2026-12-04, after comparing with an external cost analysis)
+-------------------------------------------------------------------------------------------------
+Source compared: TradingSimBench_LLM_Cost_Analysis.md (Dec 4, 2026, uploaded by the team; written outside this
+repository).
+Our harness is STATELESS: every day's prompt is rebuilt from the account and a 20-day price window (about 1,730
+provider-reported input tokens per call, 100 to 270 output tokens for plain), so cost is LINEAR in days. The
+external analysis assumes an APPEND-ONLY history (40 tokens a day, 40-token answers, 756 days), so cost is
+QUADRATIC in days, with caching as the main lever. Consequences:
+  - Prices agree where they overlap: GPT-5 nano $0.05 in / $0.40 out / $0.005 cached, Claude Haiku 5.5 $0.10 in /
+    $0.50 out. Claude Opus 5.5 is listed at $4 in / $20 out; our Opus is claude-opus-5 at $5 / $25 (source dated
+    2026-11-03). Re-verify the Opus 5 price before any paid top-up; at the same tokens Opus 5.5 would cost about
+    $0.78 per 63-day plain run against $0.97.
+  - Full 756-day grids for the cheap models agree within 20 to 30 percent: the external estimate is $81.74 (nano) and
+    $116.72 (Haiku) for 300 runs; ours, scaling the measured 63-day totals by 12, is about $80 (nano $6.64) and
+    $95 (Haiku $7.89).
+  - It does NOT carry over to Opus: the external plain figure is $3.04 per 756-day run (tiny day content and answers);
+    ours is $9.80 in the planner and about $11.60 scaled from the measured $0.97 per 63-day run, because Opus writes
+    about 270 output tokens per call and each call carries about 1,730 input tokens.
+  - Caching does not help our main design: the stable prefix is about 300 tokens, below providers' minimum
+    cacheable size, and the rest of the prompt changes every day.
+  - It DOES matter for any memory variant (WP6): appending d tokens a day over N days adds N(N+1)/2 x d input tokens.
+    With d about 150 and N = 63 that is about 300,000 extra input tokens per run, about $0.03 (Haiku) and $0.015
+    (nano) per run, so the memory arm costs about $5 for 75 runs of each model; at N = 756 it is about 43 million tokens,
+    about $4.30 per Haiku run uncached against $0.18 now, so a memory variant at three years is not affordable without
+    cache reads or summarisation.
+Checks to run before spending: read usage back from the API on a handful of real days (input, output, cache read and
+write tokens per call), use `python -m tradingsimbench budget` on the exact spec, and keep the per-model caps.
