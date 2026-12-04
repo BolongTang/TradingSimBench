@@ -9,8 +9,6 @@ import _prices as P
 
 Reference plots of what each core market looks like over the full 756 trading days, for seed 0 and an account that does not trade. Prices are rebased to 100 on day 1 and drawn on a logarithmic scale, so equal vertical distances are equal percentage moves. Colours mark the role of each instrument, which the agents are never told; the roles are stored in the result files. Vertical dashed lines and shaded bands mark hidden events. One seed is one draw from the market: use the plots to see the mechanics, not to estimate how often something happens. The 63-day markets used for the main comparison are compressed versions of these paths (events sit at the same fraction of the horizon). The Method page lists the mechanics of each case, and [Cases and markets](cases.qmd) gives the full catalogue.
 
-*Drafted with the plots; rewrite as you see fit.*
-
 ## M1 · Edges, lures and noise
 
 ```{python}

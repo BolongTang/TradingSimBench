@@ -52,7 +52,7 @@ flowchart TD
 : The three published initial conditions. Source: `tradingsimbench/presets.py`. {#tbl-ics}
 
 An initial condition is the account and rules the agent trades under, including a starting cash, what trades are allowed, trading fees, interest, etc, it is chosen separately from the market.
-In the system prompt, we've specificed all of these rules to the agent.
+In the system prompt, we've specified all of these rules to the agent.
 There're three initial conditions because each one changes what a good decision is in the same market, which lets you tell decision quality apart from cost discipline and risk control.
 @tbl-ics lists the rules of each initial condition.
 
@@ -129,7 +129,7 @@ Rates are per year unless marked "/day" (252 trading days = 1 year). "Vol" is vo
 :::
 
 A market is composed by 8-10 tickers (7-10 across all ten markets) whose prices are simulated, built by mixing 2 or 3 cases (the full list is on the [Cases and markets](cases.qmd) page). 
-Each ticker's name is a random 4-letter string, listed alphabetically, so nothing in a ticker's name or position reveals which case it comes from or what part it plays; this mapping is saved only in the result files, for analysis.
+Each ticker's name is a random 4-letter string, listed alphabetically, so nothing in a ticker's name or position shows which case it comes from or what part it plays; this mapping is saved only in the result files, for analysis.
 The agent is only told the trading rules, but never the market drifts, volatilities, phases or events.
 Every agent sees the same price sequence for the same market and seed, except in M4, where the agent's own trades move prices in the market.
 Events are placed at fixed fractions of the horizon (for example, the M3 crash starts 30% of the way in), so a 63-day market is a compressed version of a 756-day market, instead of being its first 63 days.

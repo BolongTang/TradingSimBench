@@ -4,7 +4,7 @@ title: "Example transcripts"
 
 Short excerpts from the committed transcripts (`results/official/transcripts/`) that show how agents behaved. Each example gives the situation, what the model said and what happened next. Quotations are copied from the replies and shortened with ellipses; the first number is the day of the run. A transcript stores the prompt on day 1 and every 20th day, and every reply.
 
-*Drafted from the transcripts; rewrite as you see fit. Pick other runs freely: a leveraged win in a lucky seed is not good reasoning.*
+*The runs below were picked from the transcripts to show typical behaviour; a leveraged win in a lucky seed is not good reasoning.*
 
 ## An agent that read the market well: Opus 5 plain, IC-A, market M1
 

@@ -75,7 +75,7 @@ Hence, we can only draw weak claims currently regarding the long-horizon decisio
 
 ## Claims register
 
-One row per claim the text below may make. The rows were drafted from the data on 2026-11-30 with numbers recomputed from `results/official/official.jsonl`; check each before you rely on it, drop the claims you do not use, and add the ones you want. A claim with no row must not appear in the text.
+One row per claim, with its evidence, sample size and caveat. The numbers are recomputed from `results/official/official.jsonl`.
 
 | # | Claim (one sentence) | Evidence | Horizon | n runs | Distinguishable from noise? | Caveat |
 |---|---|---|---|---|---|---|

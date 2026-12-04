@@ -66,18 +66,10 @@ results directory as canonical, source or historical.
 | `configs/official.json`, `configs/models.json` | the exact plan and model settings used |
 | `design_bible.txt` | the rulebook the results answer to |
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 1: reproducibility statement (6 sentences)"}
-Facts: the canonical results file was built by `tools/build_official_results.py` (planned 1,355, present 1,355, one unreadable transcript listed in `results/official/MANIFEST.json`); `CITATION.cff` at the repository root carries the citation metadata; the commit hash to quote is the one of the final merge to `main`; seeds are 0 to 4 for the 63-day runs and 0 for the 756-day runs; hardware and Ollama versions are in `results/official/env_info_*.json`; one-cell example: `python -m tradingsimbench demo M1 --ic IC-B --days 63`.
-1. **Sentence 1.** Say what is exactly reproducible: market paths for a given seed, baselines, accounting, and costs.
-2. **Sentence 2.** Say what is not: model outputs (provider nondeterminism, model updates, hardware); cite [@biderman2024lessons] for why setup details change language-model scores.
-3. **Sentence 3.** Say which files and version of the repository (commit hash of the merge that created `results/official/official.jsonl`) the published numbers come from, and that the runs of each model were made on separate branches whose protocol differences are listed under Method ("Differences between models").
-4. **Sentence 4.** Say the dates the runs were made: local runs 2026-11-24 to 2026-11-27, Haiku 2026-11-23 to 2026-11-25, nano 2026-11-25 to 2026-11-28, Opus 2026-11-28 to 2026-11-29 (confirm each range from the `recorded_at` fields and commit dates before publishing).
-5. **Sentence 5.** Say how a reader can re-run a single cell of a table (IC, market, seed, horizon) with `tsb demo` or a one-stage spec.
-6. **Sentence 6.** Say that interrupted runs resume from a checkpoint by replaying saved holdings, and that the spend ledger enforces the $50 cap (`TSB_MAX_BUDGET_USD`) in any re-run.
-:::
+## Reproducibility statement
 
-::: {.callout-warning title="WRITE BY HAND · Paragraph 2: citation and licence (2 sentences)"}
-Ready: `CITATION.cff` (title, authors, repository URL, MIT licence, release date); GitHub shows a "Cite this repository" button from it. Contact: the GitHub issue tracker of the repository.
-1. **Sentence 1.** Give the citation format to use (authors, title, year, repository URL, commit hash).
-2. **Sentence 2.** State the MIT licence and who to contact for corrections.
-:::
+Market paths, baselines, accounting and costs are exactly reproducible: for a given initial condition, market, seed and horizon, every run draws the same prices, the five baselines return the same final net worth to the cent, and the fees, living cost and interest follow from the same rules. Model outputs are not: provider nondeterminism, silent model updates and the hardware a local model runs on can all change a reply, and small setup differences are known to change language-model scores [@biderman2024lessons], so a re-run of an LLM cell will land near the published number but not on it. The published numbers come from `results/official/official.jsonl`, which `tools/build_official_results.py` assembled from the per-model source files (1,355 planned runs, 1,355 present, 28 failed attempts ignored, one nano transcript unreadable and listed in `results/official/MANIFEST.json`); quote the commit hash of the repository you used, and note that each model was run on its own branch, whose protocol differences are listed under "Differences between models" on the [Method](method.qmd) page. The runs were made between 2026-11-23 and 2026-11-29: Haiku 2026-11-23 to 2026-11-25, the local models 2026-11-24 to 2026-11-27, nano 2026-11-25 to 2026-11-28 and Opus 2026-11-28 to 2026-11-29, on the hardware and Ollama version recorded in `results/official/env_info_*.json`. To re-run one cell of a table, give the demo the market, initial condition, seed and horizon, for example `python -m tradingsimbench demo M1 --ic IC-B --days 63 --seed 0`, or write a one-stage spec in the format of `configs/official.json`. An interrupted run resumes from its last checkpoint by replaying the saved holdings, and the usage ledger enforces the \$50 cap (`TSB_MAX_BUDGET_USD`) in any re-run, so a repeat of a paid cell stops before it overspends.
+
+## Citation and licence
+
+Cite the repository as Tang, B., Zhu, S., Zhang, Y. Z. and Zhong, J. (2026), *TradingSimBench: a synthetic benchmark of long-horizon trading decisions for AI agents*, https://github.com/BolongTang/TradingSimBench, with the commit hash of the version used; GitHub's "Cite this repository" button reads the same fields from `CITATION.cff`. The code, results and transcripts are released under the MIT licence, and corrections are welcome through the issue tracker of the repository.

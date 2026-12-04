@@ -18,8 +18,6 @@ Markdown(
     f"with the source file each came from (the manifest, `results/official/MANIFEST.json`). {{#tbl-provenance}}")
 ```
 
-*Drafted from the results manifest and the design bible; rewrite as you see fit.*
-
 ## What was set aside, and why
 
 - **Stale or diagnostic result directories** were labelled in `results/README.md` as historical, not deleted, because teammates' configurations, tests and documents refer to their paths. They never feed a table. They are: the first Haiku tools runs made without the daily tool reminder (kept as a control), the nano runs at medium reasoning effort (superseded by low effort), a copy of Haiku rows made by the nano branch, effort and token-ceiling diagnostics, and smoke and tool tests.

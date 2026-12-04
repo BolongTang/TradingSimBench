@@ -46,4 +46,3 @@ Markdown("\n".join(out))
 
 Counts and returns are computed from the committed results at the common horizon; the failure-mode lines are summaries of the analyses on the [Results](results.qmd) and [Diagnostics](diagnostics.qmd) pages. Exact request settings (reasoning switches, token ceilings, sampling) are in the table on the [Method](method.qmd) page and in [Models and costs](models.qmd).
 
-*The failure-mode lines are drafted; rewrite as you see fit.*

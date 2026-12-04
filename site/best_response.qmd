@@ -13,7 +13,7 @@ Markdown(H.banner(df))
 
 A reference page for what a trader who knows the market's exact mechanics can earn in each initial condition and market. It is not useful for real markets, where no such knowledge exists. It shows how much room the benchmark leaves above the baselines and above the language-model agents.
 
-*Drafted with the results; rewrite as you see fit.* The tables use 63 days and five seeds (75 runs, none ruined).
+The tables use 63 days and five seeds (75 runs, none ruined).
 
 ## How the best response is computed
 

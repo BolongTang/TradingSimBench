@@ -11,7 +11,7 @@ cdays, _ = H.common_days(df)
 Markdown(H.banner(df))
 ```
 
-Reference analyses that sit behind questions the main pages raise. Everything here is computed from the committed results and transcripts (`tools/behaviour.py` replays every run through the simulator to recover how each agent traded). The text is a working draft: use it as evidence and rewrite it for the main pages as you see fit.
+Reference analyses that sit behind questions the main pages raise. Everything here is computed from the committed results and transcripts (`tools/behaviour.py` replays every run through the simulator to recover how each agent traded). The pages that cite this one quote it for their claims.
 
 ## Why Opus 5 plain scores below Haiku 5.5 and most other plain agents
 

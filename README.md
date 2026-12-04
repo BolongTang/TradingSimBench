@@ -146,7 +146,7 @@ The team reviewed the code and the design decisions.
 **By team member.**
 
 - **Bolong Tang** (Entire infrastructure, Opus 5 runs, pages: Expectations, Conclusions, Overview, Card). Used Claude Code from 2026-11-20 to 2026-12-4 to  design and implement ICs and markets, create testing pipelines, debug, and design and modify the Quarto website. Writing the Opus run config
-  (`configs/opus.json`), launching and monitoring the Opus runs; analyzing the Opus results. Draft instructions for human writers for each paragraph, checked grammar, ensured consistency. I handwrote the entirety of Expectations, Conclusions, and the first paragraphs of Overview and Card, based on drafting instructions Claude provided.
+  (`configs/opus.json`), launching and monitoring the Opus runs; analysing the Opus results. Draft instructions for human writers for each paragraph, checked grammar, ensured consistency. I handwrote the entirety of Expectations, Conclusions, and the first paragraphs of Overview and Card, based on drafting instructions Claude provided.
 
 - **Siyi Zhu** (GPT-5-nano runs, pages: Uncertainty, Overview, Card). Used OpenAI Codex on 2026-11-27 to run the 756-day experiments and write a script to check their progress.
 
