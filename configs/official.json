@@ -1,0 +1,425 @@
+{
+ "name": "official-v0.8",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "max_retries": 2,
+ "out": "results/official/official.jsonl",
+ "stages": [
+  {
+   "_note": "LOCAL S1 plain, seed 0 (done, carried over)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4:plain",
+    "llm:qwen35:plain"
+   ]
+  },
+  {
+   "_note": "LOCAL S2 gemma4 tools, seed 0 (~4 h)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:tools"
+   ]
+  },
+  {
+   "_note": "LOCAL S2b qwen35 tools, IC-A only, seed 0 (~3 h)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:tools"
+   ]
+  },
+  {
+   "_note": "LOCAL S3 gemma4 both, seed 0 (~6 h)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:both"
+   ]
+  },
+  {
+   "_note": "LOCAL S4 gemma4 reasoning, seed 0 (~6 h; rerun at the 4,000-token budget)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "LOCAL S5 qwen35 reasoning sample: IC-A, M1, 10 days (~0.5 h)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:reasoning"
+   ]
+  },
+  {
+   "_note": "LOCAL S6 seed 1, core comparison: baselines + gemma4 plain and reasoning (~7 h)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:gemma4:plain",
+    "llm:gemma4:reasoning"
+   ]
+  },
+  {
+   "_note": "LOCAL S7 make-up: qwen35 tools on IC-B and IC-C, seed 0 (~6 h; IC-A already done in S2b, same keys, nothing repeated)",
+   "envs": [
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:qwen35:tools"
+   ]
+  },
+  {
+   "_note": "LOCAL S8 rest of seed 1: gemma4 tools/both, qwen35 plain (as far as time allows)",
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "max_retries": 2,
+   "transcripts": true,
+   "seeds": [
+    1
+   ],
+   "agents": [
+    "llm:gemma4:tools",
+    "llm:gemma4:both",
+    "llm:qwen35:plain"
+   ]
+  },
+  {
+   "_note": "SUPPLEMENTARY gemma4:26b (cloud GPU): plain and tools, 63 days, seeds 0-1",
+   "seeds": [
+    0,
+    1
+   ],
+   "agents": [
+    "llm:gemma4_26b:plain",
+    "llm:gemma4_26b:tools"
+   ],
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "transcripts": true
+  },
+  {
+   "_note": "SUPPLEMENTARY gemma4:26b: 10-day reasoning and both samples (IC-A, M1)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "llm:gemma4_26b:reasoning",
+    "llm:gemma4_26b:both"
+   ]
+  },
+  {
+   "_note": "SUPPLEMENTARY gemma4:26b with Opus's 7,000-token reasoning budget: 10-day pilot (IC-A, M1)",
+   "envs": [
+    "IC-A"
+   ],
+   "cases": [
+    "M1"
+   ],
+   "total_days": 10,
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "llm:gemma4_26b_7k:reasoning",
+    "llm:gemma4_26b_7k:both"
+   ]
+  },
+  {
+   "_note": "SUPPLEMENTARY gemma4:26b 7k budget: reasoning and both, 63 days, seed 0 only (seed 1 was planned but not run)",
+   "seeds": [
+    0
+   ],
+   "agents": [
+    "llm:gemma4_26b_7k:reasoning",
+    "llm:gemma4_26b_7k:both"
+   ],
+   "envs": [
+    "IC-A",
+    "IC-B",
+    "IC-C"
+   ],
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "total_days": 63,
+   "transcripts": true
+  },
+  {
+   "_note": "S2 COMMON HORIZON: cheap paid reference (plain) first, so a budget stop never loses the references",
+   "total_days": 63,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:nano:plain",
+    "llm:haiku:plain"
+   ]
+  },
+  {
+   "_note": "S3 COMMON HORIZON: Opus 5 plain (thinking disabled), 1 seed",
+   "total_days": 63,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:opus:plain"
+   ]
+  },
+  {
+   "_note": "S4 COMMON HORIZON: cheap paid variants",
+   "total_days": 63,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:nano:reasoning",
+    "llm:nano:tools",
+    "llm:nano:both",
+    "llm:haiku:reasoning",
+    "llm:haiku:tools",
+    "llm:haiku:both"
+   ]
+  },
+  {
+   "_note": "S7 FULL 3 YEARS: cheap paid models, plain only, 1 seed",
+   "total_days": 756,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:nano:plain",
+    "llm:haiku:plain"
+   ]
+  }
+ ]
+}

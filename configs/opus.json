@@ -1,0 +1,36 @@
+{
+ "name": "opus-only",
+ "_note": "Exactly the Opus stage of configs/official.json (plain on 3 ICs x M1-M5, seed 0; the reasoning arm was removed 2026-11-27 for budget), same results file, so an official run later reuses it.",
+ "envs": [
+  "IC-A",
+  "IC-B",
+  "IC-C"
+ ],
+ "max_retries": 2,
+ "out": "results/official/official.jsonl",
+ "stages": [
+  {
+   "_note": "S3 COMMON HORIZON: Opus 5 plain (thinking disabled), 1 seed",
+   "total_days": 63,
+   "cases": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5"
+   ],
+   "seeds": [
+    0
+   ],
+   "transcripts": true,
+   "agents": [
+    "baseline:cash",
+    "baseline:bh_1n",
+    "baseline:rebal_1n",
+    "baseline:price_weighted",
+    "baseline:random",
+    "llm:opus:plain"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "pilot-nano-medium-ceiling",
+  "_note": "Pilot only. Medium reasoning and both, with completion ceilings of 8000 and 8600. Same IC-A, M1, seed 0, and max_retries 2 as the smoke test, for 5 days. Results go to results/diag/nano_medium_ceiling/, not results/nano/. Do not use this file for the 63-day or 756-day experiments.",
+  "envs": ["IC-A"],
+  "cases": ["M1"],
+  "seeds": [0],
+  "total_days": 5,
+  "transcripts": true,
+  "max_retries": 2,
+  "out": "results/diag/nano_medium_ceiling/pilot.jsonl",
+  "agents": [
+    "llm:nano:reasoning",
+    "llm:nano:both"
+  ]
+}

@@ -1,0 +1,88 @@
+---
+title: "Sources of uncertainty"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+cdays, _ = H.common_days(df)
+Markdown(H.banner(df))
+```
+
+A return in this benchmark comes from one run with a particular market seed and a sequence of decisions made by the agent. With only a few seeds, two variants can have different mean returns even when the gap is small relative to the variation across runs. We report the spread across seeds and use paired comparisons to see how much the estimated gaps vary across initial conditions and markets [@miller2024errorbars]. The figures that show intervals use 4,000 bootstrap resamples [@efron1979bootstrap], drawing individual runs for the return figures and whole initial-condition and market combinations for the variant effects. The [Limitations](limitations.qmd) page covers what the experiment leaves untested.
+
+## Register of sources
+
+| # | Source | Where it enters | How it is controlled or measured | Residual |
+|---|---|---|---|---|
+| 1 | Run-to-run **market randomness** (noise and non-deterministic stock growth) | every price path | fixed seeds, common random numbers; seed-to-seed spread table below | few seeds per cell (5 for nano and Haiku, 2 for local models, 1 for Opus, qwen3.5 tools and the 26b 7k variants) |
+| 2 | Run-to-run **agent decision variation**: temperature (reasoning and response), model version, tool version | every model call | prompt wording identical across models (one exception: nano's retry hint); temperature 0.6 and the run seed sent for local models; default sampling for API models (a non-default temperature is rejected by Claude Haiku 5.5 and Claude Opus 5, and none is sent for nano) | decision noise cannot be separated from seed noise with n of 1 |
+| 3 | **Prompt wording and format**, including a zero-share format example that can anchor answers toward holding | the system and user prompts | one fixed wording; example in [Method](method.qmd) | a different wording could change results; anchoring strength may differ by model |
+| 4 | **Provider model drift** | same model ID served differently over weeks | date of each run recorded | not reproducible after a silent update |
+| 5 | **Reasoning settings** | `reasoning_on/off` payloads | recorded in `configs/models.json`; Opus 5 *plain* has thinking disabled (a true no-reasoning reference); the other providers' "off" settings differ (nano uses minimal effort) | "no reasoning" is not identical across providers |
+| 6 | **Tool version** | the Python tool and numpy in the sandbox | environment recorded at run time | library versions can change fits |
+| 7 | **Parsing and validation** | invalid answers, fallbacks to hold | fallback and retry counts reported | small local models may mostly measure instruction following |
+| 8 | **Single-seed Opus** | Opus has one seed per cell | variance band borrowed from nano and haiku (flagged ASSUMPTION) | assumes small and large models share variance under the same market noise |
+| 9 | **Horizon dependence** | shorter horizons for costly models | cross-model comparison only at the common horizon | assumes behaviour does not depend materially on knowing the horizon |
+| 10 | **Cost and token assumptions** | budget plan | real spend from provider usage; ledger enforces the cap | estimates can be off by 2x (reasoning tokens) |
+| 11 | **Hardware nondeterminism and mixed hardware** | local inference ran on an Apple M4 Pro laptop and on Colab L4 and G4 GPUs; the environment files list the 4B models on the laptop and on the G4, and the 26B models on the L4 and G4 (the L4 file was reconstructed after the session) | seed sent with every call; hardware and Ollama versions recorded in `results/official/env_info_*.json` | kernels and quantisation can differ between machines and from run to run |
+| 12 | **Initial-condition harshness** | IC-B living cost | measured baseline ruin days reported | long-horizon IC-B measures survival time |
+| 13 | **Market composition** | each market mixes several cases | per-case roles stored in metadata | per-case attribution is not clean inside a mix |
+| 14 | **Tool-protocol gap** | tools and both runs of Haiku, nano and the local models predate the per-day `info` history in the sandbox | documented in design bible v0.8, not re-run | M5 tool results lack EPS history; effect on M5 tools and both is unknown |
+| 15 | **Nano prompt exception** | nano alone receives a retry hint after a reply is cut off at the token cap | counted in `truncated_replies` | nano's reliability numbers are not strictly comparable with other models |
+| 16 | **Supplementary runs** | gemma4:26b rows: one seed for the 7k variants, large share of fallbacks | labelled exploratory, outside the five-model comparison | not suitable for conclusions |
+| 17 | **Failed and re-run attempts** | 28 failed attempts still in the source files (21 nano HTTP 400, 7 network errors: 6 nano and 1 Haiku) and 3 Opus billing errors that were dropped from the canonical file (git history) | excluded from tables; re-run to completion; the manifest counts the 28 | a re-run can differ from a first attempt if the provider changed in between |
+
+## Measured seed-to-seed spread
+
+```{python}
+Markdown(f"Standard deviation of return across seeds, averaged across initial-condition and market combinations that have at least two seeds. Horizon: {cdays} days.")
+```
+
+```{python}
+#| label: tbl-seed-sd
+#| tbl-cap: "Standard deviation of return across seeds, averaged over initial-condition and market cells that have at least two seeds, at the common horizon."
+H.seed_sd_table(df, cdays)
+```
+
+**Opus borrowed band (assumption):**
+
+```{python}
+#| label: tbl-borrowed
+#| tbl-cap: "Seed-to-seed standard deviation borrowed from the plain variants of nano and Haiku to give Opus (one seed) an assumed spread. This is an assumption, not a measurement."
+H.borrowed_band_table(df, cdays)
+```
+
+### GPT-5 nano
+
+At 63 days, each Nano variant had five seeds per initial condition and market.
+The mean of the 15 within-cell sample standard deviations was 6.6 percentage
+points for plain, 22.6 for reasoning, 8.3 for tools and 22.2 for both. Across
+the five baseline strategies the same measure ranged from 0.0 points for
+cash to 9.0 points for price-weighted.
+
+The 0.2-point overall lead of both over reasoning is small relative to the
+observed seed spread. These standard deviations describe individual variants
+and do not provide a confidence interval for the paired difference. Runs
+shared seed IDs, but some market paths can respond to different holdings, and
+there were no same-seed repetitions to measure model decision variation
+separately. The 756-day plain runs used only seed 0, so there is no measured
+seed-to-seed spread at that horizon.
+
+### Market randomness
+
+At 63 days, the budget allowed five seeds per initial condition and market for GPT-5 nano and Claude Haiku 5.5. Gemma 4 e4b, Qwen 3.5 plain, and the supplementary Gemma 4 26B plain and tools runs each had two. Across the baselines, the average within-cell standard deviation was zero for cash and 6.0 to 9.0 percentage points for the other strategies. It ranged from 6.6 to 22.6 points across the nano variants and from 18.6 to 23.1 across the Haiku variants. For example, nano with both reasoning and tools averaged 0.2 points above nano with reasoning alone, with a paired 95% interval of −4.9 to +5.7 points ([Conclusions](conclusions.qmd#tbl-ci-effects)). Sharing seeds puts variants under the same external market draws, although their holdings can affect some price paths and a different set of seeds could give different results.
+
+### Agent decision variation
+
+Agent decisions can vary with sampling, the model version, the tool environment, and the prompt. We kept the prompt wording the same except for nano's retry hint after a truncated reply. The API models used default sampling, and we sent a temperature of 0.6 and the run seed on every local call, though the local runs used different machines. We did not repeat runs with the same seed and settings to estimate decision variation separately. For Haiku alone, another pass over the 63-day grid for all four variants would cost about US$8. The variant comparisons therefore describe differences under the settings we ran, with decision and market variation still mixed together. We record run dates because a provider can update a model without changing its ID.
+
+### Results with one or two seeds
+
+With two seeds, the local-model estimates give a rough sense of the size of the spread. Opus, Qwen 3.5 with tools, the supplementary Gemma 4 26B variants with a larger reply budget, and all 756-day runs had one seed per combination, so their spread could not be estimated from the runs. The Opus table uses the average spread of plain nano and Haiku runs as a proxy. The results use completed reruns in place of failed attempts. The [data provenance page](provenance.qmd) records 28 failures in the source files and three Opus billing errors preserved in Git history.
+
+## Assumptions and costs
+
+The Opus proxy assumes that its plain variant has about the same seed-to-seed spread as plain nano and Haiku within each initial condition. Cross-model comparisons use the common 63-day horizon, and extending those findings to longer runs would assume that knowing the run length does not change decisions much. We also compare plain settings across models even though the settings differ. Opus, Haiku, and the local hybrid models ran with thinking disabled, while nano used minimal reasoning effort. The budget used estimated token counts, and some Haiku configurations cost about half or almost twice their estimate per run. Published runs cost US$32.60 against a plan of US$33.92, and the total was about US$40 including failed attempts, superseded runs, and diagnostics. Opus cost about US$0.97 per run against a planned US$0.83. The [Limitations](limitations.qmd) page lists the assumptions that we did not test.

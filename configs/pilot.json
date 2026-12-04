@@ -1,0 +1,25 @@
+{
+ "name": "pilot-baselines",
+ "envs": [
+  "IC-A",
+  "IC-C"
+ ],
+ "cases": [
+  "M1",
+  "M4"
+ ],
+ "agents": [
+  "baseline:cash",
+  "baseline:bh_1n",
+  "baseline:rebal_1n",
+  "baseline:price_weighted",
+  "baseline:random"
+ ],
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "total_days": 252,
+ "out": "results/pilot.jsonl"
+}

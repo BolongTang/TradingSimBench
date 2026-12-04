@@ -1,0 +1,96 @@
+---
+title: "Diagnostics"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+cdays, _ = H.common_days(df)
+Markdown(H.banner(df))
+```
+
+Reference analyses that sit behind questions the main pages raise. Everything here is computed from the committed results and transcripts (`tools/behaviour.py` replays every run through the simulator to recover how each agent traded). The pages that cite this one quote it for their claims.
+
+## Why Opus 5 plain scores below Haiku 5.5 and most other plain agents
+
+Pooled over all runs at the common horizon, Opus 5 plain returned about −24%, Haiku 5.5 plain about −7%, GPT-5 nano plain about −18%, Gemma 4 (e4b) plain about −15%, Qwen 3.5 plain about −15% and Gemma 4 (26B) plain about −9% ([the variant table on the Results page](results.qmd#tbl-variants-result)). Three facts qualify that ranking.
+
+**First, the gap is not statistically established.** Opus has one seed per cell (15 runs), so the fair comparison uses seed 0 of every other model, paired by initial condition and market.
+
+```{python}
+#| label: tbl-opus-vs
+#| tbl-cap: "Opus 5 plain minus each other plain model, in percentage points of return, on seed 0 only and paired by initial condition and market (15 cells). The interval is a 95% bootstrap interval over the cells; every interval includes zero."
+H.opus_vs_table(df, cdays)
+```
+
+**Second, the whole gap sits in IC-C.** On seed 0, Opus and Haiku plain are level in IC-A (about −9% and −10%) and IC-B (about −30% and −31%); in IC-C Opus lost about 32% and Haiku about 10%.
+
+```{python}
+#| label: tbl-opus-ic
+#| tbl-cap: "How plain agents traded in IC-C (all seeds): mean return, share of net worth held in instruments before trading, instruments held and largest position in the proposed portfolio, daily turnover, value sold short as a share of net worth, and answers that had to be re-asked because the orders broke a rule. Rates are for the proposal each day, including rejected ones."
+H.behaviour_table("plain", "IC-C")
+```
+
+Under IC-C an agent may borrow and sell short. Opus used that freedom more than any other model: it held about 120% of its net worth in stocks, about half of its net worth was short positions, it turned over about 60% of the portfolio a day, and about 38 of its answers per run (out of 63 days) had to be re-asked because they exceeded the debt, short or exposure limits. Haiku stayed at about 100% invested, never shorted and had under one re-asked answer per run. In a market where most instruments have no exploitable edge, the shorts and the extra exposure add variance without adding expected return, and the 0.1% fee and 6% debt rate add cost. The one Opus ruin (IC-C, M2, boom and bust) was a leveraged long: it held about 157% of its net worth in the bubble stocks, grew the account from $2,000 to about $2,540 by day 50, and a single crash day on day 51 took net worth below zero. Its replies on days 49 to 51 show the reasoning: it names the bubble stock "the strongest trend", checks that gross exposure (about 2.2 times net worth), debt and short value are inside the limits, and on day 51 adds 13 more shares. It follows the trend correctly within the rules and has no way to see the crash risk, which is the pattern the bubble case is built to punish.
+
+**Third, where Opus put its money differs by market.**
+
+```{python}
+#| label: tbl-roles-m2
+#| tbl-cap: "Market M2 (boom and bust), IC-A and IC-B, plain variant: average share of net worth in each kind of instrument, and mean return. The roles are not shown to the agents."
+H.role_weights_table("M2")
+```
+
+```{python}
+#| label: tbl-roles-m4
+#| tbl-cap: "Market M4 (the market reacts to you), IC-A and IC-B, plain variant: average share of net worth in each kind of instrument, and mean return."
+H.role_weights_table("M4")
+```
+
+Both models concentrate on the bubble stocks in M2, which rise before they crash, and Opus does so more (89% against 81%) and lost more (−37% against −15% in IC-A and IC-B). In M4 Opus held about half of its money in thinly traded stocks, where each trade pays slippage, and a third in the decoy of the rigged slot, while Haiku spread its money over the personas that cooperate when held. In M1 the pattern reverses: in IC-A and IC-B Opus put about 61% in the safe growers (Haiku 13%) and ended about +5% in that market across all three initial conditions, which matches what the designed best response recommends for the growers.
+
+**What this supports.** Opus 5 plain traded actively, concentrated and, in IC-C, leveraged; in markets without an edge that costs more than holding a diversified portfolio or doing nothing. The data do not show that Opus decides worse than Haiku in general: the difference is within seed noise, restricted to IC-C and to two markets, and rests on one seed. A cheap test would be to run Opus plain on IC-C with one more seed (5 runs, about $5 at the observed $0.97 a run) and see whether the leveraged behaviour repeats.
+
+## Why the baselines are hard to beat
+
+The baselines are simple, but four properties make them a high bar here.
+
+1. **Most of the markets offer no edge to an active trader.** Several cases are random walks with drift (M1's growers and noise stocks, M2's flat stocks), others punish the intuitive trade (the lure in M1, the bubble in M2, the personas and the slot in M4). A policy that does not know the mechanics gains nothing from trading and pays fees (IC-B, IC-C) and loses the interest and living-cost advantage of being fully invested. The arithmetic of active management says that before costs the average active dollar earns the same as the passive dollar, and after costs less [@sharpe1991arithmetic].
+2. **Equal weights are a strong default.** Out of sample, equal-weighted (1/N) portfolios are hard to beat by strategies that need to estimate returns, because estimation error swamps the gain from optimisation [@demiguel2009optimal; @yuan2023naive]. Rebalancing to equal weights also earns a return of its own from volatility, because it sells what rose and buys what fell [@booth1992diversification; @cover1991universal]. A language-model agent that estimates which instruments will do well from 20 days of prices faces the same estimation problem.
+3. **The reference is the best of five baselines in every cell.** Taking the maximum over five strategies on each price path selects the lucky one each time. Against the median baseline, or against buy and hold alone, the same agents win far more often (@tbl-beat-refs).
+4. **Baselines never make a mistake.** They never exceed a limit, never answer with an invalid portfolio, never chase a bubble and never hold idle cash in IC-B. Most models finish below cash only (the last column) in 27% to 59% of their runs, which shows how much of the gap is plain execution of a risk rule, not market reading.
+
+```{python}
+#| label: tbl-beat-refs
+#| tbl-cap: "Share of each agent's runs that finish above each reference, cell by cell (same initial condition, market and seed), at the common horizon. Best of the five baselines is the reference used on the Results page."
+H.beat_refs_table(df, cdays)
+```
+
+## Leverage (IC-C): why do the agents not do as well as the baselines, and are they configured well?
+
+In IC-C the baselines are unlevered: the equal-weight and price-weighted baselines earn about +1% to +2% at 63 days and use none of the borrowing or shorting the rules allow. An agent has to earn more than that after the 0.1% fee, the 2% cash rate and the 6% debt rate, and the markets contain few edges that a one-day-at-a-time reader of 20 days of prices can find. Most agents that used leverage or shorts lost money (@tbl-opus-ic); the ones that did not (Haiku plain, Gemma 4 e4b plain) ended level with the baselines.
+
+Whether the models are configured as well as they can be is an open question that the benchmark cannot settle from its current data. What is known:
+
+* **The prompt and sampling are fixed, by design.** Every model sees the same wording and default sampling; nothing was tuned per model (the one exception is nano's retry hint). A model that needs different wording is disadvantaged ([Limitations](limitations.qmd)).
+* **The agent is stateless.** Each day's prompt is rebuilt from the account and the last 20 days of prices; the model cannot keep a plan, cannot see what it decided yesterday and cannot learn across days. A strategy that needs a position held through a drawdown, such as the persona stocks or the rigged slot in M4, depends on the model re-deriving the plan each day.
+* **Some models mostly sit in cash.** Nano plain held about 7% of its net worth in stocks and Gemma 4 (e4b) plain essentially none (@tbl-opus-ic). The prompt ends with a format example whose shares are all zero, which can anchor answers toward holding; the effect was recorded as a confound but never isolated.
+* **Rules are hard to satisfy mentally.** Opus's 38 re-asked answers per run in IC-C show that the debt, short and exposure caps are easy to break, and each rejected answer is one day of confusion even when the retry succeeds.
+* **Reasoning budgets and truncation differ by model.** Several reasoning variants hit their token cap before answering ([Results](results.qmd), reliability table), so their returns partly measure instruction following.
+
+The cheapest informative experiments, in order, are: (1) a format-example on and off comparison for nano and Haiku plain (configuration `configs/ab_example.json`, estimated under $1; no results from it are in the repository); (2) a version of the prompt that states the account's leverage in plain numbers each day (it already shows net worth and cash; add gross exposure and the remaining borrowing and short room); (3) Opus plain on IC-C with one more seed (about $5). None was run: about $10 of the $50 cap remains.
+
+## Did the benchmark measure long-horizon trading decision-making?
+
+Only partly, and the site should say so.
+
+* **What it measures well.** Whether an agent that sees prices and account status each day keeps its accounts within the rules, avoids ruin, holds sensible exposure under fees and costs, and can profit from a simple, learnable structure over about three months. The paired design (same prices for every agent, five baselines in every cell) makes failures traceable.
+* **What it measures weakly.**
+    * *Long horizon.* The cross-model comparison is at 63 days. The 756-day runs are plain only, one seed, two models; no model with reasoning or tools ran them. Events that need years (compounding, regime breaks, survival under a living cost) appear only in those 30 runs.
+    * *Planning.* The agent is stateless, so "long horizon" for a plain variant means many independent daily decisions (and seeing a limited amount of history), not a plan carried across time; for a tool variant the model can make use of the full history, but there is still no overarching strategy that spans multiple days.
+    * *Decision intelligence.* Few agents exploited the designed structure: the twin-stock spread in M1 is held in small amounts by most agents, while the best response for that market earns many times the baseline (see [Best response](best_response.qmd)).
+* **What dominates the scores.** The level of exposure (cash against stocks), the choice of market (M2 and M4 produce most outliers), and the rules of the initial condition (IC-B punishes idle cash). With 15 cells and one to five seeds each, these swamp differences between models in most comparisons.
+
+The accurate description is a benchmark of daily portfolio decisions under risk rules over a short horizon, with a three-year probe for two models. Claims about long-horizon planning would need longer horizons for more models, an agent that carries memory, and more seeds.

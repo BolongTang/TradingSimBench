@@ -1,0 +1,22 @@
+---
+title: "Acknowledgements"
+---
+
+## Who did what
+
+From the commit history of the repository:
+
+| Part | Who |
+|---|---|
+| Benchmark design, simulator, harness, Opus runs, integration | Bolong Tang, with an AI coding agent |
+| Claude Haiku 5.5 runs; Method page prose | Jingwen Zhong |
+| GPT-5 nano runs; nano sections of the site | Siyi Zhu |
+| Local Qwen, Gemma and Gemma 26B runs; local-model results prose | Yi Zhi (Harry) Zhang |
+
+## Funding and compute
+
+The API budget (about $40 recorded across the OpenAI and Anthropic accounts, against a $50 cap) was split evenly among the team members. The local runs used a laptop with an Apple M4 Pro (24 GB) and Google Colab GPUs through a Colab Pro+ subscription (L4 and G4 instances, recorded in `results/official/env_info_*.json`).
+
+## Software and models
+
+The benchmark relies on Python, NumPy, pandas, Matplotlib, Quarto and Ollama; see the [Bibliography](references.qmd) for citations and the [Reproduce](reproduce.qmd) page for versions. The code was written with the help of an AI coding agent, named in the README together with the dates and the purpose. The models evaluated are listed on [Models and costs](models.qmd).

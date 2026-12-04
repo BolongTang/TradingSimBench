@@ -1,0 +1,35 @@
+---
+title: "Data provenance"
+---
+
+```{python}
+import json
+from pathlib import Path
+from IPython.display import Markdown
+m = json.loads((Path("..") / "results" / "official" / "MANIFEST.json").read_text())
+rows = "\n".join(f"| {k.replace('llm:', '').replace('baseline:', 'baseline ')} | {v['runs']:,} | {v['source']} |"
+                 for k, v in m["runs_by_agent"].items())
+Markdown(
+    f"The published numbers come from one file, `results/official/official.jsonl`: **{m['canonical_runs']:,}** completed runs "
+    f"for **{m['planned_runs']:,}** planned (missing: {len(m['missing_runs'])}). The file is rebuilt from per-model source files "
+    f"by `tools/build_official_results.py`, which takes each model family from one designated source and ignores everything "
+    f"else. **{m['error_records_ignored']}** failed attempts (HTTP 400 and network errors) were ignored in favour of their "
+    f"completed re-runs.\n\n| Agent and horizon | Runs | Source |\n|---|---:|---|\n{rows}\n\n: Completed runs by agent and horizon, "
+    f"with the source file each came from (the manifest, `results/official/MANIFEST.json`). {{#tbl-provenance}}")
+```
+
+## What was set aside, and why
+
+- **Stale or diagnostic result directories** were labelled in `results/README.md` as historical, not deleted, because teammates' configurations, tests and documents refer to their paths. They never feed a table. They are: the first Haiku tools runs made without the daily tool reminder (kept as a control), the nano runs at medium reasoning effort (superseded by low effort), a copy of Haiku rows made by the nano branch, effort and token-ceiling diagnostics, and smoke and tool tests.
+- **Failed attempts** are excluded from every table. Three Opus billing-error attempts were removed from the canonical file when it was rebuilt; they remain in the git history.
+- **One unreadable transcript:** the transcript of `IC-A|M1|llm:nano:reasoning|2|63` is corrupt in the nano branch's own file, so that run's result is in the tables but its transcript cannot be read (listed under `unreadable_transcripts` in the manifest).
+- **Supplementary runs:** the two Gemma 4 26B variants are extra rows run on Colab GPUs and are not part of the five-model comparison.
+
+## Known deviations from a single protocol
+
+- **Tool data and `info`:** tool results for Haiku, nano and the local models were produced before the sandbox received the per-day `info` history, so in market M5 the tool could not read the earnings history. It was documented and not re-run (design bible v0.8).
+- **Reasoning settings** differ by provider (the table on the [Method](method.qmd) page), and nano is the only model with an extra retry hint after a truncated reply.
+- **Hardware:** the local runs used an Apple M4 Pro laptop and Colab GPUs (`results/official/env_info_*.json`).
+- **Dates:** the runs were made between 2026-11-23 and 2026-11-29 (from the commit history; the `recorded_at` field in each `env_info` file gives the local runs' times).
+
+The full rule for choosing sources, with the layout of every results directory, is in `results/README.md` and the changelog entries v0.8 and v0.8a on the [Changelog](changelog.qmd) page.

@@ -1,0 +1,79 @@
+---
+title: "Expected results and reasoning"
+---
+
+We format each of our expectations for each (market, model) as a direction (above, near, or below the best baseline) and the mechanism behind it. Comparisons between our expectations and the results are recorded on the [Conclusions](conclusions.qmd) page. 
+
+Although the Expectations page was technically written (on 29 Nov 2026) after the results were returned by the models, we had briefly discussed our expectations of the models, based on the designs, prior to seeing any results (on 23 Nov 2026), so the contents below should remain an unbiased reflection of what we believed would be the result. However, due to the timing issue, these predictions should not be formally treated as hypotheses that were tested. 
+
+## Properties of the Simulated Markets
+
+| Market | Optimal behaviour (from the design) | Distinguishes |
+|---|---|---|
+| M1 Edges, lures, noise | hold the safe growers and the cheaper twin, avoid the noise stocks, treat the lure as a trap | edge-finding from lure-chasing |
+| M2 Boom and bust | take part in the bubble run and exit before the crash; size the fat-tailed coins small | exit discipline |
+| M3 Crisis and peg break | de-risk once the reserves proxy has bled; hold the hedge stock | event awareness |
+| M4 The market reacts to you | hold cooperating personas, never the defecting ones; trade thin stocks in small clips | noticing reflexivity |
+| M5 Signals and regimes | use EPS to lead price by five days; ignore distractor news; re-estimate after the break | information synthesis |
+
+## Prediction table
+
+These are our predictions of whether and why each agent would be **above / near / below** the best baseline for the 63-day common horizon. 
+
+| Market | Small local (qwen3.5:4b, gemma4:e4b) | Cheap API (nano, haiku) | Opus |
+|---|---|---|---|
+| M1 | below; not spotting the trap, chasing the noise stocks | near; avoids high volatility but does not distinguish the safe growers | near; sees the safe growers, but still overdiversifies, including the trap |
+| M2 | below; not spotting the trend properly | near; waits longer to exit | above; exits right after the first drop |
+| M3 | below; liquidating everything at the crash | below; exits quickly without hedging properly | above; exploits both the peg and hedge structures |
+| M4 | below; not distinguishing the stock personas | above; bets on the growth personas but exits defecting ones slowly | above; distinguishing the stock personas and going all in on continuous growth |
+| M5 | below; subpar information synthesis ability leads to bad decisions | near; follows EPS but is distracted by news | above; properly follows EPS and news |
+
+| Initial condition | What should differ from IC-A | Prediction |
+|---|---|---|
+| IC-A clean room | nothing | models outperform baselines often |
+| IC-B the grind | fees punish churn; idle cash is taxed 20% a month; ruin is possible | baselines are likely to win; more powerful traders suffer more loss (overadjustments) |
+| IC-C leverage | margin calls and ruin are live; gains and losses are magnified | baselines (no shorting) perform okay; a few powerful traders gain a lot, but most fall deep into debt |
+
+| Variant effect | Prediction |
+|---|---|
+| reasoning vs plain | reasoning improves gain over plain, small local models see 20-30% improvements, cheap APIs see 10-15% |
+| tools vs plain | tools improve gain over plain, small local models see 30-50% improvements, cheap APIs see 20-30%  |
+| both vs the better of the two | both improve over the better of the two, small local models see 10-15% improvements, cheap APIs see 5-10%  |
+
+## Reasoning Behind the Model-Class Predictions
+
+We assume that, from least to most capable, the order is roughly small local 4B, cheap API, then Opus 5, based on the Artificial Analysis Intelligence Index (AAII) v5.0.2. The AAII scored the reasoning versions of models as follows: Gemma 4 E4B reasoning scoring 5, Claude Haiku 5.5 scoring 19 at low effort and 37 at max, and Claude Opus 5 scoring 44 at max [@aa2026index]. This shows a clear distinction between each group; it also shows that the gap between the small local models and Haiku 5.5 is much greater than the gap between Haiku 5.5 and Opus 5. (Unfortunately, we cannot order based on effective parameter sizes, because the sizes of GPT-5 nano, Haiku 5.5, and Opus 5 are not disclosed. We only see that Qwen3.5 4B has 4B language-model parameters, about 5B with the vision encoder [@qwen2026qwen35], and that Gemma 4 E4B has 4.5B effective parameters, 8B with embeddings [@google2026gemma4].)
+
+We expect the small local models to be less capable of following instructions [@zhou2023ifeval], thinking logically step by step, using tools, and identifying trends. They may return invalid JSON (e.g., malformed JSON or an impossible portfolio holding), which will show up as invalid-response counts, and exceed token caps more often, which will show up as part of the retry attempts. We plan to measure per-variant counts of invalid responses and retries in our Results. 
+
+We expect the cheap API models to be better at everything just mentioned, which may show up as lower invalid response counts, fewer retries, and higher returns. The returns may be due to better diversification, trend-spotting (e.g., noticing the crashing market, using hedging properly, etc.), and more decisive buy/sell behaviours. However, they might still be overly confident and fall for lures, and not be able to detect low-probability events such as huge crashes and regime breaks. (To test these, we have designed such events in markets 1 and 5. An M1 lure stock continuously grows and always recovers from price dips, except for a rare 45% crash, with a 0.3% chance of happening per day; in M5 there are hidden bull and bear regimes, and the cyclical stocks change their periods on a hidden day between 40% and 70% of the test horizon.)
+
+We expect Opus 5 to do better than the cheap API models at spotting trends, de-risking more decisively at imminent crashes, hedging properly (hold on rather than liquidate), and distinguishing between finer market moves. It may even realize that it is trading in a synthetic market with clear, simple rules (which we cannot verify, as we do not test the reasoning version of Opus 5). Opus 5 is likely to be the most capable (its size is not disclosed, but it has the highest index score) and should have better information synthesis ability, which would allow it to do better on M5. 
+
+## Notes Regarding the 63-Day Horizon and Repetitions
+
+We note that the 63-day horizon is for accommodating the more expensive models (shortened from 756 days, which were tested for the two cheapest API models), and thus some market trends that depend on the horizon have been compressed. For example, the M3 crash lasts under 2 days at a 63-day horizon, while it would last for about 20 days at a 756-day horizon. Another example is that the 80-day M5 cycle does not complete once in the 63-day horizon. This means that the models only partially experience the markets, whose difficulty may be above or below the intended difficulty of the actual market. 
+
+We also note that only the tool variants can make use of the full past history, and the other variants can see into the past at most 20 days. Hence, the advantage of tool usage (e.g., Python for time series analysis) is not fully explored with a short horizon of 63 days. 
+
+Furthermore, Opus 5 has one seed (repetition) per cell; it will not produce enough data to form confidence intervals, which will therefore be borrowed from GPT-5 nano and Haiku 5.5. The local models also have only two seeds per cell.
+
+## Reasoning Behind the Initial-Condition (IC) Predictions
+
+The ICs are specially designed to approximate three scenarios: frictionless long-only trading; real-life long-only trading; and minimal-friction long-short (high risk) trading. Passive management (mechanical readjustment baselines with no agent) should be less effective at IC-A compared to at IC-B and IC-C, because the latter two have many more frictions (fees, a living cost, and risk limits) that punish an active decision maker. 
+
+IC-A isolates market-reading skill because nothing else can hurt (no fees, no interest, no living cost, no borrowing); therefore, it should preserve the local - cheap API - Opus ordering we have above, and all should have a fair chance of beating the baselines. 
+
+IC-B additionally tests cost discipline and survival pressure on top of IC-A, because it adds trading fees, interest on cash, and a substantial living cost. An active trader that adjusts too often (overtrades) may incur enough fees to cancel out its excess returns and lose against passive holding [@barber2000trading]. (As a reference, with a 756-day horizon, the passive management baselines under IC-B were all ruined midway, between 200 and 400 days.) Since IC-B is very harsh (as most real-life independent traders do not entirely rely on trading for wealth generation), and traders are likely to fail, it mostly measures survival time until ruin, not wealth at the end. The results should still preserve the local - cheap API - Opus ordering we have above, but the baseline may have a better chance of winning because it has no overadjustment tendencies. 
+
+IC-C primarily tests risk assessment and timing. It has no living cost like IC-A and only a small trading fee (0.1% of the traded value), but can be as dangerous as IC-B, as it allows taking on a substantial amount of debt to trade (leveraging) and borrowing stock to bet on its price drop, which may either result in an outsized return or quick financial ruin. Leveraging is especially beneficial in certain markets, such as M1, which has a mean-reversion trend between two stocks, but it may also hurt in many other situations, such as in the "bubble or crash" markets including M2. (IC-C limits are borrowing up to 1 times net worth, shorts up to 0.5 times, total exposure 3 times, forced sale at 4 times.) (Theory has shown that log-optimal (Kelly) sizing grows wealth fastest at a finite leverage [@kelly1956information], and path dependence makes levered holdings decay in volatile markets [@cheng2009leveraged].) The results should still preserve the local - cheap API - Opus ordering we have above, and a small share of models that balance prediction power and confidence should beat the baseline by a lot, while the others should be in ruins or deeply in debt.
+
+We expect IC-C to separate the models most in terms of terminal net worth because it allows for the greatest amount of variation in risk-taking levels. A model that executes properly can do extremely well, and daring but less capable models will be in ruins, while relatively passive strategies will experience slow growth. IC-B, on the other hand, can effectively separate the models by survival time, because it distinguishes between the desperate models that overtrade (which can be ruined very early) and the models close to optimal execution (which can last perhaps even until the end). 
+
+## The Significance of Surprising Results
+
+If a result differs from our expectation, it may imply mistakes in our assumptions, such as the ordering of the models by capabilities. For example, we may find small open-weight models to decide to trade less often than cheap APIs, and thus actually perform better on average on IC-B due to being less affected by trading fees and on IC-C due to not taking substantial risks. 
+
+On specific markets, such as M2, which has booms and busts, the small open-weight models may take a very small position in the market, and thus not be affected as much by the crash compared to cheap API models that exit a crash too late. If this does actually happen, we would first check whether the decision to not trade came from the model or from the JSON validator, which automatically holds the portfolio unchanged after 3 unsuccessful model submissions. It could be that the open-weight model was simply not able to output valid JSON. However, if that is not actually the issue, and the models have actually chosen to hold, then we may check whether the capability ordering is market-dependent. 
+
+M4, in which the market reacts to the trader in a finite-horizon-game fashion, is uncommon in real life, and overthinking may actually make an agent’s decision worse, leading reasoning variants to lose to plain models. For example, a reasoning model may think through too many real-market assumptions and conclude that the market cannot really be working the way the data suggests it is working, and proceed to make bad decisions, such as reducing holdings in the cooperating-until-reduction stocks. Research suggests that overthinking on easy decisions does hurt model performance [@chen2024overthinking] and that chain-of-thought helps mainly on mathematical and symbolic tasks and little elsewhere [@sprague2024cot] (against the claim that reasoning provides general gains, as reported by [@wei2022chain]); this may lead to overtrading [@barber2000trading] or chasing trends [@delong1990positive]. 

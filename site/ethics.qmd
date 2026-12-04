@@ -1,0 +1,7 @@
+---
+title: "Ethics and intended use"
+---
+
+TradingSimBench is a research tool for studying how AI agents make sequential decisions under risk, and it is not a trading system or a source of investment advice. All prices are simulated, so a high score says nothing about performance in a real market, and nothing on this site should guide real trades.
+
+The benchmark spends money only on API calls under a fixed budget cap and uses no personal or proprietary data. The language models were used through their public interfaces with their normal terms, and every transcript that may include model text is published with the results. Code, tests and documentation were written with an AI coding agent under the team's review; the README states which models were used and what for.

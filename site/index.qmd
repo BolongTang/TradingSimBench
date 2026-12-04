@@ -1,0 +1,57 @@
+---
+title: "TradingSimBench"
+subtitle: "Measuring Long-horizon Daily Rebalancing Decisions on Internally Consistent Simulated Markets"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+Markdown(H.banner(df))
+```
+
+## Purpose
+
+TradingSimBench tests AI agents’ daily rebalancing abilities over long horizons on internally consistent simulated market data. It distinguishes agents with high risk awareness and decision intelligence from the rest, measured by the terminal net worth, with its 3 initial conditions and 5 core markets built from 14 price processes. Its default 756-trading-day (three-year) horizon allows models to detect long-term dynamics that are inspired by real markets. It is especially suitable for researchers and traders who wish to choose and stress-test their agents on data without historical-price leakage. Note that the benchmark does not forecast profit in live markets and is not investment advice.
+
+TradingSimBench tests 5 published models on a short 63-day horizon, but the two cheaper API models among them (GPT-5 nano and Claude Haiku 5.5) also ran separately across the full 756-day horizon, in the plain variant with one seed. In total, ~$40 is spent out of $50. See [Results](results.qmd) for details on the 1,355 completed runs. See [Benchmark card](card.qmd) for related literature and benchmarks.
+
+Specifically, aspects tested include:
+- Risk awareness: ruin, leverage and margin, tail events, and the running cost of living;
+- Decision Intelligence: finding real structure, resisting lures, adapting to structural breaks, noticing unusual market responses, and combining information sources
+
+We used simulated data instead of historical prices because knowing the process of generating every market allows us to know correct behaviours in advance and more easily explain failures. Not only is it hard to define “correct actions” in benchmarks built on real historical prices, we also must consider that models may have seen prices or related news in their training process [@chen2025stockbench; @li2024investorbench; @lopezlira2023chatgpt]. For a given market and seed, every agent faces the exact same price path. Tests check that the random draws do not depend on the agent’s trades, so we can remove luck of the draw from the differences between agents and focus on their decisions instead (apart from M4, where prices are designed to be affected by an agent’s holdings). All tickers are random four-letter alphabetical strings, so they do not contain information about a stock’s role. We discuss how this control takes away from realism in [Limitations](limitations.qmd).
+
+## At a glance
+
+```{python}
+f = H.facts()
+import pandas as pd
+glance = pd.DataFrame({
+  "Item": ["Initial conditions", "Core markets (all models)", "Extended markets (not in the official plan)",
+           "Models", "Variants", "Baselines", "Planned horizons (trading days)", "Budget"],
+  "Value": ["3: IC-A clean room, IC-B the grind, IC-C leverage", "5: M1–M5 (see Reference)", "5: M6–M10",
+            "5 published: qwen3.5:4b, gemma4:e4b, gpt-5-nano, claude-haiku-5-5, claude-opus-5; plus 2 supplementary local gemma4:26b runs",
+            "plain, reasoning, tools, both", "cash, buy-and-hold 1/n, rebalanced 1/n, price-weighted, random",
+            "10 (short samples only), 63 (common to all models), 756 (full three years)",
+            "hard cap $50 (environment variable TSB_MAX_BUDGET_USD); about $40 spent including failed attempts and diagnostics"]})
+Markdown(glance.to_markdown(index=False))
+```
+
+## Headline result
+
+At 63 trading days, Claude Haiku 5.5 with reasoning and tools had the highest mean return among the agents, at −2.9%, compared with −4.2% for equal-weight buy and hold, the best baseline overall (75 runs each, averaged across the three initial conditions in [Results](results.qmd#tbl-common)). No agent beat the best baseline in all three initial conditions. For GPT-5 nano, reasoning alone raised mean return by 9.0 percentage points and tools alone raised it by 2.9 points relative to plain (75 runs per variant across 15 initial-condition and market combinations, [variant comparisons](conclusions.qmd#tbl-ci-effects)). In IC-B, where agents had to pay living costs from cash, 166 of 290 agent runs had at least one forced sale at the same horizon ([risk results](conclusions.qmd#tbl-ic-facts)).
+
+::: {.callout-warning title="Warning"}
+Compare returns within the same horizon. Crashes and pattern breaks occur at set fractions of the run, so the 63-day and 756-day runs expose agents to different timings. At 63 days we had at most five seeds per initial-condition and market combination, and at 756 days we tested only plain GPT-5 nano and Claude Haiku 5.5, with one seed each. Single-seed results give no direct estimate of how returns vary across seeds. The spread shown for Opus uses nano and Haiku as a proxy, as explained in [Uncertainty](uncertainty.qmd). The supplementary Gemma 4 26B runs are exploratory and sit outside the five-model comparison. See [Limitations](limitations.qmd) for details.
+:::
+
+## Where to go next
+
+- [Method](method.qmd): how the benchmark is organised, the initial conditions and markets, a simulated day, what the agent sees, the variants, the baselines.
+- [Expectations](expectations.qmd): what we expected from the design, and why (written after the results, as that page explains).
+- [Results](results.qmd): the tables and figures.
+- [Conclusions](conclusions.qmd), [Uncertainty](uncertainty.qmd), [Limitations](limitations.qmd).
+- Reference: [models and costs](models.qmd), [glossary](appendix.qmd), [FAQ](faq.qmd).
+- [Reproduce](reproduce.qmd): run it yourself, local or API.

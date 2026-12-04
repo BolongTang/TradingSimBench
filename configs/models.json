@@ -1,0 +1,161 @@
+{
+  "_comment": "The five published models (design_bible sec. 10.4, roster changed 2026-11-27). Prices are USD per million tokens. gpt-5-nano: $0.05 in / $0.40 out / $0.005 cached, checked against OpenAI's pricing page on 2026-11-24 (teammate); nano reasoning and both use reasoning_effort=low since 2026-11-27 (medium spent 4,000-4,600 tokens thinking and often returned no JSON); plain/tools use 'minimal', which is not the same as reasoning disabled. Anthropic prices/IDs from the Claude API model table (2026-11-03). Ollama models are free. Base reply budget is 1,000 tokens (reasoning adds reasoning_extra_tokens, tools add 600). Keys come from OPENAI_API_KEY / ANTHROPIC_API_KEY; the global spend cap is TSB_MAX_BUDGET_USD (default 50). qwen35 and gemma4 are hybrid-thinking models: reasoning_effort none/medium switches thinking off/on on the same weights. Their options reasoning_fallback=false (an empty answer is invalid; thinking text is stored but never scored), send_seed (the run seed is sent) and temperature_with_reasoning come from the local-models-4b branch (integrated 2026-11-29). Opus: claude-opus-5 ($5 in / $25 out per the Claude API model table, 2026-11-03) with thinking DISABLED for plain (Opus 5 allows it at effort high or below; Opus 5.5 does not), so plain is a true no-reasoning reference. The smoke test of 2026-11-27 was on claude-opus-5-5 and must be repeated for claude-opus-5. nano ALSO sets agent.truncation_retry_hint=true (from the gpt-5-nano branch): after a cut-off reply the retry message gets one extra sentence asking for a compact JSON object; this is the only per-model difference in prompt wording and is documented in design_bible.txt. Supplementary (not one of the five published models; added 2026-11-29): gemma4_26b (gemma4:26b, mixture-of-experts with about 4B active parameters) ran on cloud GPUs (Colab L4/G4) with the same settings as gemma4; gemma4_26b_7k is the same model with Opus's reasoning budget (6,000 extra tokens, 7,000 total).",
+  "qwen35": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "qwen3.5:4b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "gemma4": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "gemma4:e4b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "gemma4_26b": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "gemma4:26b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "gemma4_26b_7k": {
+    "provider": "openai_compat",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "token_param": "max_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "reasoning_fallback": false,
+    "temperature_with_reasoning": true,
+    "send_seed": true,
+    "model": "gemma4:26b",
+    "agent": {
+      "temperature": 0.6,
+      "reasoning_extra_tokens": 6000
+    }
+  },
+  "nano": {
+    "provider": "openai_compat",
+    "model": "gpt-5-nano",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "price_in": 0.05,
+    "price_out": 0.4,
+    "price_cache_read": 0.005,
+    "token_param": "max_completion_tokens",
+    "reasoning_on": {
+      "reasoning_effort": "low"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "minimal"
+    },
+    "budget_usd": 11,
+    "agent": {
+      "reasoning_extra_tokens": 7000,
+      "truncation_retry_hint": true
+    },
+    "token_assumptions": {
+      "reasoning_tokens": 1000
+    },
+    "token_assumptions_note": "reasoning_tokens=1000 from the gpt-5-nano branch's 3-day effort diagnostic at reasoning_effort=low (about 1,100 output tokens per day incl. the answer; one run per cell, so rough). At medium it measured about 2,800-3,800 per call and cost about 3x more."
+  },
+  "haiku": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "price_in": 0.1,
+    "price_out": 0.5,
+    "reasoning_on": {
+      "thinking": {
+        "type": "adaptive"
+      }
+    },
+    "reasoning_off": {
+      "thinking": {
+        "type": "disabled"
+      },
+      "output_config": {
+        "effort": "low"
+      }
+    },
+    "budget_usd": 15,
+    "agent": {
+      "reasoning_extra_tokens": 3000
+    }
+  },
+  "opus": {
+    "provider": "anthropic",
+    "model": "claude-opus-5",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "price_in": 5.0,
+    "price_out": 25.0,
+    "reasoning_on": {
+      "thinking": {
+        "type": "adaptive"
+      }
+    },
+    "reasoning_off": {
+      "thinking": {
+        "type": "disabled"
+      }
+    },
+    "budget_usd": 22,
+    "agent": {
+      "reasoning_extra_tokens": 6000
+    },
+    "token_assumptions": {
+      "plain_out_tokens": 270
+    },
+    "token_assumptions_note": "plain_out_tokens=270 was MEASURED on Opus 5.5 at effort low in the 2026-11-27 smoke test (4 calls, 892 output tokens: 294, 400 (cut off at the old 400-token limit), 75, 123); that figure includes hidden thinking tokens. Opus 5 with thinking disabled (owner decision 2026-11-27) is not measured yet: re-measure at its smoke test and update this value."
+  }
+}

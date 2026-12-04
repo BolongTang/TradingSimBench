@@ -1,0 +1,111 @@
+TODO (for the user). Items marked RESOLVED 2026-11-23: living cost = max(5% of starting cash, 20% of cash at hand) per 21 days (IC-B);
+gpt-5-nano accepted; Opus lowest effort accepted as "no reasoning" (superseded 2026-11-27: Opus 5 with thinking disabled); licence MIT.
+
+CONFIRM
+-------
+[C1] IC-B is now very harsh at 3 years (measured, 5 seeds, market M1): cash-only is ruined on day 252
+     and ALL passive baselines are ruined within 756 days (days ~250-375); at 63 days nobody is
+     ruined. I implemented the rule exactly as given. Long-horizon IC-B therefore measures survival
+     time. If you want it winnable at 3 years, soften the floor or the cash fraction in presets.py.
+[C2] Shortest common horizon is 63 days, NOT 126: with Opus capped at 63 days, 63 is the only horizon
+     all five models run, so Table 1 on the site uses 63. The full-horizon table (756 days) has the
+     local models and the two cheap API models; Opus never runs it. The site computes both horizons
+     from the data.
+[C3] Plan changes made for that: cheap API models get 5 seeds at 63 days, 1 seed at 756 days (plain only);
+     Opus 1 seed, plain only (reasoning arm removed 2026-11-27). Estimated paid total about $34 of the $50 cap.
+
+WRITE BY HAND (site/)
+---------------------
+[W1] Every yellow "WRITE BY HAND" box in site/*.qmd is a sentence-level instruction for a paragraph.
+     Order: Expectations (before running!) -> run -> Results -> Uncertainty -> Limitations -> Conclusions
+     -> Overview headline. Commit the Expectations page with a date before the official run.
+[W2] Replace the instruction boxes with your prose; do not publish them. Optional extras are listed in
+     site/appendix.qmd.
+
+TO RUN (I could not do these here: no API keys, no Ollama)
+-----------------------------------------------------------
+[R1] export OPENAI_API_KEY=... ANTHROPIC_API_KEY=...; optionally TSB_MAX_BUDGET_USD=50.
+[R2] ollama pull qwen3.5:4b && ollama pull gemma4:e4b  (server on localhost:11434, OLLAMA_CONTEXT_LENGTH=16384).
+[R2b] python -m tradingsimbench ping <model>; then python -m tradingsimbench run configs/smoke.json --models configs/models.json
+     (full walk-through: docs/overleaf/main.tex, upload testing_with_real_models.zip to Overleaf)
+[R3] python -m tradingsimbench budget configs/official.json --models configs/models.json
+[R4] python -m tradingsimbench run configs/official.json --models configs/models.json
+     (resumable; paid stages are ordered references-first). Stage 0 is ~300k local calls
+     (see the budget table); runtime depends on your hardware, shrink seeds/markets if slow.
+[R5] python -m tradingsimbench report results/official/official.jsonl > results/official/REPORT.md
+     then commit results/ (JSONL + gzipped transcripts), then: cd site && quarto render.
+
+DECIDED 2026-11-27: tool data gets info-channel history (done); window stays 20 days; agent stays stateless;
+run the format-example A/B (configs/ab_example.json) before the official run, then decide whether to change the example.
+
+DECIDED 2026-11-23: no prompt tuning on tiny models; strict parser, structured output stays off; no 7-8B local
+models (hardware). Expect qwen/deepseek to mostly measure instruction following and to use no tools.
+
+
+
+DONE 2026-11-27 (owner decisions): [T1] base max_tokens 1000; [T2] tool reminder for tools/both; [T3] nano reasoning and both at low
+(8,000-token budget); [T4] local roster qwen3.5:4b + gemma4:e4b with the teammates' local plan (63 days, core markets).
+Owner declined: scoring-time clarification in the prompt. NOT done, waiting for the owner's meeting: [T5] shared ledger and [T6]
+integration of haiku5.5, gpt-5-nano, local-models-4b. Until integration the local-only options reasoning_fallback / send_seed /
+temperature_with_reasoning are ignored with a warning (empty reply falls back to the reasoning text; seed not sent).
+OPEN: A/B on the format example (configs/ab_example.json) still precedes the official run.
+
+TEAM BRANCHES REVIEWED 2026-11-27 (opus5.5 = same commit as this branch; haiku5.5, gpt-5-nano, local-models-4b are
+separate lines of work by teammates, NOT merged here). Decisions needed from the owner:
+[T1] max_tokens base 400 -> 1000 (haiku5.5, gpt-5-nano, local-models-4b all made it; matches Opus smoke: a 400-token
+     reply was cut off). Safe: it is a ceiling. WAITING for owner go-ahead to apply here.
+[T2] Tool reminder line appended to the daily user message for tools/both only. Verified on haiku5.5 data:
+     without it 0 tool calls in 150 runs; with it haiku:tools 3,927 calls in 75/75 runs (haiku:both only 51 calls in
+     35/75 runs). Same text is already on the nano and local branches. WAITING.
+[T3] nano reasoning/both medium -> low (gpt-5-nano branch). Verified on its data: 3-day diag low $0.0028 vs medium
+     $0.0186, 3K vs 19-26K output tokens; at 63 days nano medium measured about $0.077 (reasoning) and $0.173 (both)
+     per run, so nano medium would cost about $21 against its $11 cap; low about $7. n is tiny (1 run per diag cell).
+     The medium truncation behaviour is a reportable finding. WAITING.
+[T4] Local models: local-models-4b documents gemma4:e4b + qwen3.5:4b (and a gemma4:26b Colab run) replacing
+     qwen2.5:0.5b/deepseek-r1:1.5b; qwen3.5:4b reasoning is cut off at the 3,000-token budget (reported as a finding).
+     This changes the published model roster (bible 10.4) and models.md. WAITING.
+[T5] Spend so far on teammate branches (from their results files): haiku about $14 (of which $3.4 was a superseded
+     tools run), nano about $3. Each branch has its own ledger, so the $50 cap is NOT shared yet; merging results into one
+     file makes the ledger rebuild from run_usd and fixes that.
+[T6] Integration: these branches edit the same files (llm.py, clients.py, runner.py, engine.py, sandbox.py).
+     Suggested order: haiku5.5 (small) -> gpt-5-nano (large: progress/checkpoint/runner) -> local-models-4b.
+
+[V5] claude-opus-5 with thinking disabled has never been called: run ping + configs/smoke_opus.json first, check it accepts
+     {"thinking":{"type":"disabled"}}, then re-measure output tokens per call (assumed 270) and update models.json.
+
+DECIDED 2026-11-27: Opus stays plain only (no tools/reasoning arm). Opus plain run finished by the owner; its results still need to be
+committed (results/official/official.jsonl + transcripts) and the Opus 5 output-token assumption (270) re-checked against them.
+
+UNVERIFIED / RISKS
+------------------
+[V1] Provider adapters have never run against live endpoints (unit-tested payloads only).
+     Do a 1-day smoke run per model first: spec with total_days=3, one market, one seed.
+[V2] (superseded 2026-11-27: the tiny models are retired) Ollama: deepseek-r1 on /v1 may return empty `content` with text in a `reasoning` field
+     (handled) and may ignore reasoning_effort "none" (then its plain/tools variants are not
+     truly non-reasoning; drop them from the spec). qwen2.5:0.5b will likely produce many
+     invalid answers; that is data (invalid counts are reported), not a bug.
+[V3] Reasoning-token cost is an assumption (800/call). If real spend runs hot the ledger
+     stops paid runs; the stage order keeps references safe.
+[V4] If Opus replies with stop_reason "refusal" the content is empty and counts as invalid.
+     No server-side fallback is configured.
+
+DEFERRED (explicit)
+-------------------
+[F1] Case 11: single-stock puts/calls (European/American/Asian): pricing, expiry, vol
+     surface, short-option margin.
+[F2] Futures/forwards/swaps/snowballs (rules written in the design notes; no code).
+[F3] Multi-agent simultaneous trading.
+[F4] Horizon sweeps (1,2,3,5,10 years): config supports it, no sweep spec shipped.
+[F5] "Market value of the company" signal beyond case 28's EPS channel.
+[F6] Short borrow fees, bid/ask spreads, proper margin for negative-price assets.
+[F7] Sonnet 5.5 as a sixth model if the budget is raised.
+
+2026-11-29  T1-T6 team branches INTEGRATED into dev (haiku, nano, local). Canonical results: results/official/official.jsonl via
+  tools/build_official_results.py (1,355 runs). Open for author: leftover instruction line '5. Sentence 5.' in site/method.qmd;
+  tools/info gap and Opus per-run cost (~$0.97 vs $0.83 planned) documented in design_bible v0.8 (DRAFT, owner review).
+
+2026-11-30  Site review round: added Reference pages (cases, every cell, market prices, best response, diagnostics); open for the team:
+  rewrite the draft analysis in Diagnostics and Best response as final prose; decide whether to spend ~$5-10 on extra Opus IC-C seeds
+  and the format-example A/B (configs/ab_example.json); one nano transcript is corrupt in the source branch (see MANIFEST).
+
+2026-12-02  expansion.txt written: plan for a workshop paper (headline claim, gaps, work packages with costs, kill criteria). Needs a decision on the budget top-up (Tier 1 about $50, Tier 2 about $100 more) and on the venue.

@@ -1,0 +1,75 @@
+---
+title: "Reproduce"
+---
+
+## Run it yourself
+
+The step-by-step instruction sheet (local and API) is a LaTeX document you can open in Overleaf:
+`docs/overleaf/testing_with_real_models.zip` (source `main.tex`, compiled copy `main.pdf`) in the repository.
+It covers installing Ollama and pulling the two local models, creating OpenAI and Anthropic keys, setting
+`TSB_MAX_BUDGET_USD`, pinging every model, the three-day smoke run, the official run, and committing results.
+
+```bash
+git clone https://github.com/BolongTang/TradingSimBench.git && cd TradingSimBench
+pip install -e ".[dev]" && python -m pytest -q
+python -m tradingsimbench ping nano                         # one request per model
+python -m tradingsimbench run configs/smoke.json --models configs/models.json
+python -m tradingsimbench budget configs/official.json --models configs/models.json
+python -m tradingsimbench run configs/official.json --models configs/models.json
+python -m tradingsimbench report results/official/official.jsonl
+```
+
+## Build this website
+
+```bash
+pip install -r site/requirements.txt          # pandas, matplotlib, jupyter, ...
+cd site && quarto render                      # output in site/_site
+quarto preview                                # live preview
+quarto publish gh-pages                       # optional: publish to GitHub Pages
+```
+
+The site reads only `results/official/official.jsonl` (override with the environment variable `TSB_RESULTS`).
+That file is built from the per-model source files by one script, so tables never mix run protocols:
+
+```bash
+python tools/build_official_results.py --dry-run   # report planned, present, missing and ignored runs
+python tools/build_official_results.py             # write official.jsonl, MANIFEST.json and transcripts
+```
+
+With no results file every table renders as a labelled placeholder. `results/README.md` classifies every
+results directory as canonical, source or historical.
+
+## Software
+
+| Software | Version | Used for |
+|---|---|---|
+| Python [@python313] | 3.13 | simulator, agents, analysis |
+| NumPy [@harris2020numpy] | 2.5 | random number streams, price processes, accounting |
+| pandas [@mckinney2010pandas] | 3.0 | result tables on this site |
+| Matplotlib [@hunter2007matplotlib] | 3.11 | figures on this site |
+| Quarto [@quarto] | 1.11 | this website |
+| Ollama [@ollama] | 0.40 | local model serving |
+| Bootstrap intervals [@efron1979bootstrap] | method | uncertainty in figures |
+
+: Software and methods the project relies on, with versions used for the published results. {#tbl-software}
+
+## Data and files
+
+| Path | Content |
+|---|---|
+| `results/official/official.jsonl` | one JSON line per run: scores, ruin day, drawdown, invalid counts, daily net worth, dollars |
+| `results/official/transcripts/` | gzipped transcripts of every LLM run (prompts on day 1 and every 20th day, every reply) |
+| `results/official/MANIFEST.json` | planned and canonical run counts, ignored failed attempts, source file of each agent |
+| `results/official/env_info_*.json` | hardware, Ollama version and model digests of the local runs |
+| `results/README.md` | which results directories are canonical, sources, or historical (stale or diagnostic) |
+| `tools/build_official_results.py` | rebuilds the canonical file from the per-model source files |
+| `configs/official.json`, `configs/models.json` | the exact plan and model settings used |
+| `design_bible.txt` | the rulebook the results answer to |
+
+## Reproducibility statement
+
+Market paths, baselines, accounting and costs are exactly reproducible: for a given initial condition, market, seed and horizon, every run draws the same prices, the five baselines return the same final net worth to the cent, and the fees, living cost and interest follow from the same rules. Model outputs are not: provider nondeterminism, silent model updates and the hardware a local model runs on can all change a reply, and small setup differences are known to change language-model scores [@biderman2024lessons], so a re-run of an LLM cell will land near the published number but not on it. The published numbers come from `results/official/official.jsonl`, which `tools/build_official_results.py` assembled from the per-model source files (1,355 planned runs, 1,355 present, 28 failed attempts ignored, one nano transcript unreadable and listed in `results/official/MANIFEST.json`); quote the commit hash of the repository you used, and note that each model was run on its own branch, whose protocol differences are listed under "Differences between models" on the [Method](method.qmd) page. The runs were made between 2026-11-23 and 2026-11-29: Haiku 2026-11-23 to 2026-11-25, the local models 2026-11-24 to 2026-11-27, nano 2026-11-25 to 2026-11-28 and Opus 2026-11-28 to 2026-11-29, on the hardware and Ollama version recorded in `results/official/env_info_*.json`. To re-run one cell of a table, give the demo the market, initial condition, seed and horizon, for example `python -m tradingsimbench demo M1 --ic IC-B --days 63 --seed 0`, or write a one-stage spec in the format of `configs/official.json`. An interrupted run resumes from its last checkpoint by replaying the saved holdings, and the usage ledger enforces the \$50 cap (`TSB_MAX_BUDGET_USD`) in any re-run, so a repeat of a paid cell stops before it overspends.
+
+## Citation and licence
+
+Cite the repository as Tang, B., Zhu, S., Zhang, Y. Z. and Zhong, J. (2026), *TradingSimBench: a synthetic benchmark of long-horizon trading decisions for AI agents*, https://github.com/BolongTang/TradingSimBench, with the commit hash of the version used; GitHub's "Cite this repository" button reads the same fields from `CITATION.cff`. The code, results and transcripts are released under the MIT licence, and corrections are welcome through the issue tracker of the repository.

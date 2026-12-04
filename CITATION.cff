@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use TradingSimBench, please cite it as below."
+title: "TradingSimBench: a synthetic benchmark of long-horizon trading decisions for AI agents"
+type: software
+license: MIT
+repository-code: "https://github.com/BolongTang/TradingSimBench"
+date-released: "2026-11-30"
+authors:
+  - family-names: "Tang"
+    given-names: "Bolong"
+  - family-names: "Zhu"
+    given-names: "Siyi"
+  - family-names: "Zhang"
+    given-names: "Yi Zhi (Harry)"
+  - family-names: "Zhong"
+    given-names: "Jingwen"

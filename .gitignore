@@ -1,0 +1,32 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+
+# LaTeX build artefacts
+docs/overleaf/*.aux
+docs/overleaf/*.log
+docs/overleaf/*.fls
+docs/overleaf/*.fdb_latexmk
+docs/overleaf/*.out
+docs/overleaf/*.toc
+
+# Secrets and local resume state. Final result JSONL files and transcripts are not ignored.
+.env
+.env.*
+!.env.example
+results/**/checkpoints/
+
+# macOS
+.DS_Store
+
+# Open-model working copies: everything needed is merged into results/official/ (raw files stay on Harry's machine)
+results/local/
+results/cloud/
+results/_to_delete/
+
+# Quarto build output
+site/_site/
+site/.quarto/
+site/*_files/

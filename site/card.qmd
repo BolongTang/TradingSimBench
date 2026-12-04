@@ -1,0 +1,113 @@
+---
+title: "Benchmark card"
+---
+
+This card follows the spirit of the BetterBench checklist [@reuel2024betterbench]: it states what is measured, why that matters, how the items were made, where leakage is possible and what else exists. Entries are facts taken from the repository; each box tells you what to write.
+
+## At a glance
+
+TradingSimBench is a synthetic daily rebalancing benchmark testing agents’ long-horizon risk awareness and decision intelligence. Each run’s score is the agent’s final net worth (cash + stock value - debt), and if a run ends in ruin, the score is zero. It resembles running a small trading account in the real world, but does so with synthetic markets. It simulates costs, interest, borrowing limits, and forced liquidation, but does not simulate order books, taxes, or news richness. Features such as multi-agent trading are to be added in future updates. 
+
+TradingSimBench is useful for teams and researchers for choosing and stress-testing agents. Most importantly, it simulates real-world patterns without using real market data, and it can provide correct answers. Agents are likely already familiar with real market data, which may introduce substantial data leakage during backtesting. TradingSimBench provides varying trading conditions and markets meant to elicit different strengths and weaknesses in models and show whether they beat passive baselines. 
+
+Note that this benchmark does not predict live profit [Limitations](limitations.qmd). 
+
+| Question | Answer | References |
+|---|---|---|
+| What is measured | Long-horizon decision making of an AI agent that trades a simulated portfolio: **risk awareness** (ruin, leverage, tail events, running costs) and **decision intelligence** (finding real structure, resisting lures, adapting to breaks, noticing that its own trades move prices, combining information) | `design_bible.txt` sections 1–3 |
+| Unit of evaluation | Each run is a unique combination of (agent, initial condition, market, seed, horizon), scored by the final net worth in dollars, floored at $0; ruin ends the run. For example: Score(Claude Opus 5, IC-A, M4, 12043, 63 days) = $521 | [Method](method.qmd), scoring |
+| Real-world activity it stands for | Managing a small account day by day under fees, interest, a cost of living and (in one condition) borrowing limits; a stand-in for any sequential allocation task with irreversible losses | [Limitations](limitations.qmd) |
+| Who would use it | Researchers who compare agents on sequential decisions with a known right answer, and teams that want a cheap, contamination-resistant check of agent reliability before testing on real data | |
+| How the items were made | 14 price processes ("cases") were written and mixed into 5 core markets; 3 initial conditions were designed for different risk levels | `markets/`, `docs/markets.md`, `docs/initial_conditions.md` |
+| Size and hierarchy | 3 initial conditions × 5 markets = 15 cells; each cell run at 5 seeds (nano, Haiku), 2 seeds (local models), 1 seed (Opus) at 63 days; 756-day plain runs for nano and Haiku. Passive baselines are mechanical and not agentic. | `results/official/MANIFEST.json` |
+| Ground truth | Each case has a stated best response (for example "buy the cheaper twin", "exit before the crash"); five rule-based baselines give a reference score for every cell and seed | [Method](method.qmd), markets and baselines |
+| Metric | Final net worth, return, ruin day, margin calls, drawdown, invalid answers; "beats the best baseline" is counted per cell | [Results](results.qmd) |
+| Uncertainty | Seed-to-seed spread, bootstrap intervals, paired differences, one-seed cells flagged | [Uncertainty](uncertainty.qmd) |
+| Saturation | Not saturated: at 63 days no agent's mean return beat the best passive baseline in all three initial conditions | [Results](results.qmd) |
+
+: Benchmark card at a glance. {#tbl-card}
+
+## How the items were made
+
+Each price process was written from a known generator, so the “right behaviour” that leads to positive outcomes in each case is already known before any agent trades. We implemented 28 cases from a brainstorm list of market mechanics, and 14 (that each isolated one skill) were kept for the five core markets. The others were put into extended markets M6-M10. Each core market creates 7-10 tickers by mixing two or three of these cases, so daily prompts can be kept small, and one run may test several different skills. You can check the cases used in each market in the [Method](method.qmd) section. The ground truth is the known best response in each case, and it is checked by the best-response agent which is able to see the market’s hidden state (more details in [Best response](best_response.qmd) and explanation on the best-response agent being a lower bound in [Limitations](limitations.qmd#limitations-register)). There are also five baselines in every cell and 286 automated tests in tests/, such as checks of the accounting in the simulator, or that each day draws a fixed number of random numbers regardless of the agent’s action. On the same market, the three initial conditions change what a “good decision” is. IC-A has no frictions. IC-B introduces fees and a living cost. IC-C allows borrowing and short-selling.
+
+## Leakage and contamination
+
+| Route | Status | What limits it |
+|---|---|---|
+| Test prices in training data | none: prices are generated, not recorded | fresh seeds produce new paths at any time |
+| Test cases in training data | possible, because the code and the market mechanics are public | publish results with held-out seeds; rotate parameters in a future release |
+| Archetypal scenarios the model may know (2008-style bubble, 2020-style crash, currency peg) | possible | tickers are random four-letter strings, names reveal nothing; dynamics are scaled to the horizon |
+| Information from the prompt about the answer | none intended | the prompt lists rules and tickers only; case roles are stored in result files, never shown |
+| Look-ahead inside the simulation | none: the agent sees prices up to the day it trades, and trades at that quoted price (design principle P8) | stated as slightly optimistic in [Method](method.qmd) |
+| Agent memory across days | none: each day's prompt is rebuilt from the current state | [Method](method.qmd), harness |
+| Leakage through the tool | tool runs only on history the agent could already see | sandboxed subprocess with resource limits |
+
+: Possible leakage routes and what limits them. {#tbl-leakage}
+
+We generate test prices from code and can draw new paths with fresh seeds, which avoids the training-data overlap that comes from replaying historical prices. Models can pick up signals about returns from financial news [@lopezlira2023chatgpt], but we did not test whether familiarity with our public code or with common market scenarios affects performance here. We use random four-letter tickers, leave stock roles out of the prompt, and scale the scenarios to the length of each run. To test for this kind of familiarity, we would rerun the benchmark with renamed cases and changed generator parameters, then compare how the agents perform relative to the same baselines.
+
+## Similar benchmarks
+
+| Benchmark | What it tests | Data | How this one differs |
+|---|---|---|---|
+| StockBench [@chen2025stockbench] | LLM agents trading real stocks over several months | recent real prices, chosen to avoid contamination | real data cannot say what the right action was; ours is synthetic with known best responses, adds risk rules and ruin |
+| InvestorBench [@li2024investorbench] | financial decision tasks (stocks, crypto, ETFs) for LLM agents | historical market data | historical replay with unknown generating process; ours controls the process |
+| FinBen [@xie2024finben] | financial language tasks (question answering, extraction, trading) | text and market datasets | mostly static tasks, not repeated decisions with state |
+| Vending-Bench [@backlund2025vendingbench] | long-term coherence of an agent running a simulated business | simulated environment | same idea of a long simulated horizon; ours is a trading account with scored risk behaviour |
+| AI-Trader [@fan2025aitrader] | LLM agents trading live in U.S. stocks, A-shares and cryptocurrencies at several trading granularities, with agents searching for the information they need; six LLMs | live data, described as uncontaminated | live data has no known right action and each run happens once; ours is replayable and scored against known best responses |
+| Agent Market Arena [@qian2025agentmarketarena] | trading agents (four agent frameworks on five model backbones) compared across crypto and stock markets in a live, continuing evaluation | live, with verified trading data and checked news | it compares agent frameworks, and finds frameworks matter more than backbones; ours fixes the harness and compares models and variants |
+| LiveTradeBench [@yu2025livetradebench] | 50-day live evaluation of 21 LLMs allocating a portfolio over U.S. stocks and Polymarket prediction markets from prices and news | live streams | live and short; ours is synthetic and long, with seeds that repeat |
+| KTD-Fin [@zhu2026ktdfin] | ten frontier LLM agents trading the CSI300 stock universe in 2024 to 2026, with identifiers and dates masked to separate memory from reasoning, and returns attributed to market, style and stock selection | historical prices, masked | leakage is controlled by masking; ours controls it by generating prices, and we use baselines and a best response instead of factor attribution |
+| Execution-assumption study [@xue2026execution] | whether five prompted LLM signal policies and seven classical baselines keep their ranking under six execution settings on the same synthetic price paths | synthetic prices | the closest design to ours (synthetic, paired paths, baselines); it studies ranking stability, not trading skill, and shows that fill conventions can change rankings |
+| FINSABER [@li2025finsaber] | backtests of LLM timing strategies over two decades and more than 100 symbols; reported LLM advantages shrink over longer periods and wider universes, with passive benchmarks beaten in bull markets and heavy losses in bear markets | historical prices | long real backtests have no known truth; ours trades a long synthetic horizon with known truth |
+| FinCon [@yu2024fincon] | a multi-agent LLM system for financial decisions with conceptual verbal reinforcement, a system that benchmarks like these evaluate, not a benchmark | historical financial tasks | an example of an agent framework; ours fixes a plain harness and varies only reasoning and tools |
+| AlphaForgeBench [@zhang2026alphaforgebench] | LLMs asked to write alpha factors and strategies instead of trading actions, because action-level agents show run-to-run variance | historical prices | it avoids action-level instability by changing the task; ours keeps action-level trading and measures the instability |
+| FutureX [@zeng2025futurex] | live future-prediction questions updated daily through an automated pipeline, to remove data contamination; 25 models and agents | live events, not trading | same contamination logic in a different domain |
+| SWE-bench [@jimenez2023swebench] | software repair on real GitHub issues | real repositories | an example of a benchmark with verifiable truth; ours replaces real issues with generated tasks |
+
+: Related benchmarks and how this one differs. {#tbl-related}
+
+Existing trading benchmarks like StockBench [@chen2025stockbench] and InvestorBench [@li2024investorbench] let LLM agents trade on real price histories, from a few recent months of stock prices to historical data on stocks, crypto, and ETFs.
+However, no one knows what the right trade was on real data, so when an agent loses money it is hard to tell whether it made a bad decision or whether there was simply nothing to gain in the market during that time.
+Using a synthetic benchmark gives us a known best response for each case, scenarios we control, seeds that reproduce the same prices, and a low cost, which we report in our results along with run times, as GardenBench suggests [@cummins2026gardenbench].
+What our approach gives up is realism, since our markets are built from a few designed price processes with no order book, taxes, or news, so we see the two kinds of benchmarks as complements, where real data shows how an agent does in actual markets, and synthetic data shows why.
+For the statistics we follow recommendations for reporting evaluations [@miller2024errorbars] and use the bootstrap [@efron1979bootstrap], and we keep every run's results, transcripts, and seeds so it's reproducible [@biderman2024lessons].
+The four variants reflect the shift from scoring a model alone to scoring a model together with its scaffold and tools [@chen2026emerging].
+
+## Where TradingSimBench sits among trading benchmarks
+
+The benchmarks above differ along a few recurring axes: where prices come from (history, a live stream or a simulator), how contamination is controlled, whether the benchmark has a known right answer, how often the agent decides, what the agent sees, and whether runs are repeated.
+
+| Benchmark | Prices | Contamination control | Markets | What the agent sees | Known right answer |
+|---|---|---|---|---|---|
+| StockBench [@chen2025stockbench] | real, multi-month windows | described as contamination-free | stocks | daily market signals | no |
+| KTD-Fin [@zhu2026ktdfin] | real, CSI300, 2024 to 2026 | identifiers and dates masked | one stock universe | not stated in the abstract | no |
+| AI-Trader [@fan2025aitrader] | live | live data | U.S. stocks, A-shares, crypto | minimal context; the agent searches for information | no |
+| Agent Market Arena [@qian2025agentmarketarena] | live | live, verified data | crypto and stocks | verified data and checked news | no |
+| LiveTradeBench [@yu2025livetradebench] | live | live streams | U.S. stocks, Polymarket | prices, news and its portfolio | no |
+| Execution study [@xue2026execution] | synthetic | by construction | two to ten assets | not stated in the abstract | no (it ranks policies) |
+| **TradingSimBench** | synthetic, seeded | by construction; code is public | five composite markets of 8 to 10 tickers | status, prices, a 20-day window, and in M5 earnings and news; optional Python tool over the full history | **yes**, 14 cases with a stated best response and a best-response agent |
+
+: Trading benchmarks along the recurring design axes, from the papers' abstracts. {#tbl-axes}
+
+Recent benchmarks let language-model agents trade real prices, either live [@fan2025aitrader; @qian2025agentmarketarena; @yu2025livetradebench] or in historical windows that are chosen or masked to limit memorisation [@chen2025stockbench; @zhu2026ktdfin], and they often report that agents struggle to beat simple baselines or that returns come from passive exposure [@chen2025stockbench; @zhu2026ktdfin; @li2025finsaber]. These results match TradingSimBench's conclusions based on our observations on agents' performance on synthetic markets. However, none of the referenced literature defines a "best response" against which the agent's performance can be measured, like TradingSimBench does ([Best response](best_response.qmd)), or considers exotic dynamics such as the TradingSimBench M4 dynamic. Hence, by having reference market dynamics, TradingSimBench raises the explainability of agents' gains and losses, and allows drawing conclusions regarding the extent to which an agent understands its market. The closest design is a study of execution assumptions on synthetic paths [@xue2026execution], which shows that fill conventions (ex., buy at quoted price vs. last traded price) can change the amount of earnings a strategy can produce over short horizons; since we fill at the quoted price, the same sensitivity may apply to us, which we currently leave untested ([Limitations](limitations.qmd)). Also, since the API endpoints we used are stateless and do not retain context, a study of trading agents is applicable to us, which argues that stateless language models flip actions between adjacent days and vary widely from run to run [@zhang2026alphaforgebench]; this finding thus points to this factor that belongs to our uncertainty analysis ([Uncertainty](uncertainty.qmd)).
+
+Our benchmark decides once a day (StockBench also gives its agents daily signals), so the 63-day comparison (which is the horizon for our main results) is short. TradingSimBench also gives up some realism (no order book, news richness, or live uncertainty), so we treat it as a complement to live and historical benchmarks: they show how an agent does in real markets, and ours shows why and by how much it succeeds or fails where the answer is stochastically known.
+
+## Benchmark lifecycle checklist
+
+| Stage | Practice | Status |
+|---|---|---|
+| Design | purpose, scope and intended use stated | done (`design_bible.txt`, [Overview](index.qmd)) |
+| Design | tasks have known truth | done for all 14 cases; ground truth is reference behaviour, not a scalar label |
+| Design | contamination addressed | partly (generated prices; code public) |
+| Implementation | code and data public, one command per step | done (`tsb` command, README) |
+| Implementation | statistical significance and uncertainty reported | partly: bootstrap intervals and seed spread; few seeds for local models and Opus |
+| Implementation | results replicable | partly: market paths and baselines exact; model outputs depend on provider and hardware |
+| Documentation | limitations stated | done ([Limitations](limitations.qmd)) |
+| Documentation | model versions, settings and costs stated | done ([Models and costs](models.qmd)) |
+| Maintenance | versioned rulebook with change log | done (design bible v0.1–v0.8) |
+| Maintenance | named contact and issue tracker | GitHub repository |
+
+: Lifecycle checklist after BetterBench [@reuel2024betterbench]. Status is our own assessment. {#tbl-lifecycle}

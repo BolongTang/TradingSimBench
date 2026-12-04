@@ -1,0 +1,15 @@
+{
+  "name": "tooltest-nano-10-days",
+  "_note": "Short tool-use check for gpt-5-nano tools and both only. Run after the 3-day smoke and before the 63-day grid.",
+  "envs": ["IC-A"],
+  "cases": ["M1"],
+  "seeds": [0],
+  "total_days": 10,
+  "transcripts": true,
+  "max_retries": 2,
+  "out": "results/nano/tooltest.jsonl",
+  "agents": [
+    "llm:nano:tools",
+    "llm:nano:both"
+  ]
+}

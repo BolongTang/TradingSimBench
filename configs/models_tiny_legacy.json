@@ -1,0 +1,38 @@
+{
+  "_comment": "LEGACY (replaced 2026-11-27 by qwen3.5:4b and gemma4:e4b in models.json): the two tiny Ollama models used in the first smoke tests. Not part of the published plan.",
+  "qwen": {
+    "provider": "openai_compat",
+    "model": "qwen2.5:0.5b",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "variants": [
+      "plain",
+      "tools"
+    ],
+    "reasoning_on": {},
+    "reasoning_off": {},
+    "token_param": "max_tokens",
+    "agent": {
+      "temperature": 0.0
+    }
+  },
+  "deepseek": {
+    "provider": "openai_compat",
+    "model": "deepseek-r1:1.5b",
+    "base_url": "http://localhost:11434/v1",
+    "price_in": 0,
+    "price_out": 0,
+    "reasoning_on": {
+      "reasoning_effort": "medium"
+    },
+    "reasoning_off": {
+      "reasoning_effort": "none"
+    },
+    "token_param": "max_tokens",
+    "agent": {
+      "temperature": 0.0,
+      "reasoning_extra_tokens": 3000
+    }
+  }
+}

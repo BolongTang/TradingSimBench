@@ -1,0 +1,345 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{amssymb}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{warnbg}{RGB}{255,244,229}
+\definecolor{notebg}{RGB}{232,243,252}
+\lstdefinestyle{sh}{
+  basicstyle=\ttfamily\small, backgroundcolor=\color{codebg}, frame=single, rulecolor=\color{gray!50},
+  breaklines=true, breakatwhitespace=false, columns=fullflexible, keepspaces=true, showstringspaces=false,
+  xleftmargin=0.5em, xrightmargin=0.5em, aboveskip=0.6em, belowskip=0.6em, literate={~}{{\textasciitilde}}1
+}
+\lstset{style=sh}
+\newtcolorbox{warn}{colback=warnbg,colframe=orange!70!black,title=Warning,fonttitle=\bfseries,left=4pt,right=4pt,top=2pt,bottom=2pt}
+\newtcolorbox{note}{colback=notebg,colframe=blue!50!black,title=Note,fonttitle=\bfseries,left=4pt,right=4pt,top=2pt,bottom=2pt}
+\newcommand{\cmd}[1]{\texttt{#1}}
+\setlist{itemsep=2pt,topsep=3pt}
+\pagestyle{fancy}\fancyhf{}\rhead{TradingSimBench}\lhead{Testing with a real model}\cfoot{\thepage}
+\emergencystretch=3em
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.5em}
+
+\title{\textbf{TradingSimBench: how to test with a real model}\\[2pt]\large Local (Ollama) and API procedures, step by step}
+\author{Instruction sheet \quad|\quad repository \cmd{BolongTang/TradingSimBench}}
+\date{Version 0.3 \quad|\quad 2026-11-23}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}\noindent
+This sheet walks you from a fresh machine to a committed set of real-model results. It covers the
+\emph{local} option (free open-weight models served by Ollama) and the \emph{API} option (OpenAI and
+Anthropic), with a hard spending cap. Always do the three-day smoke test of a model before its full run:
+the provider adapters were unit-tested but have never been run against live endpoints.
+\end{abstract}
+
+\tableofcontents
+
+\section{What you will do}
+\begin{enumerate}
+  \item Install the repository and check that the full test suite passes.
+  \item Choose \textbf{Path A (local)}, \textbf{Path B (APIs)}, or both.
+  \item Verify each model with a one-message \cmd{ping}, then a three-day \emph{smoke run}.
+  \item Check the budget estimate, then launch the \emph{official run} (resumable).
+  \item Read the report, sanity-check the data, and commit the results.
+\end{enumerate}
+
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\textbf{Item} & \textbf{Typical size} \\\midrule
+Setup and tests & 15 minutes \\
+Local smoke test (per model) & 5--15 minutes, plus model download \\
+API smoke test (per model) & 5 minutes, under \$0.10 in total for the three paid models \\
+Official run, paid stages & several hours wall-clock (rate limits), estimated \$34 of the \$50 cap \\
+Official run, local stages & depends on hardware: about 10{,}400 calls (7{,}560 gemma4 and 2{,}845 qwen35); about 45--48 hours of continuous running on an M4 Pro for the whole plan, about 28 hours for seed 0 alone (teammates' estimates) \\
+\bottomrule
+\end{tabularx}
+
+\section{Prerequisites}
+\begin{itemize}
+  \item A computer with Python 3.10 or newer, \cmd{git}, and (for Path A) enough disk and RAM for the models
+        (qwen3.5:4b and gemma4:e4b are each a few GB on disk; 16\,GB of memory is comfortable; a GPU or Apple
+        Silicon is strongly recommended for the long local stages).
+  \item Access to the repository (the work lives on branch \cmd{claude/gracious-cori-nfx164} until merged).
+  \item For Path B: an OpenAI account with API billing, and an Anthropic account with API billing.
+  \item Read access to \cmd{design\_bible.txt} (the rulebook), and to the three reference documents in
+        \cmd{docs/}: \cmd{initial\_conditions.md}, \cmd{markets.md}, \cmd{models.md}.
+\end{itemize}
+
+\section{Install the repository}
+\begin{lstlisting}
+git clone https://github.com/BolongTang/TradingSimBench.git
+cd TradingSimBench
+git checkout claude/gracious-cori-nfx164        # or main once merged
+python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+python -m pytest -q                              # expect: all tests pass
+python -m tradingsimbench list-cases             # markets M1..M10, cases, initial conditions
+\end{lstlisting}
+All commands below use \cmd{python -m tradingsimbench}; after \cmd{pip install -e .} the shorter \cmd{tsb}
+alias is identical.
+
+\begin{note}
+Everything runs from the repository root, so the relative paths \cmd{configs/...} and \cmd{results/...}
+resolve. The runner never needs network access for baselines or for tests.
+\end{note}
+
+\section{The three files that control a run}
+\begin{description}
+  \item[\cmd{configs/models.json}] The five published models: provider, exact model ID, base URL, API-key
+    environment variable, prices (USD per million tokens), reasoning on/off request fragments, variants allowed,
+    and per-model budget cap. See \cmd{docs/models.md}.
+  \item[run spec (\cmd{configs/official.json}, \cmd{configs/smoke.json})] Which initial conditions, markets, agents,
+    seeds, horizons. A spec may have a list of \cmd{stages}; each stage overrides the top-level keys. An agent is
+    named \cmd{baseline:<name>} or \cmd{llm:<model key>:<variant>} with variant one of \cmd{plain},
+    \cmd{reasoning}, \cmd{tools}, \cmd{both}.
+  \item[environment variables] \cmd{TSB\_MAX\_BUDGET\_USD} (global hard cap, default 50), \cmd{OPENAI\_API\_KEY},
+    \cmd{ANTHROPIC\_API\_KEY}.
+\end{description}
+
+\section{Path A: local models with Ollama (free)}
+\subsection{Install and start the server}
+\begin{enumerate}
+  \item Install Ollama from \url{https://ollama.com/download} (macOS, Windows, or Linux).
+  \item Start the server (the desktop app starts it automatically; on Linux run \cmd{ollama serve} in its own terminal).
+  \item Raise the context window, because a TradingSimBench prompt is about 1{,}000--3{,}000 tokens and a short
+        default context would silently truncate it. On recent Ollama versions set the environment variable
+        \cmd{OLLAMA\_CONTEXT\_LENGTH=8192} before starting the server (older versions: pass \cmd{num\_ctx} in a Modelfile).
+\end{enumerate}
+\begin{lstlisting}
+OLLAMA_CONTEXT_LENGTH=16384 ollama serve
+\end{lstlisting}
+
+\subsection{Download the two models}
+\begin{lstlisting}
+ollama pull qwen3.5:4b
+ollama pull gemma4:e4b
+ollama list                      # both must appear
+\end{lstlisting}
+
+\subsection{Verify the endpoint}
+Ollama exposes an OpenAI-compatible API at \cmd{http://localhost:11434/v1}, which is what \cmd{models.json} uses.
+\begin{lstlisting}
+curl http://localhost:11434/v1/models
+python -m tradingsimbench ping qwen35
+python -m tradingsimbench ping gemma4 --reasoning
+\end{lstlisting}
+\cmd{ping} sends one tiny request and prints the reply, token counts and cost (zero for local models).
+A healthy reply contains \verb|{"ok": 1}|.
+\begin{warn}
+\cmd{qwen35} and \cmd{gemma4} are hybrid-thinking models: \cmd{reasoning\_effort} \cmd{none} switches thinking off and
+\cmd{medium} on, on the same weights. A hybrid model may return an empty \cmd{content} with its text in a separate
+\cmd{reasoning} field. If \cmd{ping} for \cmd{qwen35} with \cmd{--reasoning} never prints a final \cmd{\{"ok": 1\}} within its
+budget, that is a finding, not a bug: in the team's smoke tests qwen3.5:4b never finished thinking inside the token
+budget, so the plan runs only a 10-day reasoning sample for it. Invalid answers are counted in the report. The config also
+sets \cmd{reasoning\_fallback} to false (an empty answer is invalid and thinking text is never scored), \cmd{send\_seed}
+(the run seed is sent) and \cmd{temperature\_with\_reasoning}; run \cmd{python -m tradingsimbench env-info} to record
+the Ollama version, model digests and hardware next to the results.
+\end{warn}
+
+\subsection{Using another local server instead}
+Any OpenAI-compatible server works (vLLM, llama.cpp server, LM Studio). Add an entry to a copy of
+\cmd{models.json} with \cmd{provider: openai\_compat}, the server's \cmd{base\_url}, the served \cmd{model} name,
+zero prices, and \cmd{token\_param: max\_tokens}. Then use \cmd{llm:<your key>:<variant>} in the spec.
+
+\subsection{Local smoke run}
+\begin{lstlisting}
+python -m tradingsimbench run configs/smoke.json --models configs/models.json
+\end{lstlisting}
+The smoke spec runs three days on market M1 under IC-A for every listed agent. A model that cannot be reached
+fails three times and is then skipped, so unreachable models do not stall the run. Edit the \cmd{agents} list in
+\cmd{configs/smoke.json} to test only the models you have set up. Then inspect:
+\begin{lstlisting}
+python -m tradingsimbench report results/smoke/smoke.jsonl
+ls results/smoke/transcripts/
+gunzip -c results/smoke/transcripts/*qwen*plain*.jsonl.gz | head -c 3000
+\end{lstlisting}
+\textbf{Pass criteria:} the run shows status \cmd{ok}; the transcript shows the model's reply ends with a JSON object
+of tickers; invalid retries are not 100\%.
+
+\subsection{Local official stages and runtime}
+Stages 0--8 in \cmd{configs/official.json} are the local ones, restaged from the teammates' plan (63 days, the five core
+markets, all three ICs, in priority order: plain; gemma4 tools; qwen35 tools on IC-A; gemma4 both; gemma4 reasoning; a 10-day
+qwen35 reasoning sample; then a second seed). \cmd{configs/local.json} is exactly these stages. No local model runs the full
+3 years (about 12 times the cost). Reduce the plan if your hardware is slow: copy the spec, drop stages or lower \cmd{seeds}. Time one call first: runtime is roughly calls $\times$ seconds per call. Run long jobs inside
+\cmd{tmux} or \cmd{nohup}; the runner appends to the results file after every run and skips finished runs on restart.
+
+\section{Path B: API models (OpenAI and Anthropic)}
+\subsection{Create keys and set provider-side limits}
+\begin{enumerate}
+  \item OpenAI: create an API key at \url{https://platform.openai.com/api-keys}; in billing settings set a monthly
+        usage limit of about \$15 (the \cmd{nano} model is capped at \$11 by the harness).
+  \item Anthropic: create a key at \url{https://console.anthropic.com/}; in billing/limits set a monthly spend limit of
+        about \$45 (\cmd{haiku} cap \$15 plus \cmd{opus} cap \$22).
+  \item Provider-side limits are your second line of defence: the harness cap only counts calls made by this program.
+\end{enumerate}
+\begin{warn}
+Never commit keys. The repository reads them only from environment variables. Do not paste them into specs, shell
+history shared with others, or issue comments.
+\end{warn}
+
+\subsection{Set environment variables}
+\begin{lstlisting}
+export OPENAI_API_KEY="sk-..."
+export ANTHROPIC_API_KEY="sk-ant-..."
+export TSB_MAX_BUDGET_USD=50          # global hard cap (default is already 50)
+\end{lstlisting}
+PowerShell: \cmd{\$env:OPENAI\_API\_KEY = "sk-..."} (same pattern for the others).
+
+\subsection{Ping each model}
+\begin{lstlisting}
+python -m tradingsimbench ping nano
+python -m tradingsimbench ping haiku
+python -m tradingsimbench ping opus
+\end{lstlisting}
+Each prints the reply, tokens and cost. \textbf{Fix before continuing} if you see an HTTP 400 about unsupported
+parameters or a model-not-found error: edit the model string or request fragments in \cmd{configs/models.json}.
+The \cmd{gpt-5-nano} price was taken from public trackers; check it on OpenAI's pricing page and correct
+\cmd{price\_in}/\cmd{price\_out} if it differs, because the budget ledger uses these numbers.
+
+\subsection{Check the budget estimate}
+\begin{lstlisting}
+python -m tradingsimbench budget configs/official.json --models configs/models.json
+\end{lstlisting}
+Expect a table per stage and model, then a line \cmd{Estimated paid total} near \$34 against the \$50 cap.
+Prompt size is measured; output, reasoning and tool token counts are assumptions (800 reasoning tokens per
+call). After the smoke run, compare the estimate to the real \cmd{run\_usd} and, if they differ a lot, override
+the assumptions in the spec:
+\begin{lstlisting}
+"token_assumptions": {"reasoning_tokens": 1500, "tool_calls_per_day": 2.0}
+\end{lstlisting}
+
+\subsection{Paid smoke run}
+\begin{lstlisting}
+python -m tradingsimbench run configs/smoke.json --models configs/models.json
+python -m tradingsimbench report results/smoke/smoke.jsonl
+\end{lstlisting}
+The report's last column shows dollars per run. \textbf{Pass criteria:} paid models return \cmd{ok}; each run costs
+cents; transcripts show valid JSON; \cmd{run\_usd} is non-zero for paid models and zero for local models.
+For Opus, \cmd{plain} runs claude-opus-5 with thinking disabled (a true no-reasoning reference). Opus 5 has not been smoke-tested yet, so run the Opus ping and smoke steps again.
+
+\subsection{What the cap does}
+The harness keeps one spend ledger across all paid models. After each call it adds the provider-reported cost; once
+the ledger reaches \cmd{TSB\_MAX\_BUDGET\_USD} (or a per-model \cmd{budget\_usd}) paid runs stop, the interrupted run
+is recorded as \cmd{incomplete}, and free local models keep running. The ledger is rebuilt from the
+\cmd{run\_usd} fields in the results file on every start, so the cap survives restarts. It can overshoot by at most one
+call.
+
+\section{The official run}
+\begin{enumerate}
+  \item Make sure the smoke test passed for every model you intend to run. Remove stages for models you do not have.
+  \item Run (safe to interrupt and repeat):
+\begin{lstlisting}
+python -m tradingsimbench run configs/official.json --models configs/models.json
+\end{lstlisting}
+  \item Stage order matters: stages 0--8 are the local plan; stage 9 cheap-API plain references; 10 Opus plain; 11 cheap-API
+        variants; 12 cheap-API full 3 years (plain only). Opus runs plain only. Reference
+        (plain) runs come first so that a budget stop never costs the references.
+  \item To run only some stages, copy \cmd{official.json} to a new file, delete the other stages, and keep the same
+        \cmd{out} path so results accumulate in one file.
+  \item While it runs: watch the log lines (\cmd{key: ok score=...}), and check spend in the last line of
+        \cmd{python -m tradingsimbench report results/official/official.jsonl}.
+\end{enumerate}
+\begin{note}
+The two horizons are intentionally different. The \emph{common} horizon (63 days) is the only one every model
+runs, so cross-model comparison happens there; the \emph{full} horizon (756 days) is run only by the two cheap API models; the local 4B models and Opus run only the common horizon. Never compare numbers across horizons: markets schedule crashes and pattern breaks as a
+fraction of the horizon.
+\end{note}
+
+\section{Read and sanity-check the results}
+\begin{lstlisting}
+python -m tradingsimbench report results/official/official.jsonl > results/official/REPORT.md
+\end{lstlisting}
+Each result line in \cmd{official.jsonl} holds: \cmd{key} (IC|market|agent|seed|days), \cmd{status}, \cmd{score}
+(final net worth floored at 0), \cmd{final\_net\_worth}, \cmd{ruined}, \cmd{ruin\_day}, \cmd{days\_played},
+\cmd{max\_drawdown}, \cmd{fees\_paid}, \cmd{n\_invalid\_retries}, \cmd{n\_invalid\_fallbacks}, \cmd{margin\_calls},
+\cmd{nw\_history}, \cmd{usage}, \cmd{run\_usd}, \cmd{case\_meta} (including ticker roles).
+
+Sanity checklist before you trust a number:
+\begin{enumerate}
+  \item Baselines are present for every (IC, market, days) table you compare against.
+  \item \cmd{status} is \cmd{ok}; investigate every \cmd{error} and \cmd{incomplete} (listed at the end of the report).
+  \item The invalid-fallback rate is small. A model with most days falling back to ``hold'' is measuring the
+        parser, not trading skill: say so.
+  \item Cash-only on IC-B at 756 days should be ruined on day 252 (a built-in invariant: if not, something changed).
+  \item Opus results are one seed: do not report standard deviations for them.
+  \item Spent dollars $\le$ the cap, and estimate and actual are within a factor of two (else update the
+        assumptions).
+\end{enumerate}
+
+\section{Commit the results}
+Results and paid-model transcripts are committed (decided 2026-11-21).
+\begin{lstlisting}
+du -sh results/                         # keep an eye on size
+git add results/ configs/
+git commit -m "Add official results $(date +%F)"
+git push origin claude/gracious-cori-nfx164
+\end{lstlisting}
+Then build the website from the committed results (see the project's \cmd{site/README.md}):
+\begin{lstlisting}
+cd site && quarto render
+\end{lstlisting}
+
+\section{Troubleshooting}
+\begin{tabularx}{\linewidth}{>{\ttfamily\small}p{4.2cm}X}
+\toprule
+\textbf{Symptom} & \textbf{Likely cause and fix} \\\midrule
+Connection refused, run recorded as \cmd{error} & Ollama not running, or wrong \cmd{base\_url}. Start the server; the runner
+  aborts a model after three consecutive failures and resumes later. \\
+HTTP 401/403 & Key not exported in this shell, or wrong provider key. \\
+HTTP 400 "unsupported parameter" (Claude 5.5) & You re-added \cmd{budget\_tokens} or \cmd{temperature}; Claude 5.5 models
+  take adaptive thinking and default sampling only. \\
+HTTP 404 model not found & Model string changed or no access: edit \cmd{model} in \cmd{models.json}. \\
+Most days "invalid" & Model ignores the JSON-only instruction or context was truncated (raise Ollama context length). \\
+Empty or cut-off replies from qwen35/gemma4 reasoning & Thinking used the whole token budget; such replies are counted
+  invalid (a finding for qwen35). Do not raise the budget for one model only. \\
+Runs stop with \cmd{incomplete} & Budget reached; raise \cmd{TSB\_MAX\_BUDGET\_USD} deliberately, or lower scope. \\
+Estimate far below real spend & Reasoning tokens exceed 800 per call: set \cmd{token\_assumptions} in the spec. \\
+Results file grows large & Per-day \cmd{nw\_history} is stored; set \cmd{"include\_history": false} in a stage to omit it. \\
+\bottomrule
+\end{tabularx}
+
+\appendix
+\section{Command cheat-sheet}
+\begin{lstlisting}
+python -m tradingsimbench list-cases
+python -m tradingsimbench demo M3 --ic IC-B --days 126       # baselines only, no keys needed
+python -m tradingsimbench ping <model> [--reasoning]
+python -m tradingsimbench budget <spec> --models configs/models.json
+python -m tradingsimbench run <spec> --models configs/models.json
+python -m tradingsimbench report <results.jsonl>
+python -m tradingsimbench estimate-cost --price-in 4 --price-out 20 --days 63
+\end{lstlisting}
+
+\section{Pre-flight checklist}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+$\square$ & Tests pass (\cmd{python -m pytest -q}) \\
+$\square$ & Ollama running with context $\ge$ 8192 (Path A) \\
+$\square$ & Both local models pulled (Path A) \\
+$\square$ & Keys exported; provider-side limits set (Path B) \\
+$\square$ & \cmd{TSB\_MAX\_BUDGET\_USD} set deliberately \\
+$\square$ & \cmd{gpt-5-nano} price checked against OpenAI's pricing page \\
+$\square$ & \cmd{ping} works for every model \\
+$\square$ & Smoke run passed; transcripts read by a human \\
+$\square$ & Budget estimate within the cap with headroom \\
+$\square$ & Output file path is the committed one (\cmd{results/official/official.jsonl}) \\
+\bottomrule
+\end{tabularx}
+
+\section{Uploading this sheet to Overleaf}
+Overleaf $\rightarrow$ New Project $\rightarrow$ Upload Project $\rightarrow$ select
+\cmd{testing\_with\_real\_models.zip} (committed next to this file in \cmd{docs/overleaf/}). The main file is
+\cmd{main.tex}; compile with pdfLaTeX. Only standard packages are used.
+\end{document}

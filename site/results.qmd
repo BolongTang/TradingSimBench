@@ -1,0 +1,343 @@
+---
+title: "Results"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+cdays, cnote = H.common_days(df)
+fdays = H.full_days(df)
+Markdown(H.banner(df))
+```
+
+TradingSimBench tests agents’ long-horizon decision-making skills on internally consistent simulated markets, in aspects of risk awareness and decision intelligence. The common horizon (63 days) is run by every model, and the full three-year horizon (756 days) is run only by nano and Haiku. There are 3 Initial Conditions and 5 core markets. 
+
+On the 63-day horizon, on each (initial condition, market) combination:
+- Open-weight models gemma4 e4b (plain) and qwen3.5 (plain) ran two seeds, and qwen3.5 (tools) ran one seed.
+- Cheap API models GPT-5-nano and Haiku 5.5 in all variants (plain, reasoning, tools, both) ran five seeds. 
+- Opus 5 (plain) ran one seed. 
+
+Note that each (model, initial condition) cell in the table below pools its seeds across markets with very different dynamics.
+
+## Table 1: the shortest common horizon
+
+```{python}
+Markdown(f"**Horizon: {cdays} trading days** ({cnote}). Every model has results at this horizon. "
+         "Cell = mean final net worth (mean return) and *n* runs, pooled over markets M1–M5 and all seeds.")
+```
+
+```{python}
+#| label: tbl-common
+#| tbl-cap: "Mean final net worth in US dollars (mean return, number of runs *n*) by agent and initial condition at the common horizon, pooled over markets M1–M5 and all seeds. An asterisk after the percentage sign marks an agent whose mean return in that initial condition is above that of every baseline."
+H.perf_table(df, cdays, mark_winners=True)
+```
+Overall, the best agents by IC are:
+IC-A: Gemma 4 e4b reasoning + tools (+10.5%, 10 runs) and Haiku 5.5 reasoning + tools (+8.3%, 25 runs);
+IC-B: Haiku 5.5 reasoning + tools (−14.9%, 25 runs) and reasoning (−15.2%, 25 runs);
+IC-C: Gemma 4 e4b reasoning (+3.6%, 10 runs) and tools (+1.1%, 5 runs); 
+
+And, the worst agents by IC are:
+IC-A: Opus 5 plain (−9.3%, 5 runs);
+IC-B: GPT-5 nano plain (−48.5%, 25 runs);
+IC-C: Opus 5 plain (−31.8%, 5 runs);
+
+And, the best baselines by IC are 
+IC-A: rebalanced +2.6% (25 runs);
+IC-B: buy and hold −16.3% (25 runs);
+IC-C: buy and hold +1.8% (25 runs);
+
+Notably, all the best agents beat the corresponding best baselines by IC, except for Gemma 4 e4b tools on IC-C (+1.1% < +1.8%). The advantage of active trading is most apparent in IC-A (+10.5% and +8.3% against +2.6%), which is reasonable, since IC-A has no trading fee like IC-B (which punishes overtrading) nor borrowing or shorting like IC-C (which may produce catastrophic losses). 
+
+We observe that by average performance across each group's variants, the Cheap APIs rank first in all three ICs, while the order of the other two groups is not the same: Opus ranks last in IC-A and IC-C and between the small local models and the Cheap APIs in IC-B. The two supplementary Gemma 4 26B models are shown separately and are not part of the five-model comparison; counting them with the small local models would put Opus last in IC-B as well.
+
+```{python}
+#| label: tbl-avg-by-class
+#| tbl-cap: "Average return by model class and initial condition at the common horizon: the unweighted mean, over each class's variants, of each variant's mean return pooled over markets and seeds. Opus has one variant and one seed."
+H.class_average_table(df, cdays)
+```
+
+However, we must emphasize that the rankings of individual models are not stable across ICs, because each IC brings out a different set of strengths and weaknesses. This ordering difference is evidenced by the weak rank correlation of the 19 agents’ mean returns: 0.28 between IC-A and IC-B, 0.31 between IC-A and IC-C, and −0.20 between IC-B and IC-C. 
+
+Also, several agents have a single ruined run on IC-C (which allows leveraging) in M2 on day 51 or 52 due to facing forced liquidation after a crash. See [#per-market](#per-market) for more detail. 
+
+
+### All agents at 63 days
+
+```{python}
+#| label: fig-returns
+#| fig-cap: "Mean return by agent and initial condition at the common horizon. Large dot: mean over all runs of the agent; bar: 95% bootstrap interval; small dots: the five market means. The top row is the best of the five baselines in each cell (initial condition, market and seed), the reference that Table 5 counts wins against; the dashed line is the mean of that row, which is higher than any single baseline's mean. Colour identifies the model and its shade the variant."
+#| fig-alt: "Three panels, one per initial condition, with one row per agent showing mean return with its bootstrap interval."
+H.fig_returns(df, cdays)
+```
+
+```{python}
+#| label: fig-variant-effects
+#| fig-cap: "Change in mean return versus the plain variant of the same model at the common horizon, paired by initial condition, market and seed. Large dot: mean difference; bar: 95% bootstrap interval over the 15 initial-condition and market cells; small dots: the cell differences. A bar that crosses zero is not distinguishable from no effect."
+#| fig-alt: "One row per model and variant showing its change in mean return relative to plain, with bootstrap intervals."
+H.fig_variant_effects(df, cdays)
+```
+
+### Tools results
+
+For the tool-use variant, we observe that Haiku 5.5 and GPT-5-Nano (the more powerful models) used the tools more often than other models: on average, Haiku 5.5 made 52 tool calls per run, nano tools 50, Gemma 4 e4b tools 1.4, Qwen 3.5 tools 0.9. For the reasoning + tools variant, however, reasoning seemed to have taken away most of Haiku's and nano's need for tools, as seen in the drastic drop in average tool use counts per run: 0.7 for Haiku, 9.9 for nano, 13.7 for Gemma 4 e4b. 
+
+Note that the tool results for Haiku, nano, and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool, which affects only the M5 column of the tools and reasoning + tools variants.
+
+### GPT-5 nano at 63 days
+
+The Nano grid completed 300 runs across IC-A through IC-C, M1–M5 and seeds 0–4.
+Each return below averages 25 runs. None of the 300 Nano runs ended in ruin.
+
+| Variant | Mean return IC-A | Mean return IC-B | Mean return IC-C | Runs beating the best matched baseline, IC-A | IC-B | IC-C |
+|---|---:|---:|---:|---:|---:|---:|
+| Plain | +0.4% | −48.5% | −5.6% | 9/25 | 0/25 | 4/25 |
+| Reasoning | +2.6% | −22.3% | −7.1% | 11/25 | 8/25 | 6/25 |
+| Tools | +0.02% | −44.4% | −0.7% | 7/25 | 0/25 | 5/25 |
+| Both | −1.0% | −18.5% | −6.7% | 11/25 | 12/25 | 6/25 |
+
+The baseline comparison matches initial condition, market and seed and counts
+only strict wins. Across the full grid, mean return rose from −17.9% in plain
+to −15.0% with tools, −8.9% with reasoning and −8.7% with both. Both led
+reasoning by 0.2 percentage points overall. The largest gains over plain were
+in IC-B, where every variant still had a negative mean return.
+
+### Local models at 63 days
+
+If we pool over all three ICs and five markets at 63 days, no single variant matched the best baseline (buy-and-hold, −4.2%), and every single local variant lost money. Gemma4:e4b returned −15.1% plain, −6.0% with reasoning, −13.5% with tools and −12.4% with both. Qwen3.5:4b returned −14.6% plain and −17.0% with tools. Note that the Gemma4:e4b plain’s result may not be a trading result, because in 27/30 of its runs it never bought anything and answered the all-zero portfolio from the prompt, causing its final net worth to equal the cash-only baseline. Therefore, Gemma4:e4b’s −46% performance in IC-B is essentially the cost of leaving cash completely idle (cash-only leads to −48%). The two 4b models also showed different reliability. For every 100 days, qwen3.5 produced no valid portfolio on 15.4 days plain and 14.3 with tools. Gemma4:e4b produced 0 plain, 4.2 with tools, 6.2 with reasoning, and 11.8 with both. With that in mind, returns from qwen3.5 and gemma4:e4b with both reasoning and tools also partly measure their ability to follow instructions. We decided to run Qwen3.5’s reasoning variant only as a 10-day sample (IC-A, M1) because every single one of its 30 replies was capped at the 3,000-token thinking budget before it produced a valid answer, causing it to fall back and ending at its starting cash every day. In our runs we used a temperature of 0.6, seed on every call, two seeds total (only one seed for qwen3.5 with tools), and an Apple M4 Pro with 24 GB of unified memory.
+
+### Claude Opus 5 at 63 days
+
+Opus plain is the only expensive model and ran only 1 seed on each (IC, market) combination, totaling 15 runs on the 63-day horizon, costing $14.53. Its mean return is surprisingly disappointing compared to the best baselines (about -9% / -30% / -32% for IC-A / IC-B / IC-C against about +3% / -16% / +2%), which may be caused by its overconfidence in risk-taking. Based on the transcripts, Opus often attempted to purchase more than it could afford or take on more debt than allowed. Hence, there were a whopping 244 retries and 4 fallbacks over 945 decisions. It also has one ruined run at IC-C at M2, due to experiencing a market crash at substantial leverage. 
+
+Note that, with only one seed per cell, any comparison is directional only. Also, three Opus runs failed on billing errors and were re-run; the failed attempts were removed from the canonical file (they remain in the git history) and are excluded from every table.
+
+### Claude Haiku 5.5 at 63 days
+
+Claude Haiku 5.5 (`claude-haiku-5-5`) ran through the Anthropic API from a laptop between 23 and 25 November 2026;
+its settings are on the [Method](method.qmd) page. The 315 Haiku runs at both horizons took about 18 hours in total.
+Each return below averages 25 runs.
+
+| Variant | Mean return IC-A | Mean return IC-B | Mean return IC-C | Runs beating the best matched baseline, IC-A | IC-B | IC-C |
+|---|---:|---:|---:|---:|---:|---:|
+| Plain | +0.7% | −22.7% | +0.6% | 12/25 | 6/25 | 11/25 |
+| Reasoning | +4.1% | −15.2% | −1.5% | 14/25 | 14/25 | 11/25 |
+| Tools | −1.0% | −22.1% | −2.1% | 8/25 | 11/25 | 10/25 |
+| Both | +8.3% | −14.9% | −2.0% | 15/25 | 12/25 | 11/25 |
+
+The baseline comparison matches initial condition, market and seed and counts only strict wins. Across the full
+grid, mean return was −7.1% in plain, −8.4% with tools, −4.2% with reasoning and −2.9% with both.
+Among Haiku 5.5's variants, the best in IC-A was *both* (+8%, $542) and the worst *tools* (−1%); in IC-B the best
+were *both* and *reasoning* (both −15%) and the worst *plain* (−23%); in IC-C the best was *plain* (+1%) and the
+worst *tools* and *both* (−2%).
+Haiku's best variant beat the best baseline in IC-A (+8% against +3% for
+rebal_1n) and, barely, in IC-B (−15% against −16% for bh_1n), but not in IC-C (+1% against +2% for bh_1n). 
+The ordering of Haiku's variants is not stable across ICs: the two variants with thinking lead in IC-A and IC-B, while
+in IC-C, the leverage IC, plain comes first. No account was ruined within 63 days in IC-A or IC-B; Haiku's three
+ruined runs are all in IC-C market M2 (reasoning, tools and both, each one seed, ruined on days 51 to 52), and no
+baseline was ruined anywhere. Every Haiku cell has n = 25 (five markets × five seeds). The IC-C reversal comes
+mostly from M2, where single ruined runs pull the five-seed means of reasoning and both down to −15% and −34%,
+and from M4, where tools lost 24% (per-market tables below).
+
+### Supplementary gemma4:26b runs
+
+We ran the larger gemma4:26b model as supplementary to our original five-model comparison. The runs were conducted using Google Colab’s cloud GPUs (NVIDIA L4 and RTX PRO 6000) via Google Colab Pro+’s compute units. We ran plain and tools at 63 days with two seeds (30 runs each). We ran reasoning and both with a 7,000-token thinking budget using only one seed (seed 0, 15 runs each). Pooling over both seeds, without thinking, the larger model lost less than the smaller gemma4:e4b (plain −9.1% versus −15.1%; tools −12.1% versus −13.5%). The bigger 26b model always traded, unlike gemma4:e4b. Gemma4:26b plain managed to outscore the best baseline on the same price path in 14 out of 30 runs. We need to compare the 7k variants with plain and tools on seed 0 alone because we only ran the 7k runs on seed 0. Seed 0 was a harder draw (gemma4:26b plain −19.8% on seed 0 versus −9.1% over both seeds). On seed 0, the 7k reasoning and 7k both variants returned −12.8% and −11.2%. This can be compared to plain and tools, which returned −19.8% and −22.8%. But note that on about 57/100 days the 7k variants were unable to produce a valid portfolio and were forced to hold the previous day’s portfolio, so we cannot simply credit the gain to reasoning. The transcripts explain this by showing how 78% of reasoning replies and 76% of both replies hit the 7,000-token cap before they finished thinking and ended up giving no answer. Every attempt was cut off this way on 451/533 fallback days for reasoning and 427/528 for both.
+
+## Table 2: the full three-year horizon
+
+```{python}
+Markdown(f"**Horizon: {fdays} trading days.** Only models that were run at this horizon appear with numbers; "
+         "other rows stay —. Cell = mean final net worth (mean return) and *n* runs, pooled over markets M1–M5.")
+```
+
+```{python}
+#| label: tbl-full
+#| tbl-cap: "Mean final net worth in US dollars (mean return, number of runs *n*) at the full three-year horizon; only agents that ran this horizon have numbers."
+H.perf_table(df, fdays)
+```
+
+**Accounts ruined:**
+
+```{python}
+#| label: tbl-ruin-full
+#| tbl-cap: "Accounts ruined per run count (and mean day of ruin) at the full horizon."
+H.ruin_table(df, fdays)
+```
+
+Due to budget constraints and hardware limitations, only the plain variants of the cheap API models, Haiku 5.5 and GPT-5 nano, were run for 756 days, for 1 seed in every (market, IC) combination. Their performances were generally disappointing, and they were unable to beat the best baseline in any (market, IC) combination. 
+
+The agents' unremarkable performance may be seen in the returns averaged over markets for each IC: 
+- In IC-A, nano and Haiku returned −4.6% and −3.7%, against +21.8% (buy and hold), +64.7% (price-weighted), +13.9% (rebalanced) and 0% (cash);
+- In IC-C, nano and Haiku returned +15.7% and +8.5%, against +33.3% (buy and hold), +57.3% (price-weighted), +15.5% (rebalanced) and +6.2% (cash);
+- In IC-B, which is best measured by survival time (since all baselines and agents were ruined by day 756), we see nano survives 244 on average, Haiku 353, against cash on day 252; random 281; buy and hold 315; rebalanced 361; price-weighted 374.
+
+We do acknowledge, though, that the 756-day-long horizon, compared to 63 days, adds challenges such as compounding, regime breaks, and the near inevitability of ruin under IC-B, and we emphasize that this is the result of plain agents without reasoning or tools, who also only see the past 20 days' history. Also note that the longer horizon changes the dynamics of some markets (certain market schedules are horizon-dependent), so the numbers here are not comparable with Table 1. 
+
+### GPT-5 nano at 756 days
+
+Plain completed 15 runs across the three initial conditions and five core
+markets with seed 0. Mean returns were −4.6% in IC-A, −100% in IC-B and +15.7%
+in IC-C. Nano beat the best matched baseline in 4 cells, tied in 5 and trailed
+in 6. All five ties were in IC-B, where Nano and all 25 baseline runs ended
+in ruin. Nano was ruined on trading days 231–252, 63–168 days before the
+longest-surviving baseline in each market. The single seed and the separate
+756-day market schedules limit comparisons with the 63-day results.
+
+### Claude Haiku 5.5 at 756 days
+
+Haiku 5.5 at three years was only run on the plain mode, with one seed per cell (15 runs, $2.68). Haiku beat the
+best matched baseline in 4 cells (M3 and M5 in IC-A and IC-C), tied in 5 and trailed in 6; all five ties were in
+IC-B, where Haiku and all 25 baseline runs ended in ruin. In IC-B every account
+was ruined, Haiku's included: Haiku lasted on average to day 353, longer than cash (252), random (281) and
+bh_1n (315) but not as long as rebal_1n (361) or price_weighted (374); it outlasted every baseline in M1 (day 378)
+and M5 (day 441) and was ruined earlier than every baseline, including cash, in M2 (day 231). In IC-A and IC-C
+Haiku plain ended at −4% and +9% on average, against +65% and +57% for price_weighted and +22% and +33% for bh_1n:
+at 63 days it was level with the passive baselines (about +1% against +2% to +3%), but over three years the
+passive portfolios compound and the gap grows to tens of points. The market detail matters more than the
+average: Haiku beat every baseline in M3 and M5 in both IC-A and IC-C (for example IC-A M5 $958 against $558 for
+the best baseline, IC-C M3 $3,205 against $2,124), but lost most of its capital in M2, the boom-and-bust market
+($124 left of $500 in IC-A, $625 of $2,000 in IC-C), and in IC-A M4 ($170). Each of these numbers is a single
+seed, so none of them is an estimate of a mean; they show what can happen, not how often.
+
+```{python}
+#| label: fig-survival
+#| fig-cap: "Share of IC-B accounts not yet ruined by trading day at the full horizon (the only initial condition in which accounts were ruined at this horizon). Grey lines, each with its own dash pattern, are the five baselines; coloured lines are the two models that ran this horizon."
+#| fig-alt: "Step curves of the share of surviving accounts over 756 trading days for each agent."
+H.fig_survival(df, fdays)
+```
+
+
+## Per market
+
+::: {.panel-tabset}
+```{python}
+#| output: asis
+for ic in H.ICS:
+    print(f"## {ic}\n")
+    print(f"Mean return by agent and market, {cdays}-day horizon.\n")
+    print(H.market_table(df, cdays, ic).data)
+    print()
+```
+:::
+
+```{python}
+#| label: fig-equity
+#| fig-cap: "Median net worth path in IC-A and market M1 at the common horizon, by agent (median over seeds). Each model has its own hue and each variant its own lightness (plain darkest, reasoning and tools in between, reasoning + tools lightest); the five baselines are black and grey with different dash patterns."
+#| fig-alt: "Lines of median net worth in dollars over trading days for each agent."
+H.fig_equity(df, cdays, "IC-A", "M1")
+```
+
+```{python}
+#| label: fig-equity-families
+#| fig-cap: "The same cell (IC-A, market M1, common horizon) with one panel per model family: that family's variants (shades of one colour) against the five baselines (same grey styles in every panel). Median over seeds."
+#| fig-alt: "Seven small panels of median net worth over trading days, one per model family, each with its variants and the five baselines."
+H.fig_equity_families(df, cdays, "IC-A", "M1")
+```
+
+Read by market and pooled over the three initial conditions, the highest mean return came from Gemma 4 e4b reasoning in M1 (+31.9%), Gemma 4 26B plain in M2 (−1.5%), Haiku 5.5 reasoning + tools in M3 (−3.2%), Gemma 4 26B 7k reasoning + tools in M4 (+0.5%) and Gemma 4 26B 7k reasoning in M5 (+11.4%), so in M2 and M3 no agent made money on average. In M1 no agent was drawn to the lure: Opus and Haiku held 6% and 13% of their money in it against 11% in an equal split, and one leg of the twin pair received 0% and 3%, so the twin spread was left almost untouched; none of the roughly 8,000 stored M1 replies of Opus, Haiku and nano mentions the twin pair or the lure. In M3 both models kept away from the pegged currency (1% and 2% against 12% in an equal split) but they did not avoid the crash: in IC-A and IC-B Haiku lost 9.2%, slightly better than buy and hold (−12.0%), while Opus lost 28.2%; none of the roughly 8,000 stored M3 replies mentions the peg, and only three mention a crash, each about stocks that had just fallen. In M4 there is little sign that the holding-dependent personas were recognised: Haiku spread 32% of its money into the persona that cooperates until borrowing and ended at −13.9%, Opus put 52% in thinly traded stocks and 37% in the decoy and ended at −23.8%, and both trail buy and hold (−4.3%); none of the roughly 8,400 stored M4 replies mentions personas, cooperation or the slot, so the agents reasoned from price trends alone. In M5 Opus held 72% of its money in the stocks that report earnings per share, Haiku 37% and nano 9%, against 30% in an equal split; Opus's −6.6% in IC-A and IC-B beat the baselines there (−10.7% to −12.7% for buy and hold, price-weighted and rebalanced equal weights), Haiku's −11.1% matched them, and Opus (19 of 252 stored replies) and Haiku (569 of 3,946) refer to EPS or earnings in their reasoning, nano never does (0 of 3,927), and the tools and both variants could not read the earnings history at all. The most surprising cell is Gemma 4 e4b reasoning in M1, which averaged +31.9% over only six runs (two seeds in each initial condition) and reached +95.0% in IC-C seed 1 with a drawdown of 14%; the replay of its holdings shows that in seed 1 it held 79%, 66% and 130% of its net worth in the two high-risk stocks (designed drift +25% a year, volatility 60%) in IC-A, IC-B and IC-C, with gross exposure of 2.4 to 2.5 times net worth in IC-C, while in seed 0 it held mostly the zero-drift noise stocks, so seed 1 is a sound concentration that paid off and seed 0's +35.7% in IC-C is closer to luck, and two seeds cannot separate the two.
+
+In IC-A, Haiku's *both* variant had the highest mean return of its four variants in every market (+14% in M1, +9%
+in M2, +5% in M3, +6% in M4, +7% in M5), above the best baseline in M1, M3 and M5, level with it in M4 and just
+below it in M2 (+10% for rebal_1n). In M4, the market that reacts to the agent, the variants without thinking
+lost money in IC-A and IC-C (plain −1% and −9%, tools −2% and −24%) while the variants with thinking gained
+(reasoning +5% and +3%, both +6% and +10%); every Haiku variant had more retries in M4 than in any other market
+(30% to 47% of its retries), mostly orders it could not pay for because the price impact of its own trades made
+executed prices worse than the quoted ones. The most surprising cell is IC-C M2
+for *both* (−34% at 63 days), which is one ruined seed among five; the replay of the ruined seed shows that on average through the run Haiku held 108% of its net worth in the bubble stocks and 28% in the coins, with gross exposure of 137%, so the ruin came from a leveraged bet on the bubble stocks into the bust.
+
+
+## Aggregating by market
+
+Pooling over initial conditions, as in Table 1, hides how different the markets are. The tables and figure below pool over the three initial conditions instead and show each market's difficulty.
+
+```{python}
+#| label: tbl-by-market
+#| tbl-cap: "Mean return by agent and market at the common horizon, pooled over initial conditions and seeds. Cash only is the same in every market because it never trades."
+H.market_pooled_table(df, cdays)
+```
+
+```{python}
+#| label: fig-by-market
+#| fig-cap: "Mean return by agent and market at the common horizon, pooled over the three initial conditions. Large dot: mean; bar: 95% bootstrap interval; small dots: the three initial-condition means; top row: best baseline in each cell. Colour identifies the model and its shade the variant."
+#| fig-alt: "Five panels, one per market, with one row per agent showing mean return and its bootstrap interval."
+H.fig_returns(df, cdays, by="market")
+```
+
+```{python}
+#| label: tbl-difficulty
+#| tbl-cap: "Difficulty of each initial-condition and market cell at the common horizon: mean return of the best baseline and mean return of all LLM agents (every model and variant)."
+H.difficulty_table(df, cdays)
+```
+
+The five markets are not equally hard: within one initial condition the best baseline earns between +1.1% (M3) and +16.4% (M2) in IC-A, between −7.5% (M2) and −20.0% (M3) in IC-B and between +1.6% and +16.1% in IC-C, so a mean over markets mixes very different situations. The pooled initial-condition columns (Table 1, @fig-returns) are therefore dominated by the markets in which large gains or losses are possible (the boom and bust of M2, the reacting market of M4 and the ruined runs of IC-C), and the many outliers in those columns are expected, not errors. The market view (@tbl-by-market, @fig-by-market) is the fairer place to compare models: pooled over initial conditions, the best agent beat the best baseline in M1, M3 and M5, by 0.1 points in M4, and not in M2, where the best agent (−1.5%) stayed below rebalancing to equal weights (+1.6%). A model's rank changes between the two views: Gemma 4 e4b reasoning is first of the 19 agent rows in M1 and in IC-C but 15th in M4 and 11th in IC-B, and Gemma 4 26B 7k reasoning is first in M5 but 18th in M2 and 17th in IC-A. The individual initial-condition and market cells are listed on the [Every cell](cells.qmd) page with the number of runs in each, and a cell with five seeds or fewer carries wide uncertainty.
+
+## Beating the baseline
+
+Most agents finish below the best of the five baselines in most runs (@tbl-beat): Haiku 5.5 reasoning + tools beats it in 15 of 25 IC-A runs, the best result in the table, and Gemma 4 e4b plain in none of its 30 runs. Pooled over initial conditions, only Haiku 5.5 reasoning (52%) and reasoning + tools (51%) clear half of their cells, and this reference is demanding because the best of five baselines selects the luckiest strategy on every price path; against the median baseline or against buy and hold, the same agents win more often (63% and 61% for Haiku reasoning, 69% and 67% for Haiku reasoning + tools; [Diagnostics](diagnostics.qmd#tbl-beat-refs)). The main reason is structural: much of the market gives a trader who does not know the mechanics no edge, so trading adds fees and variance, and before costs the average active dollar earns what the passive dollar earns [@sharpe1991arithmetic]. The baselines are also a strong portfolio rule, because equal weights are hard to beat out of sample when returns must be estimated [@demiguel2009optimal; @yuan2023naive] and rebalancing earns a return of its own [@booth1992diversification; @cover1991universal]. The best response shows that room remains where a market has exploitable structure ([Best response](best_response.qmd)), so the baselines are hard to beat for an agent that does not find that structure, not impossible to beat.
+
+Opus 5 plain has the lowest pooled return of the plain agents (about −24%), but paired by cell against seed 0 of each other model no difference is distinguishable from zero; the interval against Haiku 5.5 plain is −17.8 to +2.0 points ([Diagnostics](diagnostics.qmd#tbl-opus-vs)). The gap sits in IC-C, where Opus held about 120% of its net worth in stocks with about half of it short and had about 38 answers per run re-asked because they broke the debt, short or exposure limits; in IC-A and IC-B it is level with Haiku (about −9% against −10%, and −30% against −31%). Opus's one ruin came on day 51 of M2, the day of the bust that also ruined six other seed-0 runs, and is consistent with a leveraged position in the bubble stocks, where it held 89% of its money in IC-A and IC-B. IC-C agents trail the unlevered baselines because leverage and shorts add variance and cost where the markets offer little edge: the agents that stayed unlevered (Haiku 5.5 plain and Gemma 4 e4b plain, both +0.6%) ended between cash (+0.5%) and the baselines (+1.3% to +1.8%), while most that used the extra room ended below. Whether each model's prompt and settings are optimal is untested; the cheapest experiments (a format example on and off, a prompt that states the remaining borrowing room, and one more Opus seed in IC-C) are listed on [Diagnostics](diagnostics.qmd), and none was run for budget reasons.
+
+Share of (IC, market, seed) cells in which the agent's final net worth beats the best baseline of that cell,
+at the common horizon:
+
+```{python}
+#| label: tbl-beat
+#| tbl-cap: "Runs in which the agent's final net worth is strictly above the best of the five baselines in the same cell (initial condition, market and seed), out of all of the agent's runs in that initial condition. The comparison is made cell by cell, not against an average."
+H.beat_table(df, cdays)
+```
+
+## Do reasoning and tools help?
+
+```{python}
+#| label: tbl-variants-result
+#| tbl-cap: "Mean return by model and variant at the common horizon, pooled over initial conditions, markets and seeds (number of runs *n*); — means the variant was not run."
+H.variant_table(df, cdays)
+```
+
+Reasoning raised mean return against plain for GPT-5 nano by 9.0 points (95% interval +1.3 to +16.5, the only clear case), for Haiku 5.5 by 2.9 (−1.6 to +6.4) and for Gemma 4 e4b by 9.2 (−4.2 to +23.9), as @fig-variant-effects shows. Tools raised nano's return by 2.9 points (+0.7 to +5.8) but changed Haiku's by −1.3 (−3.6 to +0.5), Gemma 4 e4b's by +1.7 (−1.6 to +5.4), Qwen 3.5's by −2.4 (−18.6 to +7.7) and Gemma 4 26B's by −3.0 (−11.5 to +4.6). Combining the two never beat the better single variant distinguishably: the difference was +0.2 points for nano, +1.3 for Haiku and −6.5 for Gemma 4 e4b, and every interval includes zero. Opus ran as Opus 5 with thinking disabled and one seed, and has no reasoning variant here because the budget did not allow it. Apart from the nano effects, none of these differences exceeds the seed-to-seed spread of 17 to 23 points for the reasoning variants on the [Uncertainty](uncertainty.qmd) page, so they are not distinguishable from noise.
+
+For Haiku 5.5, pooled over 75 paired runs, reasoning raised mean return against plain by 2.9 points (−7.1% to
+−4.2%) and tools lowered it by 1.3 points (to −8.4%). *Both* had the highest mean of the four variants (−2.9%),
+1.3 points above reasoning, the best single variant. Whether the tool was used at all depended on wording: when
+the tool was described only in the system prompt, Haiku made no tool call in 9,412 replies, and after a
+one-sentence reminder was added to the daily prompt the tools variant called Python on about 52 of 63 days per
+run. It mostly printed raw prices or array shapes rather than computing statistics, and it traded more, paid more
+fees (18.9 against 14.5 per run) and needed more retries for orders it could not pay for (5.5 against 2.1 per
+run). The *both* variant almost never used the tool (0.7 calls per run). Haiku's plain variant has thinking disabled at effort *low*, and its reasoning variant
+uses adaptive thinking at the default effort *medium*, so the reasoning effect mixes thinking with effort. None of
+these differences is distinguishable from noise: a paired bootstrap over the 15 (IC, market) cells gives 95%
+intervals of [−1.6, +6.4] points for reasoning − plain, [−3.6, +0.5] for tools − plain and [−2.3, +4.3] for
+both − reasoning.
+
+## Reliability and cost
+
+```{python}
+#| label: tbl-reliability
+#| tbl-cap: "Reliability by agent at the common horizon: days on which no valid portfolio was produced (fallback), orders re-asked after an error (retries), forced liquidations per run, mean maximum drawdown, and Python tool calls per run (tools and both variants only; the limit is three calls a day, 189 over 63 days)."
+H.reliability_table(df, cdays)
+```
+
+```{python}
+#| label: tbl-cost
+#| tbl-cap: "Completed runs and recorded cost in US dollars by model, against the planned cost and the per-model cap."
+H.cost_table(df)
+```
+
+For Nano at 63 days, the completed runs recorded 3, 16, 9 and 29 fallback
+decisions for plain, reasoning, tools and both, respectively, out of 4,725
+decisions per variant. The completed runs recorded $6.64 in model costs at
+63 days and $0.86 at 756 days. These sums use the per-run cost field and
+exclude separate diagnostic spend and failed attempts.
+
+Several local variants had a non-trivial fallback rate (days on which no valid portfolio came back): Gemma 4 26B 7k reasoning and reasoning + tools about 57 per 100 days, Qwen 3.5 plain and tools about 15, Gemma 4 e4b reasoning + tools about 12, so for these models returns partly measure instruction following, whereas nano and Haiku stayed at 0.6 or below. The published runs recorded \$32.60 in model cost (Opus \$14.53, Haiku \$10.57, nano \$7.50) and about \$40 once failed attempts, superseded runs and diagnostics are counted, against the \$50 cap and a plan of \$33.92. Opus had the largest estimate error: it cost about \$0.97 a run against \$0.83 planned, most likely because its answers were longer than the 270 output tokens assumed, and Haiku plain also cost more than planned because it writes some analysis before its JSON, while its reasoning variants cost less. The canonical file has 1,355 completed runs and none missing; 28 failed attempts (21 nano requests rejected with HTTP 400 and 6 nano and 1 Haiku network failures) are kept in the per-model source files and excluded from every table, all were re-run, and three further Opus billing-error attempts are in the git history, 31 in all.
+
+Haiku 5.5 had almost no fallbacks (at most 0.2 per 100 days, for tools), and nearly all of its retries were for
+orders that would have left cash negative or broken the debt cap, not for format errors, so its returns measure
+trading decisions rather than instruction following. Haiku spent $10.57 on the published runs against a planned
+$12.46 and a per-model cap of $15; a further $3.44 went on the superseded tools and both runs with the earlier
+prompt (kept as a control in `results/official_tools_prompt_v0/`) and $0.03 on a 10-day tool test. Against the
+per-run estimates, plain cost more than planned ($0.018 against $0.010 per 63-day run, because Haiku writes some
+analysis before its JSON), while reasoning and both cost less (about $0.028 each against $0.036 and $0.058). One Haiku run
+failed with a network error when the laptop went to sleep; it was rerun successfully, and the failed record is
+kept in the results file and excluded from every table.

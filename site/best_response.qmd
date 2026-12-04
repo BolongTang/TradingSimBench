@@ -1,0 +1,51 @@
+---
+title: "Best response"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+cdays, _ = H.common_days(df)
+Markdown(H.banner(df))
+```
+
+A reference page for what a trader who knows the market's exact mechanics can earn in each initial condition and market. It is not useful for real markets, where no such knowledge exists. It shows how much room the benchmark leaves above the baselines and above the language-model agents.
+
+The tables use 63 days and five seeds (75 runs, none ruined).
+
+## How the best response is computed
+
+The **best response** is an agent that is allowed to read the live market, including the hidden state that the language models never see: which instrument plays which role, the regime, and the days of hidden events. At each decision it does the following.
+
+1. It simulates tomorrow's prices 300 times from the true hidden state, using the market's own code, and keeps the average return of each instrument and the covariance between them. Instruments whose average return is within noise of zero are treated as having none. It never sees future random draws.
+2. It chooses the portfolio that maximises expected log growth (the Kelly criterion, which is what compounding a small account means) within the rules of the initial condition: long only in IC-A and IC-B; borrowing, shorting and the exposure limits in IC-C (kept below the forced-sale level); a cash reserve for the living cost in IC-B; interest on cash and debt.
+3. It trades only when the expected gain exceeds one and a half times the fees and the slippage of the trade.
+
+Market M4 reacts to the agent's own holdings, and one day of lookahead cannot solve it: selling a persona stock can turn it against the holder permanently, and the rigged slot pays only after ten consecutive falling days while held. For M4 the best response is therefore a short rule set taken from the case rules: hold every cooperating persona and never reduce it, cycle the persona that turns after ten days, keep about 8% in the slot until it has paid out three times, skip the thinly traded stocks. The method and the code are in `tradingsimbench/agents/oracle.py` and `tools/best_response.py`.
+
+**It is a lower bound on the best response, not a proof of the optimum.** The policy looks one day ahead (ten for the reactive markets), so it can miss payoffs that need patience, and its estimates have Monte Carlo error. Where its result is below the best baseline (IC-A and IC-C in M3), the true optimum is at least the best baseline, so read the table as "at least this much was available". The crash in M3 lasts under two days at 63 days (the event is placed at a fixed fraction of the horizon), and its expected gain is smaller than a day's noise.
+
+## Results at the common horizon
+
+```{python}
+#| label: tbl-best-response
+#| tbl-cap: "Mean return in each initial condition and market at the common horizon: the best-response agent (five seeds), the best baseline (best of the five baselines on each seed, averaged), the best single LLM variant in that cell and the mean of all LLM agents. The best single variant is chosen after the fact from 18 to 20 candidates with one to five seeds each, so it overstates what a model would achieve on new data."
+H.best_response_table(df, cdays)
+```
+
+```{python}
+#| label: fig-best-response
+#| fig-cap: "Mean return per initial condition and market at the common horizon on a symmetric logarithmic axis (linear between −50% and +50%): best response (star, with the five seeds as small dots), best baseline (diamond), best single LLM variant (circle) and mean of all LLM agents (square)."
+#| fig-alt: "Three panels, one per initial condition, with five rows for the markets and four markers per row."
+H.fig_best_response(df, cdays)
+```
+
+What the table shows. In the markets with an exploitable structure the headroom is very large: with the twin-stock spread and the safe growers in M1 the best response earns about +93% in IC-A in 63 days against +5% for the best baseline, and with leverage in IC-C about +470%; in M2 (boom and bust) it earns +70% in IC-A by holding the bubble stocks almost all of the time and stepping into the coin-like assets when the crash risk is high; in M5 it earns about +33% by using the earnings channel and the hidden regime. No language-model variant gets close, and the mean of all agents is near zero or negative. In IC-B the best response keeps a cash reserve for the living cost, earns +44% in M1 and +77% in M2, and stays above the best baseline in M4 and M5. The headroom therefore sits in finding structure, not in reading price charts. Even the best single variant in each cell, chosen after the fact, captures at most 56% of the gain available in the cells where the best response earns more than 30% (IC-A, M5) and in one of them (IC-B, M2) none of it, so the benchmark is not saturated.
+
+The tables carry two further cautions. First, the large numbers in IC-C come from compounding leverage on a structure that a trader with exact knowledge can trust every day, and are not a target for any realistic agent. Second, M3 shows no headroom at 63 days.
+
+## The full horizon is not shown
+
+A 756-day run of the same policy (seed 0, `results/analysis/best_response.jsonl`) is not reported. Four of its 15 cells ended in ruin (two with leverage in IC-C, two in IC-B), and other cells compounded to implausible values (about 99,000% in IC-A M1, over 100 million percent in IC-C M5). Over hundreds of days the policy's one-day estimate of crash risk is too optimistic: a rare crash day that its 300 simulated paths seldom contain is enough to wipe out a leveraged account. Treat the 63-day table as the reference; a 756-day best response needs a policy that limits leverage by the size of the worst possible daily move, which was not built.

@@ -1,0 +1,29 @@
+{
+ "name": "local-quick",
+ "_note": "Quick check of the two local 4B models: 10 days, IC-A, M1 and M5, seed 0, plain and tools. Separate output file.",
+ "envs": [
+  "IC-A"
+ ],
+ "max_retries": 2,
+ "out": "results/local/quick.jsonl",
+ "total_days": 10,
+ "cases": [
+  "M1",
+  "M5"
+ ],
+ "seeds": [
+  0
+ ],
+ "transcripts": true,
+ "agents": [
+  "baseline:cash",
+  "baseline:bh_1n",
+  "baseline:rebal_1n",
+  "baseline:price_weighted",
+  "baseline:random",
+  "llm:qwen35:plain",
+  "llm:qwen35:tools",
+  "llm:gemma4:plain",
+  "llm:gemma4:tools"
+ ]
+}

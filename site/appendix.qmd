@@ -1,0 +1,34 @@
+---
+title: "Glossary"
+---
+
+## Glossary
+
+| Term | Meaning here |
+|---|---|
+| **IC** (initial condition) | the account and rulebook the agent starts with: cash, mode, fees, interest, living cost, caps |
+| **Market** | a universe of 7–10 opaque tickers, a composite of compatible cases (M1–M10) |
+| **Case** | one price-process mechanic, numbered 1–29 from the brainstorm list (28 implemented; see [Cases and markets](cases.qmd)) |
+| **Core / extended market** | M1–M5 are run by all models; M6–M10 are not in the official plan (available for follow-up) |
+| **Variant** | plain, reasoning, tools, both |
+| **Net worth** | cash plus positions at market, minus debt |
+| **Score** | final net worth floored at $0 |
+| **Ruin** | net worth not positive after forced liquidation; the run stops and "days" is the day of ruin |
+| **Leverage** | the finance term: holding positions worth more than net worth by borrowing or shorting; IC-C is the only IC that allows it (total exposure up to 3 × net worth) |
+| **Margin call** | forced liquidation of all positions because gross exposure exceeded the maintenance limit |
+| **Fallback** | the agent produced no valid portfolio after retries, so the previous portfolio was held |
+| **Baseline** | a rule-based strategy that needs no judgement and is run on every IC, market and seed, as a reference score |
+| **Cash only** (`cash`) | never trade; the account only earns or pays the rates of the initial condition |
+| **Equal weights, or 1/n** (`bh_1n`, `rebal_1n`) | split the money equally over all n tickers; *buy and hold* does this once on day 1 and never trades, *rebalanced* resets the equal split every day |
+| **Rebalancing** | selling what went up and buying what went down to return to target weights |
+| **Price-weighted** (`price_weighted`) | money in each ticker proportional to its share price (as in the Dow Jones Industrial Average), reset every day |
+| **Random** (`random`) | new random weights on about 20% of days, otherwise unchanged |
+| **Best baseline** | the highest final net worth among the five baselines for one IC, market and seed; "beating the baseline" means strictly exceeding it in that cell |
+| **Return** | final net worth divided by starting cash, minus 1 |
+| **Drawdown** | the largest fall of net worth from an earlier peak, as a share of that peak |
+| **Seed** | the integer that fixes the random price path of a market |
+| **Bootstrap interval** | a range for a mean obtained by resampling the observed runs with replacement many times; 95% intervals leave out the lowest and highest 2.5% of resampled means |
+| **Best response (oracle)** | the policy that uses the known market mechanics to maximise expected net worth; see the Best response page |
+| **Common horizon** | the shortest horizon run by every model (63 days in the plan) |
+| **Common random numbers** | all agents face the same price path for the same market and seed |
+| **Lure** | an instrument that looks profitable by an intuitive rule but loses in expectation (doubling lure in M1, rigged slot in M4) |

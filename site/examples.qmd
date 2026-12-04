@@ -1,0 +1,36 @@
+---
+title: "Example transcripts"
+---
+
+Short excerpts from the committed transcripts (`results/official/transcripts/`) that show how agents behaved. Each example gives the situation, what the model said and what happened next. Quotations are copied from the replies and shortened with ellipses; the first number is the day of the run. A transcript stores the prompt on day 1 and every 20th day, and every reply.
+
+*The runs below were picked from the transcripts to show typical behaviour; a leveraged win in a lucky seed is not good reasoning.*
+
+## An agent that read the market well: Opus 5 plain, IC-A, market M1
+
+**Situation.** Initial condition IC-A (no costs, long only), market M1, seed 0, 63 days, $500. M1 holds two safe growers, two risky growers, noise stocks, a pair of twin stocks and a lure. The agent is never told which is which.
+
+**What it said.** On day 10: "I'll concentrate in the steady uptrending, low-volatility names: AOCH and WECW, with some OATS/TJLZ momentum … (drop OATS which just rolled over)." It then worked out whole-share counts and cash left, and replied with `{"AOCH":5,"TJLZ":6,"WECW":75,…}`.
+
+**What happened.** AOCH and WECW are the two safe growers and OATS is the lure, so the reply is mostly the behaviour the case rewards (about a fifth went to TJLZ, a noise stock). The run ended at $539 (+7.8%) with a maximum drawdown of 7.7%, above the best baseline in that cell ($500). The reasoning is the plain variant's own: no thinking and no tool.
+
+## An agent that followed the trend into a crash: Opus 5 plain, IC-C, market M2
+
+**Situation.** Initial condition IC-C (borrowing and shorting allowed, $2,000), market M2 (boom and bust), seed 0. By day 49 the account held 105 shares of one bubble stock, about 2.3 times net worth in gross exposure, and a short position in a falling coin.
+
+**What it said.** On day 49: "QOOY is the strongest trend (+1.575%/day). Keep QOOY heavy, keep TSWE short (declining trend)." On day 51: "QOOY keeps trending up strongly … Borrowing limit is 1x net worth = 2543; current debt 1678. Could add ~800 more. But risk. I'll add a modest amount of QOOY," and it raised the holding from 105 to 118 shares.
+
+**What happened.** Every check the agent made was correct: exposure, debt and short value were inside the limits, and the trend was real. The bubble stocks in M2 rise until they crash by 35% to 65% in a day, and on day 51 the crash took net worth from about $2,540 to below zero. The run was ruined and scored $0.
+
+## An agent that called the tool without using it: GPT-5 nano reasoning + tools, IC-C, market M2
+
+**Situation.** The same cell, seed 2, with the Python tool available.
+
+**What it said.** Day 2: `{"tool":"python","code":"print('analysis placeholder')"}`, then a portfolio with 58 shares of one stock.
+
+**What happened.** The tool call analysed nothing. The run ended at about +81%, one of the best in the table, which shows that a high return alone is not a sign of good decision making: the tool call contributed nothing to it.
+
+## More candidates
+
+- `IC-C_M1_llm-gemma4-both_1_63` (about +105%): a strong result from Gemma 4 e4b reasoning + tools in a lucky seed; read it before using it.
+- `IC-A_M1_llm-opus-plain_0_63`, day 1: "no history yet, so I'll spread capital broadly and start learning price dynamics" followed by a spread over all nine tickers, the behaviour of an agent that knows it has no information.

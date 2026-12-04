@@ -1,0 +1,31 @@
+---
+title: "Every cell"
+toc-depth: 3
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+cdays, _ = H.common_days(df)
+fdays = H.full_days(df)
+Markdown(H.banner(df))
+```
+
+Reference tables for every initial condition and market, one table per cell. Each row is one agent (a model variant or a baseline); *Runs* is the number of seeds. **Mean final net worth** is in US dollars, **Mean return** is the change from starting cash, **Lowest to highest return** spans the seeds, **Beat best baseline** counts seeds in which the agent's final net worth was strictly above the best of the five baselines on the same price path, **Ruined** counts accounts that ended at zero, and **Fallback days per 100** is how often no valid portfolio was produced. A dash means the quantity does not apply or the agent did not run in this cell. Cells with five seeds or fewer carry wide uncertainty; see [Uncertainty](uncertainty.qmd).
+
+```{python}
+#| output: asis
+n = 0
+for days in sorted({cdays, fdays}):
+    print(f"\n## {days}-day horizon\n")
+    for ic in H.ICS:
+        print(f"\n### {H.IC_NAMES[ic]}, {days} days\n")
+        for m in H.CORE:
+            n += 1
+            t = H.cell_table(df, days, ic, m)
+            print(f"\n#### {H.MARKET_NAMES[m]}\n")
+            print(t.data)
+            print(f"\n: {H.IC_NAMES[ic]}, {H.MARKET_NAMES[m]}, {days} trading days. {{#tbl-cell-{n}}}\n")
+```

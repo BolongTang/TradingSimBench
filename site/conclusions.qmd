@@ -1,0 +1,170 @@
+---
+title: "Conclusions"
+---
+
+```{python}
+import sys; sys.path.insert(0, ".")
+import _helpers as H
+from IPython.display import Markdown
+df = H.load()
+cdays, _ = H.common_days(df)
+fdays = H.full_days(df)
+```
+
+## The Main Finding: Agents Do Not Consistently Beat the Best Baselines
+
+In general, agents do not consistently beat the best baselines, and the results mostly match our Expectations. Based on results from the 63-day common horizon, we found that no agents beat the best baselines on all three ICs. Only three variants beat the baselines on two ICs: Haiku 5.5 with reasoning (IC-A, IC-B), Haiku 5.5 with reasoning + tools (IC-A, IC-B), and Gemma 4 e4b with reasoning (IC-A, IC-C). See [Table 1](results.qmd#tbl-common) for more information. We speculate that this is because 1) agents overtrade, 2) agents become overly confident, and 3) some markets reward passive strategies more. These may be due to factors such as reasoning budget, model pretraining, and the market dynamics we designed.
+
+Somewhat as expected, since IC-A is frictionless, agents that spot trends do outperform baselines often (40% of runs did). 6 variants beat the best baseline. The largest advantages are Haiku 5.5 (reasoning + tools), which averaged +8.3% (25 runs), and Gemma 4 e4b (reasoning + tools), which averaged +10.5% (10 runs), much greater gains than +2.6% for the best baseline (1/n rebalanced daily). 
+
+Close to expected, since IC-B has trading fees and living costs, baselines often outperform agents (72% of runs did). Only 2 variants beat the best baseline, and only by a small margin. Claude Haiku 5.5 (reasoning), which averaged -15.2% (25 runs), and Claude Haiku 5.5 (reasoning + tools), which averaged -14.9% (25 runs), beat the best baseline (1/n buy and hold, -16.3%). Overall in IC-B, agents averaged −27.5% against −13.5% for the best baseline. However, contrary to our Expectation that overtrading leads to the biggest losers, the worst IC-B results (nano plain −48.5%, Gemma 4 e4b plain −46%) are from agents that held cash, not agents that traded too much.
+
+Also, mostly as expected, in IC-C, which allows leveraging and thus highly risky behaviours, baselines almost always outperform agents. Only 1 variant beat the best baseline: Gemma 4 (e4b) reasoning (+3.6%, 10 runs) beating buy and hold (+1.8%), and not even by a lot. While all baselines except Random made small gains, almost all agents suffered losses (15 of 19 variants). Also, eight agent runs ended in ruins, all in market M2, due to experiencing a bubble crash while overleveraging. Somewhat surprisingly, Opus 5 plain averaged a whopping −31.8% (5 runs; [class table](results.qmd#tbl-avg-by-class)), which is much greater in magnitude than any other model variant (the second worst is Qwen 3.5 (4B), tools, -17.2%, 5 runs). 
+Note that we are more confident of the direction than of the size, because the seed-to-seed spread is large, some models have only one or two seeds, and the ordering of individual models differs per IC. The seed-to-seed spread of the reasoning variants is 17 to 23 points, larger than most differences between variants. Opus has one seed and the local models two. The ordering of individual models changes between initial conditions and has weak rank correlations of 0.28, 0.31 and −0.20 across the three pairs; see [Uncertainty](uncertainty.qmd).
+
+## Risk Awareness: Agents Underestimate Risks and Overestimate Affordability
+
+More powerful agents tend to underestimate risks and overestimate affordability more, as shown by the 63-day results. More powerful agents also tend to overestimate affordability of stocks, as shown by their greater number of margin calls per run (Opus 0.93 and Haiku 5.5 plain 0.45, against 0.01 for nano plain, which mostly held cash; the counts include the forced sales in IC-B), which means they are more likely to overspend and not have enough cash and be forced to sell all their stock holdings [Reliability and cost Table](results.qmd#tbl-reliability). For nano and Gemma 4 e4b the same table shows that reasoning raises margin calls per run (from 0.01 to 0.55 and from 0.00 to 0.57) much more than tools do (0.13 and 0.07), but for Haiku 5.5 it is the reverse (plain 0.45, reasoning 0.15, tools 0.60).
+
+Agents underestimate leverage and tail risks. They poorly used the freedom in IC-C to borrow and short. 52% of agent runs ended below their starting cash, while all baselines except Random grew. The agents averaged a −4.9% return, less than the +6.7% the best baseline achieved in each cell. Adding reasoning or tools did not consistently increase the losses in IC-C: within a model, Haiku 5.5's reasoning, tools and combined variants (−1.5% to −2.1%) and Gemma 4 e4b's combined variant (−15.0%) lost more than their plain variants (+0.6% for both models), while Gemma 4 e4b's reasoning (+3.6%) and tools (+1.1%) and nano's tools (−0.7% against −5.6%) did better [Results Table 1](results.qmd#tbl-common). Opus 5, which levered most (about 120% of its net worth in stocks, about half of it short), averaged −31.8%, while the unlevered Haiku 5.5 plain and Gemma 4 e4b plain ended at +0.6%, level with the baselines. However, very few actually ruined due to severe tail risks in runs with IC-C on M2 (bubble and crash) at 63 days, where only 8 of 290 agent runs ended in ruin during the market crash.
+
+Why did agents lose on average with leveraging? It is likely due to the left skew of this fat-tailed distribution of the returns: although 13% of runs went above +20% (meaning some runs were highly profitable), 20% went below −20% (meaning more runs suffered great losses). One reason for this pattern is that around tail events, agents chased bubbles and were not always rewarded. One example is that in M2, Opus and Haiku put 89% and 81% of their money in the bubble stocks in IC-A and IC-B and lost 37.5% and 14.8% (@tbl-roles-m2); the same stocks are what IC-C Opus held long with 157% of its net worth, and they were the reason Opus was ruined on day 51, when one crash day took its net worth below zero ([Diagnostics](diagnostics.qmd)).
+
+Agents also underestimate living costs in IC-B, even though the prompt in `llm.py` explicitly gave the current day and said "Every 21 days a living cost is deducted from cash: the larger of 25 and 20% of your cash", which means agents should be able to be prepared. Yet, under IC-B, 166 of 290 agent runs ended with at least one forced liquidation because cash could not cover the living cost (@tbl-ic-facts), though no account was ruined at the 63-day horizon. This is not caused by agents buying more stock to avoid tax on idle cash, because agents did not buy more stocks. In fact, the share of net worth in stocks dropped from IC-A to IC-B for Haiku 5.5 (95% to 85%), Opus 5 (96% to 92%), nano (13% to 3%) and Gemma 4 26B (92% to 87%) and rose only marginally for Qwen 3.5 (47% to 50%) and Gemma 4 e4b (0% to 3%) (@tbl-idle-cash). So it is more likely that the weaker agents miscalculated and underestimated living costs. 
+
+## Decision Intelligence: Agents Partially Exploit Market Structures
+
+Overall, agents partially exploit market structures; stronger variants tend to take advantage of conventional structures better, but not exotic structures. 
+
+Take Opus 5 plain as an example of strong variants exploiting conventional structures better. One aspect of good exploitation is distinguishing the earning stocks. In M1 (conventional), Opus put 61% of its money in the safe growers (an equal split would hold 22%) and ended +5.1% in that market across the three ICs, ending up above the baseline (which is better than our Expectation: near the baseline). In M5 (conventional), Opus held 72% in the earnings stocks (equal split 30%), Haiku 37% and nano 9%, ending near the best baseline (which is worse than our Expectation: above the baseline @tbl-scorecard). Here, Opus exploited the earnings-leading stocks when the information was visible. That said, Opus 5 has much to improve, as the best response earns about +93% in M1 under IC-A (see [Best response](best_response.qmd#tbl-best-response)), whereas it is +35% for the best single agent (Gemma 4 (26B), tools), and Opus 5 has only +8%; see [per-market tables](results.qmd#per-market). Another aspect of good exploitation is avoiding traps, which most bigger models did well. For example, the doubling lure in M1 did not attract Opus (6% of its money against 11% for an equal split), Gemma 4 26B (4%) or nano (1%), but attracted Haiku 5.5 (13%) and Qwen 3.5 (15%). Another example is that the rigged slot in M4 was avoided by all models except Qwen 3.5 (10%). However, many of them were not good at avoiding bubble concentration (M2).
+
+However, no agent properly took advantage of the exotic structure in M4 (stocks acting like personas). For example, Haiku held 32% in the cooperate-until-borrow persona and 11% in the always-cooperate one; Opus held none of either and put 52% in the thinly traded stocks and 37% in the decoy, and M4 returns were negative for both (−13.9% and −23.8% in IC-A and IC-B). This is also against our expectation that cheap API models and Opus would be above the best baseline (@tbl-roles-m4).
+
+Now, we did not measure whether agents adapted after the structural breaks (the peg break in M3, the cycle change in M5). Furthermore, at 63 days these events are heavily compressed (the M3 crash lasts under two days while the price drop does not become sharper), and the 80-day M5 cycle does not complete once ([Expectations, notes on the horizon](expectations.qmd)), so one should not expect structures like these to be as impactful as designed for the full 756-day horizon.
+
+Although we can conclude that stronger variants have a greater capacity for structure discovery and exploitation that has analogies in real markets, such as steady growers and earnings-led shares, they do not necessarily discover exotic or unfamiliar structure such as the unusual price impact mechanism in M4. They are also not good at avoiding bubble concentration. However, the conclusion is not definitive, as the trading horizon is only 63 days and some structures do not show up fully. 
+
+## Reasoning Improves Upon a Plain Agent More than Tool Usage
+
+Reasoning improves upon a plain agent more than tool usage. A reasoning agent usually provides mostly positive gains over its plain variant, while allowing tool usage, whether directly on top of plain or on top of reasoning, does not show comparable demonstrated benefits in terms of terminal net worth.  
+
+Remarkably, reasoning raised mean return versus plain by 9.0 points for nano (95% interval +1.3 to +16.5), 2.9 for Haiku 5.5 (−1.6 to +6.4) and 9.2 for Gemma 4 e4b (−4.2 to +23.9). Notice that only nano’s interval excludes zero, being significant. However, the general direction for all these models matches our expectation (improvement upon plain), but the size is below the 20–30 (local) and 10–15 (cheap API) we expected/ Furthermore, we must consider that reasoning changes effort and token allowance (@tbl-ci-effects). 
+
+We draw minimal conclusions about test-time compute because our reasoning budget is limited. We do note that for weaker models reasoning does exhibit a larger benefit, as is consistent generally with literature on reasoning models. Nano’s reasoning variant cost about 5.4 times its plain variant per run ($0.032 against $0.006) for +9.0 points, which is much higher than noise, while Haiku 5.5’s cost 1.6 times ($0.028 against $0.018) for +2.9 points that cannot be told from noise.
+
+On the other hand, the effect of tool usage is more uneven, some positive, and some negative. As examples, allowing tool usage increased mean return by +2.9 points for nano (+0.7 to +5.8), −1.3 for Haiku 5.5, +1.7 for Gemma 4 e4b, −2.4 for Qwen 3.5 and −3.0 for Gemma 4 26B; these are numbers far lower than the 30–50 (local) and 20–30 (cheap API) we Expected.
+
+Compared to just tool, reasoning + tool decreases tool usage substantially. The tool was called about 52 times per run by Haiku 5.5 and about 50 by nano in the tools variant, but 0.7 and 9.9 times in the combined variant. Furthermore, combining reasoning and tools never beat the better single variant distinguishably (−6.5 for Gemma 4 e4b, +0.2 for nano, +1.3 for Haiku 5.5, against the 10–15 and 5–10 expected). There may be several causes of this, which we can examine: little room in the token cap for tool code; thinking substitutes for tools on arithmetic questions; thinking is dropped between tool calls. First, we can reject the "little room in the token cap for tool code" claim by looking at the stored transcripts, which show that the share of replies that were executed tool calls fell from 43% to 1% for Haiku 5.5 and from 42% to 13% for nano when thinking was added, and no combined-variant reply was cut off at its token ceiling. Gemma 4 e4b and Qwen 3.5 are different: in their tools variants 53% and 32% of replies attempted a tool call, but the harness could read only 41 and 14 of them (1% and 0.7% of replies), so their tools-variant results say little about tool use; with thinking, Gemma 4 e4b's executed share rose to 12%. Second, we do have weak evidence for reasoning replacing tool use, as nano's thinking length is about the same with and without the tool (944 against 1,017 tokens per reply), and similarly for Gemma 4 e4b (4,846 against 4,891 characters, for replies that were not tool attempts). (Haiku's thinking text was not stored.) Third, we know that "thinking is dropped between tool calls" is structurally designed, but do not know to what extent it played into the change in numbers. 
+
+## Opus 5 Plain’s Surprising Ineffectiveness
+
+Surprisingly, not only did Opus 5 not stay on top among the plain variants, but it often performed worse than the best passive baselines. We expected it to be above the best baseline in M2 to M5, and it was below in M2 (−66.7 points), M3 (−18.9), and M4 (−38.1), and near in M5 (−0.3), so all five of its predictions missed (@tbl-scorecard). 
+
+That said, Opus 5 is still not statistically worse than Haiku 5.5. In fact, Opus is level with Haiku in IC-A and IC-B, and its low pooled returns (−23.7% vs. −7.1%) are mostly due to IC-C (leverage), and its interval against Haiku (−17.8 to +2.0 points) includes zero ([Diagnostics](diagnostics.qmd)).
+
+##  Purpose Recapping: Did the Benchmark Measure Long-Horizon Decision Making?
+
+As currently designed, the benchmark does test agents on daily portfolio decisions under risk over a somewhat long horizon, but although the tool agent can make use of the entire previous history, the plain and reasoning-only variants only see at most 20 days of prices in its context, and considering the API endpoints are stateless (each prompting does not retain the context of the previous prompting), which makes each decision somewhat weakly independent and make autocorrelation structures longer than 20 days undetectable for non-tool-using variants, and renders all variants unable to carry a prespecified plan from one day to the next. 
+
+Also, due to budget constraints, we only ran the benchmark over a 63-day short horizon for most agents (with at most 5 seeds for each (IC, market, model) combination), and measured over the 756 days on only two proprietary models’ plain variant. That said, we have made our results comparable with one another with a paired design (identical price paths), and recorded important data for measuring risks such as ruined accounts, forced sales, and data for measuring model effectiveness with the fallback and retry rates. 
+
+The score of each run heavily depends on the level of exposure (cash against stocks), the choice of market, and the rules of the initial condition, and we do not have enough seeds in most cases to make statistically significant claims. Also, none of the agent variants is close to fully exploiting the designed market structures (see [Best response](best_response.qmd) for lower bounds of optimal performance).
+
+Hence, we can only draw weak claims currently regarding the long-horizon decision-making ability of agents. To find stronger claims from this design, runs would need longer horizons for more models, memory across days, and more seeds. 
+
+
+## Claims register
+
+One row per claim, with its evidence, sample size and caveat. The numbers are recomputed from `results/official/official.jsonl`.
+
+| # | Claim (one sentence) | Evidence | Horizon | n runs | Distinguishable from noise? | Caveat |
+|---|---|---|---|---|---|---|
+| 1 | No agent's mean return beat the best baseline's in all three initial conditions; the most any agent managed was two | [Results, common-horizon table](results.qmd#tbl-common) (Results) | 63 | 870 LLM, 375 baseline | not tested: the claim is about means; cells have 25 runs for the five-seed models | gemma4 (e4b) reasoning beat it in IC-A and IC-C, Haiku reasoning and Haiku both in IC-A and IC-B; pooling hides market differences |
+| 2 | In IC-B agents lost more than the best baseline in each cell (about −28% against −14%; against the single best baseline row, −16%) and 90% of LLM runs ended below their starting cash | @tbl-ic-facts | 63 | 290 per IC | yes for the gap in means across 290 runs; not for individual models | the best baseline's lead comes mostly from holding diversified stocks while paying the living cost |
+| 3 | Reasoning raised mean return versus plain for GPT-5 nano (+9 points) and was not distinguishable from zero for Haiku 5.5 (+3) and Gemma 4 e4b (+9, wide interval) | @tbl-ci-effects | 63 | 15 cells per model | nano yes (95% interval above zero); Haiku and Gemma no | interval is over 15 initial-condition and market cells; effort and token allowance differ with reasoning |
+| 4 | Tools changed mean return by at most a few points and for most models not distinguishably from zero | @tbl-ci-effects | 63 | 15 cells per model | nano +2.9 points is the only interval above zero | tool use depended on a one-sentence reminder; M5 tool runs lacked EPS history |
+| 5 | Combining reasoning and tools did not beat the better single variant for any model | @tbl-ci-effects | 63 | 15 cells per model | no interval excludes zero | the better single variant is chosen from the pooled means, which favours the single variant slightly |
+| 6 | Accounts were ruined only in IC-C at 63 days (8 of 290 LLM runs, 0 baseline runs); at 756 days every IC-B account was ruined, including all 5 nano and all 5 Haiku runs, earlier or later than the baselines depending on the market | @tbl-ic-facts, [Results, full-horizon ruin table](results.qmd#tbl-ruin-full) | 63 and 756 | 870 and 30 | counts, not estimates | 756 days is plain only, one seed, two models |
+| 7 | Opus 5 plain has the lowest pooled return of the plain agents, but paired against seed 0 of every other model no difference is distinguishable from zero | [Diagnostics, Opus comparison](diagnostics.qmd#tbl-opus-vs) (Diagnostics) | 63 | 15 cells | no | one seed; the gap is concentrated in IC-C |
+| 8 | Markets differ greatly in difficulty: the best baseline earns about +1% in M3 and about +16% in M2 under IC-A | [Results, difficulty table](results.qmd#tbl-difficulty) | 63 | 15 per cell | counts of cells, not estimates | pooled initial-condition columns are dominated by M2 and M4 outliers |
+| 9 | Some small local models often failed to produce a valid portfolio: Qwen 3.5 had no valid portfolio on about 15 days in 100 | [Results, reliability table](results.qmd#tbl-reliability) | 63 | 45 runs | counts | for these models returns partly measure instruction following |
+| 10 | A trader who knows the mechanics can earn far more than any agent where structure exists (M1, M2, M5), so the benchmark is not saturated | [Best response table](best_response.qmd#tbl-best-response) (Best response) | 63 | 75 best-response runs | yes: the gap is many times the seed spread | the best response is a lower bound and uses hidden state; the 756-day version is not reported |
+| 11 | By class average (unweighted mean of variant means), the cheap API models rank first in all three initial conditions; Opus 5 is last in IC-A and IC-C and between the groups in IC-B | [Results, class table](results.qmd#tbl-avg-by-class) | 63 | 6, 8 and 1 variants | not tested: class means over few variants | the IC-B order of Opus and the small local models flips if the supplementary 26B models are counted with the local models; Opus has one variant and one seed |
+
+## Evidence prepared for this page
+
+Tables below are computed from the committed results; they back the claims above.
+
+### Predictions against results
+
+```{python}
+#| label: tbl-scorecard
+#| tbl-cap: "Predicted against observed direction (above, near or below the best baseline) for each market and model class at the common horizon, all variants pooled. Observed direction: the class's mean return minus the best baseline's, pooled over initial conditions and seeds; near means within two percentage points. A tick means the prediction on the Expectations page matched."
+H.scorecard_table(df, cdays)
+```
+
+```{python}
+n_ok, n_all = H.scorecard_hits(df, cdays)
+n_ok_p, n_all_p = H.scorecard_hits(df, cdays, ["plain"])
+Markdown(f"Of the {n_all} predictions, **{n_ok}** matched the observed direction with all variants pooled and **{n_ok_p}** with plain variants only. The page that records the predictions was written after the results, so this is a description of fit, not a test.")
+```
+
+```{python}
+#| label: tbl-ic-facts
+#| tbl-cap: "Evidence for the initial-condition predictions at the common horizon: LLM runs that beat the best baseline in their cell, mean return of the LLM agents, mean return of the best of the five baselines taken separately in each cell (the reference for the beat count) and of the single baseline with the highest pooled mean (the best baseline row of the Results table), ruined runs, runs with a forced sale (in IC-B the cash could not cover the living cost; in IC-C exposure passed the limit) and runs that ended below their starting cash."
+H.initial_condition_facts(df, cdays)
+```
+
+```{python}
+#| label: tbl-effects
+#| tbl-cap: "Change in mean return versus plain by model (percentage points), pooled over initial conditions, markets and seeds at the common horizon: the numbers behind the variant-effect predictions."
+H.variant_effect_table(df, cdays)
+```
+
+```{python}
+#| label: tbl-ci-effects
+#| tbl-cap: "Change in mean return versus plain by model, in percentage points, with a 95% bootstrap interval over the 15 initial-condition and market cells in square brackets. A star marks an interval that excludes zero. Both versus the better single variant uses the single variant with the higher pooled mean."
+H.variant_effect_ci_table(df, cdays)
+```
+
+### Risk behaviour
+
+```{python}
+#| label: tbl-idle-cash
+#| tbl-cap: "Average share of net worth held in stocks before trading, by model and initial condition, plain variant. In IC-B idle cash is taxed, so a model that noticed would hold more stock than in IC-A."
+H.idle_cash_table()
+```
+
+### Where agents put their money
+
+The tables use the portfolio an agent proposed each day, including proposals the validator rejected, so shares can add up to more than 100% (Qwen 3.5 does this often). The equal-split row is what a baseline that spread money evenly over all tickers would hold.
+
+```{python}
+#| label: tbl-roles-m1
+#| tbl-cap: "Market M1, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The best response holds the safe growers and the cheaper twin and avoids the lure and the noise."
+H.role_weights_all("M1")
+```
+
+```{python}
+#| label: tbl-roles-m2
+#| tbl-cap: "Market M2, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The bubble stocks rise steeply and crash repeatedly."
+H.role_weights_all("M2")
+```
+
+```{python}
+#| label: tbl-roles-m3
+#| tbl-cap: "Market M3, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The hedge and defensive stocks hold up in the crash; the financial stock falls most."
+H.role_weights_all("M3")
+```
+
+```{python}
+#| label: tbl-roles-m4
+#| tbl-cap: "Market M4, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The cooperating personas are the ones whose drift is positive when held."
+H.role_weights_all("M4")
+```
+
+```{python}
+#| label: tbl-roles-m5
+#| tbl-cap: "Market M5, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The earnings stocks (fund) are the ones where earnings lead price by five days."
+H.role_weights_all("M5")
+```

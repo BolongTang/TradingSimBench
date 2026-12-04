@@ -1,0 +1,86 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "TradingSimBench"
+  description: "A benchmark of long-horizon trading decisions on internally consistent simulated markets."
+  repo-url: https://github.com/BolongTang/TradingSimBench
+  navbar:
+    left:
+      - href: index.qmd
+        text: Overview
+      - href: method.qmd
+        text: Method
+      - href: card.qmd
+        text: Card
+      - href: expectations.qmd
+        text: Expectations
+      - href: results.qmd
+        text: Results
+      - href: conclusions.qmd
+        text: Conclusions
+      - href: uncertainty.qmd
+        text: Uncertainty
+      - href: limitations.qmd
+        text: Limitations
+      - text: Reference
+        menu:
+          - href: cases.qmd
+            text: Cases and markets
+          - href: cells.qmd
+            text: Every cell
+          - href: prices.qmd
+            text: Market price paths
+          - href: best_response.qmd
+            text: Best response
+          - href: diagnostics.qmd
+            text: Diagnostics
+          - href: models.qmd
+            text: Models and costs
+          - href: appendix.qmd
+            text: Glossary
+          - text: "---"
+          - text: "Extras"
+          - href: examples.qmd
+            text: Example transcripts
+          - href: model_cards.qmd
+            text: Model cards
+          - href: faq.qmd
+            text: FAQ
+          - href: provenance.qmd
+            text: Data provenance
+          - href: changelog.qmd
+            text: Changelog
+          - href: ethics.qmd
+            text: Ethics and intended use
+          - href: acknowledgements.qmd
+            text: Acknowledgements
+      - href: references.qmd
+        text: Bibliography
+      - href: reproduce.qmd
+        text: Reproduce
+    tools:
+      - icon: github
+        href: https://github.com/BolongTang/TradingSimBench
+  page-footer:
+    left: "TradingSimBench · MIT licensed · Authors: Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang, Jingwen Zhong"
+    right: "[Source code and data on GitHub](https://github.com/BolongTang/TradingSimBench)"
+
+bibliography: references.bib
+link-citations: true
+
+format:
+  html:
+    theme: theme.scss
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    smooth-scroll: true
+
+execute:
+  echo: false
+  warning: false
+
+jupyter: python3

@@ -1,0 +1,16 @@
+baseline,ic,runs,mean_return_pct
+bh_1n,IC-A,10,-0.9
+bh_1n,IC-B,10,-17.0
+bh_1n,IC-C,10,-1.1
+cash,IC-A,10,0.0
+cash,IC-B,10,-48.4
+cash,IC-C,10,0.5
+price_weighted,IC-A,10,0.0
+price_weighted,IC-B,10,-17.4
+price_weighted,IC-C,10,-0.1
+random,IC-A,10,-3.1
+random,IC-B,10,-34.6
+random,IC-C,10,-4.4
+rebal_1n,IC-A,10,-0.1
+rebal_1n,IC-B,10,-19.3
+rebal_1n,IC-C,10,-0.9

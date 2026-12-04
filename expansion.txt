@@ -1,0 +1,379 @@
+TRADINGSIMBENCH: FROM CLASS PROJECT TO WORKSHOP PAPER
+=====================================================
+Written 2026-12-02 for the team. Companion to design_bible.txt (rules) and todo.txt (open items).
+Nothing here changes the benchmark's rules; it is a plan. Every number below comes from the committed
+results (results/official/official.jsonl, 1,355 runs) or from the cost table, and can be re-derived.
+
+
+0. THE HONEST STARTING POINT
+-----------------------------
+The space is crowded. StockBench, KTD-Fin, AI-Trader, Agent Market Arena, LiveTradeBench, FINSABER,
+AlphaForgeBench and the execution-assumptions study (all on the site's Benchmark card) already cover live
+streams, masked history, long backtests and agent frameworks. A paper that says "we also built a trading
+benchmark" will not clear a workshop bar. A paper that says "here is what a benchmark with a COMPUTABLE
+OPTIMUM lets you measure that real-price benchmarks cannot" can.
+
+What we have that the others (as far as their abstracts say) do not:
+  A1. A known best response per case, and an agent that earns it (tradingsimbench/agents/oracle.py).
+      Real-price benchmarks cannot say what the right trade was. We can say how much of the available
+      gain an agent captured. Present result: where the best response earns more than 30%, the best single
+      LLM variant captured at most 56% of it, and in IC-B market M2 none (it lost 7% against +77%).
+  A2. Paired design: identical prices for every agent (common random numbers), five baselines in every
+      cell, so differences are decisions, not luck. Cells have a stated reference ("best baseline").
+  A3. Rule regimes as a factorial: IC-A (frictionless), IC-B (fees plus a living cost: survival pressure),
+      IC-C (leverage and shorting: ruin pressure). The same market under three rulebooks separates
+      "can it read the market" from "does it respect costs and limits".
+  A4. Behaviour recoverable by instrument role. tools/behaviour.py replays every transcript through the
+      engine; because roles (safe grower, lure, bubble, persona, earnings stock...) are known, we can say
+      WHAT agents held, not only how they scored.
+  A5. Statistical honesty built in: bootstrap intervals, seed spreads, paired comparisons, one-seed cells
+      flagged.
+
+What we found that is worth reporting (all at 63 days, from the site):
+  F1. No agent beat the best baseline in all three ICs; most managed one or none.
+  F2. IC-B losses are explained by idle cash, not overtrading: across 19 model variants the IC-B return
+      correlates 0.90 with the share held in stocks and -0.06 with turnover. The prompt states the living
+      cost ("the larger of 25 and 20% of your cash every 21 days"); agents did not act on it.
+  F3. Capability rank does not predict result: Opus 5 plain has the lowest class average in IC-A and IC-C,
+      and its gap to Haiku 5.5 is within seed noise (paired interval -17.8 to +2.0 points). In IC-C it
+      levered (about half its net worth short, 122% invested, 38 re-asked answers per run) and one run was
+      ruined by a bubble crash after it named the bubble stock "the strongest trend".
+  F4. Reasoning and tools: reasoning helped nano (+9.0 points, interval +1.3 to +16.5), not detectably
+      Haiku (+2.9) or Gemma 4 e4b (+9.2, wide); tools did little (-3.0 to +2.9); tool use collapsed when
+      thinking was on (Haiku 52 calls per run with tools, 0.7 with both). Caveat found 2026-12-04: the local 4B
+      models' tools variants mostly failed at the protocol level (Gemma 4 e4b attempted a tool call in 53% of
+      replies but only 1% were readable; Qwen 3.5 32% and 0.7%), so their tool effects are not tool effects.
+  F5. Rankings are unstable: rank correlation of agents' mean returns across ICs is 0.28, 0.31 and -0.20.
+  F6. Seed spread is large (17 to 23 points for reasoning variants) relative to the effects we can see
+      (smallest detectable effect with the present design: half-widths of 2 to 14 points).
+
+Why it is not yet a workshop paper (the gaps, ranked by how much a reviewer would object):
+  G1. One headline is missing. Today the project reads as a list of results. A paper needs one claim.
+  G2. The statistics are thin where it matters: Opus has one seed, local models two, every 756-day run is
+      plain, one seed, two models. The Expectations page was written after the results (it says so), so
+      nothing is pre-registered.
+  G3. The best response is a lower bound, one-day lookahead, and breaks at 756 days (4 of 15 cells ruined,
+      absurd compounding). A reviewer will probe the thing that makes us different. It must be solid.
+  G4. Baselines are only the 1/n family and cash/random. Momentum, mean reversion, risk parity and
+      estimated-parameter portfolios are missing; "agents lose to baselines" is a weak claim against weak
+      baselines (and DeMiguel et al. say 1/n is hard to beat, which cuts both ways).
+  G5. No causal test of F2. We have a correlation across 19 variants. A reviewer will ask whether agents
+      cannot reason about the cost or merely were not shown it at the right moment.
+  G6. Prompt and harness confounds are recorded but not isolated: the zero-share format example (anchoring),
+      the stateless agent (AlphaForgeBench argues statelessness drives action flipping), the 20-day window,
+      the fill-at-quote convention (the execution study shows conventions can flip rankings).
+  G7. The scenario set is small (14 cases, 5 core markets) and handcrafted: a reviewer will ask whether
+      results survive a different set. "Contamination-free" is true for prices, not for the public code.
+  G8. No human or classical-ML reference point; no leaderboard; no held-out evaluation protocol.
+  G10. The long-horizon claim is not isolated. The agent is stateless with a 20-day price window, so "long
+      horizon" currently means many independent daily decisions. Nothing yet shows that a LONG horizon matters
+      (a benefit of memory that grows with horizon would). See WP16.
+  G9. Terminology and framing: the benchmark decides once a day (we now call it "daily rebalancing"). It is
+      not intraday trading and must not be sold as such.
+
+
+1. THE PAPER WE SHOULD WRITE
+----------------------------
+Working title:
+  "How Much of the Available Gain Do LLM Agents Capture? A Synthetic Portfolio Benchmark with a Known
+   Best Response"
+
+One-sentence claim (to be defended or dropped by the experiments below):
+  LLM portfolio agents capture little of the gain a benchmark with a known optimum shows to be available,
+  and under cost and risk rules their dominant failure is ignoring stated rules (idle cash, leverage),
+  not failing to read the market.
+
+Contributions (three, no more):
+  C1. A benchmark design whose items have computable optima: 14 price processes mixed into 5 markets, three
+      rulebooks, paired seeds, and a best-response agent; plus a normalised score, the ORACLE GAP
+      (share of the achievable gain captured), and per-case "structure capture" probes.
+  C2. A measurement-validity analysis: rank stability across rulebooks, horizons, seeds and harness
+      choices (prompt anchoring, memory, execution convention), with power guidance (seeds needed).
+  C3. Empirical findings on 7 models and 4 variants (5 published plus 2 supplementary, 1,355 runs; extended by the plan below), including the
+      idle-cash result, tested by an intervention, and the reasoning/tool interaction.
+
+Venue (choose by deadline; verify current calls): an LLM-agents or evaluation workshop at a main ML
+conference (ICLR, ICML or NeurIPS workshops), or an AI-in-finance venue such as ICAIF or its workshops.
+Four to eight pages plus appendix. The Overleaf sheet and the site are the appendix.
+
+
+2. WORK PACKAGES
+----------------
+Each package lists: goal, tasks, cost, definition of done, risk. "Free" means no API spend. Costs use observed
+per-run prices: nano plain $0.006, nano reasoning $0.032, Haiku plain $0.018, Haiku reasoning $0.028,
+Opus plain $0.97 (63 days, one run); planner: python -m tradingsimbench budget <spec> --models configs/models.json.
+Budget today: about $10 of the $50 cap remains. Tier 1 below is designed to fit a $60 top-up (about $55 of
+planned spend); Tier 2 adds about $80 (about $120 in total). See section 10 for the cost model and its checks. The cap is a policy (TSB_MAX_BUDGET_USD); raising it is the team's decision.
+
+TIER 1: MINIMUM VIABLE WORKSHOP PAPER (about 4 weeks, about $60 more API spend)
+
+WP1  Make the best response solid                                                    [free, 1 week]
+  Goal: the thing that makes us different must survive a hostile read.
+  Tasks:
+   - Multi-day lookahead for every market, not only M4; leverage limited by the worst plausible daily move
+     (fixes the 756-day ruins); report a confidence bound on each cell from the Monte Carlo error.
+   - Verify it on tiny cases against a brute-force dynamic program (e.g., a two-asset toy where the exact
+     optimum is computable); add this as a unit test.
+   - Report two numbers per cell: best response (lower bound) and "best known" = max(best response, best
+     baseline), so the headroom is never reported as negative.
+   - Fix M3 at 63 days (best response below best baseline): either document that the event is too short
+     or choose a horizon where the crash is resolvable.
+  Done when: best response >= best baseline in every cell at 63 days and 756 days, no ruin, test passes.
+  Risk: some cells (M3, IC-B M5) may stay lower bounds; say so plainly.
+
+WP2  Stronger and more varied baselines                                              [free, 3 days]
+  Tasks: add momentum (trend following), mean reversion, inverse-volatility (risk parity), a
+  shrinkage mean-variance portfolio estimated on the visible 20-day window, and one online-learning
+  portfolio (universal portfolio or exponentiated gradient, Cover 1991). Run on all 15 cells x 5 seeds.
+  Done when: the "baselines are hard to beat" claim is re-tested against these, and either holds or is
+  dropped. This also gives a fair "classical ML" reference point (G8).
+
+WP3  The oracle-gap metric and per-case structure probes                              [free, 4 days]
+  Tasks:
+   - Define oracle gap = (agent - best baseline) / (best response - best baseline), per cell, clipped to
+     [-1, 1] and reported with bootstrap intervals; define it only where best response exceeds best baseline.
+   - Per-case probes from the role-level holdings (A4): twin-spread capture in M1, bubble exit timing in M2,
+     persona recognition in M4 (cooperating share), earnings-stock tilt in M5, lure share in M1.
+   - Run single-case environments (get_case(slug) already works) to separate "can it find the structure
+     alone" from "can it find it among distractors".
+  Done when: every headline table can be given as oracle gap with intervals, plus a probe table by model.
+
+WP4  Test the idle-cash finding causally                                             [about $4]
+  Goal: separate "cannot reason about the cost" from "was not shown it when it mattered".
+  Design (IC-B, plain variant, nano and Haiku, 5 markets x 5 seeds = 25 runs each, 63 days):
+   - Arm 0: current prompt (already run).
+   - Arm 1: the status line adds "cash will be charged max(25, 20% of cash) on day N (k days away)".
+   - Arm 2: Arm 1 plus the projected dollar cost of holding the current cash to that day.
+   - Arm 3: an explicit warning of the forced sale if cash is short.
+  Pre-register: invested share and IC-B return rise from Arm 0 to Arm 2 (the cost of Arm 0 is
+  attention, not capability). Cost: 3 new arms x 2 models x 25 runs, about $0.4 per model-arm: under $4.
+  Also run the same on IC-C with gross exposure and remaining borrowing room in the status line.
+  Done when: effect with an interval is reported either way. A null result is also a finding.
+
+WP5  Pre-registered replication on held-out seeds                                    [about $20]
+  Tasks: write predictions BEFORE running (a dated commit, hash recorded in the paper): direction versus
+  best baseline per IC and model class, reasoning and tool effects, the Opus question. Then run fresh seeds
+  (5 to 9) for Haiku and nano in all variants at 63 days (about $3 per seed for both models, $15 for five
+  seeds), and for Opus plain on IC-C only (about $5 per seed). Compare with the post-hoc Expectations page, which stays as is and is labelled.
+  Done when: a scorecard of pre-registered predictions with hits and misses, and tighter intervals.
+  Why: this converts our biggest weakness (G2) into a methods contribution.
+
+WP6  Harness confound ablations                                                      [about $9]
+  Run on Haiku plain and nano plain, 75 runs each, 63 days. A simple ablation costs about $1.8 for both models
+  (Haiku $1.32 plus nano $0.44); a 60-day window costs about 3x the input (about $4.5). Memory is a separate,
+  larger design (WP16):
+   - Format example removed (configs/ab_example.json exists; never run).
+   - Window length 5, 20, 60 days.
+   - Local tools protocol: accept fenced and multi-line code blocks (or constrain the format) and re-run the
+     Gemma 4 e4b and Qwen 3.5 tools variants (free, hardware time only); report executed versus attempted calls.
+   - Execution convention: fills at the next day's price, and with a proportional spread and the
+     existing square-root impact; test whether rankings flip (Kendall tau, as in the execution study).
+  Done when: a robustness table with rank correlations between each ablation and the baseline setting.
+
+WP7  Same-seed repeats to measure decision noise                                     [about $2]
+  Repeat Haiku plain and nano plain on seeds 0 to 2 (45 runs each) with identical prompts; report the
+  within-seed spread versus between-seed spread. Cheap; AlphaForgeBench argues that this variance is large,
+  and none of the papers on our Benchmark card reports it as a separate component (our reading of their abstracts). Done when: a variance decomposition (market versus agent).
+
+WP8  Write-up, figures, release                                                      [free, 1.5 weeks]
+  See section 4 (outline). Tag v1.0, archive on Zenodo with the DOI in CITATION.cff, record model identifiers
+  and dates, publish the seed protocol (public dev seeds 0 to 9; a private test-seed range, below).
+
+WP16 History regimes: the actual long-horizon test                                    [about $15, plus engineering]
+  Question: does an agent make better decisions when it remembers, and does that benefit GROW with horizon?
+  If it does, the benchmark measures long-horizon decision making; if it does not, the long-horizon claim must go.
+  Why the present design cannot say: stateless, 20-day window (G10). Why not simply switch to an accumulating
+  history: see the discussion below. The history is a controlled FACTOR, not a new default; the 1,355 existing runs
+  stay the comparable baseline.
+  Arms (same prices, seeds, models; Haiku plain and nano plain; IC-A and IC-B; M1 to M5; 5 seeds):
+   H0  stateless, 20-day window (today).
+   H1  stateless, long price window (the full price history as a table, no conversation): information without
+       the agent's own memory. Isolates "can it use old information" from "can it remember its own plans".
+   H2  accumulating conversation: day i's request = instructions + day 1..i observations + the agent's own
+       replies (append-only, so prefix caching applies); the agent sees what it decided and why.
+   H3  bounded memory: the agent writes a short note each day that is carried forward (an agent-controlled
+       summary; cost stays near linear); optional, for models whose context cannot hold H2.
+  Horizons: 63 and 252 days (756 only for H3 or for nano/Haiku if caching is verified; see cost).
+  Predictions to pre-register: H2 and H1 beat H0 more at 252 days than at 63; the gain is largest in the cases
+  whose structure needs old data (the 80-day M5 cycle, the persistent regime, the slowly bleeding reserves stock
+  in M3) and near zero in M1 and M2; H2 minus H1 is the value of remembering one's own plan.
+  Cost (assumes about 350 new tokens a day, 200 observation plus 150 reply; MEASURE this on a real run first):
+  append-only input tokens per run = N(N+1)/2 x 350: 0.7M at 63 days, 11.2M at 252 days, 100M at 756 days.
+    Haiku 5.5 uncached $0.07 / $1.12 / $10.02 per run; with cache reads about $0.01 / $0.12 / $1.03.
+    nano uncached $0.04 / $0.56 / $5.01; cached about $0.00 / $0.06 / $0.52.
+    75 runs at 252 days: Haiku about $9 cached ($84 uncached), nano about $4 cached ($42 uncached).
+  So caching is not optional: implement Anthropic cache_control breakpoints in tradingsimbench/agents/clients.py
+  (OpenAI caches automatically), record cache read and write tokens, and verify on 5 real days before the full run.
+  Opus is out of reach at 252 days even cached (about $3.3 per run, about $250 per 75 runs).
+  Context limits: the final prompt is about 22k tokens at 63 days, 88k at 252 and 265k at 756. A 756-day history
+  does not fit many context windows (Gemma 4 E4B is listed at 128K; our Ollama servers ran with 16K), so local
+  models can only run H1/H3 at short windows or the 63-day H2.
+  Done when: a horizon-by-history table with intervals and the pre-registered predictions scored.
+  Risk: (1) long context can hurt through context length itself, not decision quality; include a placebo arm
+  with the same added tokens but uninformative content (shuffled old days) to separate the two; (2) agents copy
+  their previous portfolio (inertia), which lowers churn mechanically; report turnover and the share of days
+  the portfolio is unchanged; (3) cache expiry between days makes a call a full miss: keep the loop inside the TTL.
+
+TIER 2: STRONG WORKSHOP PAPER (additional 3 to 4 weeks, about $100 more)
+
+WP9  Difficulty sweeps ("psychometric curves")                                       [about $3, $10 with reasoning]
+  Because the markets are generated, signal strength is a dial. Sweep a parameter and plot the share of
+  agents that use the structure against its strength: earnings lead (BETA and news accuracy in case 28),
+  twin-spread reversion speed (case 1), bubble crash hazard (case 12), regime persistence (case 29). Five
+  levels x 3 cases x 2 models x 5 seeds, about 150 runs at 63 days (about $1.8 for the plain variants of
+  Haiku and nano). Question: how strong must a signal be
+  before an LLM agent trades it? This is something real-price benchmarks cannot do and may be the most
+  publishable single figure.
+
+WP10 More and stronger models                                                         [about $40 to $60 plus compute]
+  Add at least one larger open-weight model (the 26B Gemma runs show feasibility), one more frontier
+  family (price via the planner), and Opus plain with 5 seeds on all cells (about $58 for four more seeds,
+  or IC-A and IC-C only, about $39). Keep the supplementary label for anything not run on the full grid.
+  Done when: every model in the main table has >= 5 seeds or is flagged as exploratory.
+
+WP11 Scenario robustness                                                              [free to $10]
+  Rename tickers, reparameterise cases (different drifts and volatilities within the same mechanisms),
+  and add the extended markets M6 to M10 (already implemented, never run). Check that model rankings
+  and the oracle gap survive. For contamination: compare an agent's behaviour on renamed versus original
+  cases (it should not change if it is reasoning about the data, not about remembered scenarios).
+
+WP12 Failure taxonomy from transcripts                                               [free, 1 week, 2 people]
+  Sample 300 runs stratified by model, variant and IC. Code each failure episode: trend chasing, rule
+  violation (cap, cash, shorting), arithmetic error, ignoring cost, ignoring warning, tool misuse,
+  truncation, parse failure. Use an LLM to pre-label and two humans to validate a 20% subset; report
+  agreement (Cohen's kappa). Links the quantitative findings to causes and gives the paper a qualitative section.
+
+TIER 3: STRETCH (only if time allows)
+
+WP13 Human baseline: 8 to 12 participants play M1, M2 and M5 in IC-B and IC-C through a simple web page that
+     shows exactly the prompt data; compare with agents and the best response. Needs ethics review.
+WP14 Longer horizons for more models: 252 days plain for Haiku, nano and one open model (about $7 for
+     Haiku and nano, four times their 63-day cost of $1.76 per 75 runs each); tests whether a horizon effect exists beyond the present 63 versus 756 comparison.
+WP15 A small leaderboard and an evaluation server with private test seeds, so entries cannot overfit the
+     public seeds. Publish only after v1.0 and the pre-registered replication.
+
+
+3. METRICS AND STATISTICS PLAN
+------------------------------
+Primary metric: oracle gap per cell (WP3), pooled with a bootstrap over (IC, market) cells.
+Secondary: return, final net worth (as today), ruin rate, maximum drawdown, forced sales, fallback and retry
+rates, idle-cash share, invested share, turnover, short and gross exposure.
+Rule-awareness index (new): share of days on which the agent's cash covers the next living-cost charge without a
+forced sale, and share of days within the debt, short and exposure limits. Scores "respects stated rules"
+separately from returns.
+Uncertainty: 95% bootstrap intervals; paired differences over the 15 cells (clustered by cell); seed spread
+reported next to every comparison; ranks reported with Kendall tau between settings.
+Power: the present design resolves effects of about 2 (tools, five seeds) to 14 (reasoning, two seeds)
+percentage points. Report the seeds needed to resolve 3 and 5 points from the measured spread (17 to 23 points for
+reasoning variants), so readers can size their own runs.
+Multiple comparisons: declare the primary comparisons in the pre-registration (WP5); label all others exploratory.
+Fixed seeds everywhere; bootstrap seed recorded; every table generated from code, with a test that recomputes
+the numbers quoted in the text (tests/test_conclusions_facts.py is the pattern; extend it to the paper).
+
+
+4. PAPER OUTLINE (maps to existing assets)
+------------------------------------------
+ 1. Introduction: the missing optimum; three contributions; one headline figure (oracle gap by IC and model).
+ 2. Related work: the benchmark table on the Benchmark card (axes: price source, contamination control,
+    known answer, step, inputs); BetterBench for design practice; execution and variance studies.
+ 3. TradingSimBench: cases, markets, ICs, harness, variants, baselines, best response (Method, Cases pages).
+ 4. Measuring against an optimum: oracle gap, probes, rule-awareness index (WP1, WP3).
+ 5. Experiments: models and settings (Models page), pre-registered predictions and outcomes (WP5), main
+    results (Results), idle-cash intervention (WP4), harness ablations (WP6), decision noise (WP7).
+ 6. Analysis: rank stability and power; failure taxonomy (WP12); difficulty sweeps (WP9).
+ 7. Limitations: synthetic markets, daily step, one-day-lookahead optimum, small scenario set, cost.
+ 8. Conclusion and release.
+Figures to build (most already exist as code): oracle gap by cell; returns by agent and IC with intervals
+(Figure 1 of the Results page); variant effects with intervals; holdings by role against equal split;
+IC-B return versus invested share (the 0.90); psychometric curves (WP9); rank-stability matrix.
+
+
+5. THREATS TO VALIDITY AND HOW EACH IS ADDRESSED
+------------------------------------------------
+ - "Synthetic markets are unrealistic": we claim a diagnostic complement, not a forecast of live profit
+   (design principle P1; Limitations). Sweeps and scenario robustness (WP9, WP11) show the findings are not
+   tied to one parameter choice.
+ - "The optimum is not the optimum": report it as a lower bound with an interval, verify on exact toy cases (WP1).
+ - "Prompt effects": ablations (WP6); fixed wording across models except nano's retry hint (documented).
+ - "Post-hoc expectations": pre-registered replication on fresh seeds (WP5).
+ - "Few seeds": Tier 1 and 2 seeds plus power guidance; flag every one-seed cell.
+ - "Contamination": prices are generated; mechanisms are public; renamed-case test (WP11); private test seeds (WP15).
+ - "Stateless agent": history regimes H0 to H3 at two horizons, with a placebo for context length (WP16).
+ - "Execution convention": spread and next-day fill test (WP6).
+ - "Provider drift": record identifiers and dates; re-run a small control after a month.
+ - "Terminology": call it daily rebalancing; never claim intraday trading.
+
+
+6. TIMELINE AND ROLES (proposal; adjust to the team)
+----------------------------------------------------
+Week 1   WP1 (best response), WP2 (baselines), WP5 pre-registration committed before any new run.
+Week 2   WP3 (oracle gap and probes), WP4 and WP7 runs, start WP6 runs.
+Week 3   WP5 replication and WP6 ablation runs; analysis scripts; draft sections 3 and 4.
+Week 4   Analysis, figures, draft sections 1, 2, 5, 6; internal review; v1.0 tag.
+Weeks 5 to 8 (Tier 2): WP9 sweeps, WP10 models, WP11 robustness, WP12 taxonomy; polish.
+Suggested split by who ran what: Bolong Tang (best response, harness, Opus, integration, statistics),
+Jingwen Zhong (Haiku runs; Method and related-work writing), Siyi Zhu (nano runs; WP4 and WP6 prompt
+ablations), Yi Zhi (Harry) Zhang (local and open-weight models; WP9 sweeps, WP10 open models, WP12 labelling).
+Everything in the paper's prose is written by the team; AI tools are declared in the README statement.
+
+
+7. KILL CRITERIA (when to stop or change the story)
+----------------------------------------------------
+ - If WP4 shows no effect from showing the cost, the "ignores stated rules" claim is dropped and the paper
+   reports the correlation as descriptive only, with the intervention as a null result.
+ - If the improved best response cannot beat the best baseline in most cells, the paper reframes as
+   "a benchmark with analytically known structure" and drops the oracle-gap headline.
+ - If rankings remain unstable with more seeds (tau near zero between ICs), that becomes the headline:
+   single-setting leaderboards are misleading, and we give the minimum design that is stable.
+ - If the budget cannot be raised, do WP1 to WP3, WP4, WP5 with Haiku and nano only, and submit the
+   "benchmark design and diagnostics" version.
+
+
+8. IMMEDIATE NEXT ACTIONS (this week)
+-------------------------------------
+ 1. Decide the budget top-up and who holds the keys; set TSB_MAX_BUDGET_USD accordingly.
+ 2. Write and commit the pre-registration for WP5 (before any new run).
+ 3. Start WP1: add the exact two-asset check and the leverage-by-worst-move cap to oracle.py.
+ 4. Implement the five extra baselines (WP2) in tradingsimbench/agents/baselines.py with tests.
+ 5. Add the oracle-gap and rule-awareness functions to site/_helpers.py and the check to the facts test.
+ 6. Prepare the WP4 prompt arms (status-line additions) behind a config flag so the main prompt is unchanged.
+ 7. Choose the venue and its deadline; work backwards from it.
+ 8. Run python -m tradingsimbench budget on the Tier 1 specs and record the planned cost in todo.txt.
+ 9. Tag a v0.9 snapshot of the current results as the "pre-expansion" baseline for the paper.
+10. Re-read the Benchmark card's related-work table with the whole team and agree the positioning sentence.
+
+
+9. WHAT TO CUT IF TIME RUNS OUT
+-------------------------------
+Keep WP1, WP3, WP4, WP5; they carry the paper. WP2, WP6, WP7 are cheap and make it credible; WP9 is the
+most distinctive extra figure; WP10 to WP15 are the difference between a workshop paper and a stronger one.
+Do not add new markets, new models or a leaderboard before WP1, WP4 and WP5 are done.
+
+
+10. COST MODEL AND ITS CHECKS (added 2026-12-04, after comparing with an external cost analysis)
+-------------------------------------------------------------------------------------------------
+Source compared: TradingSimBench_LLM_Cost_Analysis.md (Dec 4, 2026, uploaded by the team; written outside this
+repository).
+Our harness is STATELESS: every day's prompt is rebuilt from the account and a 20-day price window (about 1,730
+provider-reported input tokens per call, 100 to 270 output tokens for plain), so cost is LINEAR in days. The
+external analysis assumes an APPEND-ONLY history (40 tokens a day, 40-token answers, 756 days), so cost is
+QUADRATIC in days, with caching as the main lever. Consequences:
+  - Prices agree where they overlap: GPT-5 nano $0.05 in / $0.40 out / $0.005 cached, Claude Haiku 5.5 $0.10 in /
+    $0.50 out. Claude Opus 5.5 is listed at $4 in / $20 out; our Opus is claude-opus-5 at $5 / $25 (source dated
+    2026-11-03). Re-verify the Opus 5 price before any paid top-up; at the same tokens Opus 5.5 would cost about
+    $0.78 per 63-day plain run against $0.97.
+  - Full 756-day grids for the cheap models agree within 20 to 30 percent: the external estimate is $81.74 (nano) and
+    $116.72 (Haiku) for 300 runs; ours, scaling the measured 63-day totals by 12, is about $80 (nano $6.64) and
+    $95 (Haiku $7.89).
+  - It does NOT carry over to Opus: the external plain figure is $3.04 per 756-day run (tiny day content and answers);
+    ours is $9.80 in the planner and about $11.60 scaled from the measured $0.97 per 63-day run, because Opus writes
+    about 270 output tokens per call and each call carries about 1,730 input tokens.
+  - Caching does not help our main design: the stable prefix is about 300 tokens, below providers' minimum
+    cacheable size, and the rest of the prompt changes every day.
+  - It DOES matter for any history variant (WP16): appending d tokens a day over N days adds N(N+1)/2 x d input
+    tokens. With d about 350 (our observation plus the agent's reply, not the external analysis' 40) that is 0.7M
+    tokens per 63-day run, 11.2M per 252-day run and 100M per 756-day run: Haiku $0.07, $1.12 and $10.02 uncached
+    against $0.01, $0.12 and $1.03 with cache reads. The external analysis' caching advantage (8.7x on plain)
+    therefore applies to us only in this variant, and only if cache reads are implemented and verified.
+Checks to run before spending: read usage back from the API on a handful of real days (input, output, cache read and
+write tokens per call), use `python -m tradingsimbench budget` on the exact spec, and keep the per-model caps.
