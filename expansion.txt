@@ -201,7 +201,7 @@ WP16 History regimes: the actual long-horizon test                              
   append-only input tokens per run = N(N+1)/2 x 350: 0.7M at 63 days, 11.2M at 252 days, 100M at 756 days.
     Haiku 5.5 uncached $0.07 / $1.12 / $10.02 per run; with cache reads about $0.01 / $0.12 / $1.03.
     nano uncached $0.04 / $0.56 / $5.01; cached about $0.00 / $0.06 / $0.52.
-    75 runs at 252 days: Haiku about $9 cached ($84 uncached), nano about $5 cached ($42 uncached).
+    75 runs at 252 days: Haiku about $9 cached ($84 uncached), nano about $4 cached ($42 uncached).
   So caching is not optional: implement Anthropic cache_control breakpoints in tradingsimbench/agents/clients.py
   (OpenAI caches automatically), record cache read and write tokens, and verify on 5 real days before the full run.
   Opus is out of reach at 252 days even cached (about $3.3 per run, about $250 per 75 runs).
