@@ -136,27 +136,28 @@ Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang and Jingwen Zhong. Repository: https
 
 **Models evaluated** (the subjects of the benchmark, queried through their APIs or locally; not used to write the project):
 `claude-opus-5` (Anthropic API, runs 2026-11-28 to 2026-11-29), `claude-haiku-5-5` (Anthropic API, 2026-11-23 to 2026-11-25),
-`gpt-5-nano` (OpenAI API, 2026-11-25 to 2026-11-28), `qwen3.5:4b`, `gemma4:e4b` and `gemma4:26b` (Ollama, 2026-11-24 to 2026-11-27).
-Dates are from commit history **[TEAM: confirm each range against the `recorded_at` fields]**. Exact settings of each run are in `configs/models.json` and the result files.
+`gpt-5-nano` (OpenAI API, 2026-11-25 to 2026-11-28), `qwen3.5:4b`, `gemma4:e4b` and `gemma4:26b` (Ollama, 2026-11-24 to 2026-11-27). Exact settings of each run are in `configs/models.json` and the result files.
 
 **Models used to build the project.** Code, tests, documentation, the cost planner, the Quarto site scaffolding and the
 writing instructions on the website were produced with Claude Code (Anthropic's coding agent, run in the terminal and in the
-cloud), using `claude-sonnet-5-5` in the sessions of 2026-11-29 and other Claude models in earlier sessions
-**[TEAM: list each other model or tool actually used, its dated identifier, and what it was used for]**.
+cloud), using `claude-sonnet-5-5` in the sessions of 2026-11-29 and other Claude models in earlier sessions.
 The team reviewed the code and the design decisions.
 
 **By team member.**
 
-- **Siyi Zhu** (756-day runs). Used OpenAI Codex on 2026-11-27 to run the 756-day experiments and write a script to check their progress.
+- **Bolong Tang** (Entire infrastructure, Opus 5 runs, pages: Expectations, Conclusions, Overview, Card). Used Claude Code from 2026-11-20 to 2026-12-4 to  design and implement ICs and markets, create testing pipelines, debug, and design and modify the Quarto website. Writing the Opus run config
+  (`configs/opus.json`), launching and monitoring the Opus runs; analyzing the Opus results. Draft instructions for human writers for each paragraph, checked grammar, ensured consistency. I handwrote the entirety of Expectations, Conclusions, and the first paragraphs of Overview and Card, based on drafting instructions Claude provided.
 
-- **Jingwen Zhong** (Claude Haiku 5.5 runs, Method page). Used Claude Code (VS Code extension) with
+- **Siyi Zhu** (GPT-5-nano runs, pages: Uncertainty, Overview, Card). Used OpenAI Codex on 2026-11-27 to run the 756-day experiments and write a script to check their progress.
+
+- **Jingwen Zhong** (Claude Haiku 5.5 runs, pages: Methods, Overview, Card). Used Claude Code (VS Code extension) with
   `claude-opus-5-5`, sessions of 2026-11-23 to 2026-11-30, for: writing the Haiku run configs
   (`configs/haiku_63.json`, `configs/haiku_756.json`), launching and monitoring the Haiku runs, the macOS
   sandbox fix for the Python tool, raising the reply budget to 1,000 tokens and adding the daily tool reminder
   (`tradingsimbench/agents/llm.py`); the analysis of the Haiku results. Claude explained concepts and suggested example wording for the Method paragraphs, which I rewrote. The Haiku paragraphs in Results, Uncertainty and Limitations were drafted by Claude as notes and are rewritten by hand.
 
 - **Yi Zhi (Harry) Zhang** (open-weight local models: qwen3.5:4b, gemma4:e4b and the supplementary gemma4:26b runs;
-  Limitations page). Used Claude (Anthropic's Claude desktop and web app, which ran commands in the repository folder on
+  pages: Limitations, Overview, Card). Used Claude (Anthropic's Claude desktop and web app, which ran commands in the repository folder on
   my laptop through the desktop app) with `claude-opus-5-5`, sessions of 2026-11-24 to 2026-12-01, for: choosing the
   local models and the run plan; the local-model support in the harness (reasoning on/off, seed and temperature on every
   call, cut-off reply counts in `tradingsimbench/agents/clients.py` and `llm.py`, machine records in
