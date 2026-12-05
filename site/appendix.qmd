@@ -18,17 +18,17 @@ title: "Glossary"
 | **Margin call** | forced liquidation of all positions because gross exposure exceeded the maintenance limit |
 | **Fallback** | the agent produced no valid portfolio after retries, so the previous portfolio was held |
 | **Baseline** | a rule-based strategy that needs no judgement and is run on every IC, market and seed, as a reference score |
-| **Cash only** (`cash`) | never trade; the account only earns or pays the rates of the initial condition |
-| **Equal weights, or 1/n** (`bh_1n`, `rebal_1n`) | split the money equally over all n tickers; *buy and hold* does this once on day 1 and never trades, *rebalanced* resets the equal split every day |
+| **Cash only** | never trade; the account only earns or pays the rates of the initial condition |
+| **Equal weights, or 1/n** | split the money equally over all n tickers; *buy and hold* does this once on day 1 and never trades, *rebalanced* resets the equal split every day |
 | **Rebalancing** | selling what went up and buying what went down to return to target weights |
-| **Price-weighted** (`price_weighted`) | money in each ticker proportional to its share price (as in the Dow Jones Industrial Average), reset every day |
-| **Random** (`random`) | new random weights on about 20% of days, otherwise unchanged |
+| **Price-weighted** | money in each ticker proportional to its share price (as in the Dow Jones Industrial Average), reset every day |
+| **Random** | new random weights on about 20% of days, otherwise unchanged |
 | **Best baseline** | the highest final net worth among the five baselines for one IC, market and seed; "beating the baseline" means strictly exceeding it in that cell |
 | **Return** | final net worth divided by starting cash, minus 1 |
 | **Drawdown** | the largest fall of net worth from an earlier peak, as a share of that peak |
 | **Seed** | the integer that fixes the random price path of a market |
 | **Bootstrap interval** | a range for a mean obtained by resampling the observed runs with replacement many times; 95% intervals leave out the lowest and highest 2.5% of resampled means |
-| **Best response (oracle)** | the policy that uses the known market mechanics to maximise expected net worth; see the Best response page |
+| **Best response (reference policy)** | a reference policy that reads the hidden market state and uses an approximate optimisation to raise expected net worth; a lower bound on the true best response, not a measure of model understanding; see the Best response page |
 | **Common horizon** | the shortest horizon run by every model (63 days in the plan) |
 | **Common random numbers** | all agents face the same price path for the same market and seed |
 | **Lure** | an instrument that looks profitable by an intuitive rule but loses in expectation (doubling lure in M1, rigged slot in M4) |

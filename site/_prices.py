@@ -103,10 +103,10 @@ def fig_market(market: str):
             if held is not None and slug in ("actors", "rigged_slot"):
                 j = held["symbols"].index(d["symbols"][i])
                 ax.plot(x, 100 * held["prices"][:, j] / held["prices"][0, j], color=c, lw=1.4,
-                        label=f"{k.replace('_', ' ').lower()} (held)" if k not in [lb for lb in ax.get_legend_handles_labels()[1]] else None)
+                        label=f"{H.role_name(k)} (held)" if f"{H.role_name(k)} (held)" not in ax.get_legend_handles_labels()[1] else None)
                 ax.plot(x, 100 * prices[:, i] / prices[0, i], color=c, lw=0.8, ls=":", alpha=0.8)
             else:
-                lab = k.replace("_", " ").lower()
+                lab = H.role_name(k)
                 ax.plot(x, 100 * prices[:, i] / prices[0, i], color=c, lw=1.2,
                         label=lab if lab not in ax.get_legend_handles_labels()[1] else None)
         if slug == "fundamentals_lead":
@@ -124,7 +124,15 @@ def fig_market(market: str):
             ax.text(day, 0.02, " " + text, transform=ax.get_xaxis_transform(), va="bottom", fontsize=8)
         ax.set_yscale("log")
         ax.yaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
-        ax.yaxis.set_minor_formatter(lambda v, _: f"{v:,.0f}" if 2 <= v / 10 ** np.floor(np.log10(v)) < 6 else "")
+        lo, hi = ax.get_ylim()
+        if hi / lo < 4:  # a narrow range gets evenly spaced labelled ticks, which a log axis would otherwise leave out
+            from matplotlib.ticker import FixedLocator, NullFormatter
+            step = 10 if hi - lo <= 60 else 20
+            ax.yaxis.set_major_locator(FixedLocator(np.arange(np.ceil(lo / step) * step, hi, step)))
+            ax.yaxis.set_minor_formatter(NullFormatter())
+        else:
+            ax.yaxis.set_minor_formatter(
+                lambda v, _: f"{v:,.0f}" if 2 <= v / 10 ** np.floor(np.log10(v)) < 6 else "")
         ax.set_title(CASE_TITLES.get(slug, slug))
         ax.set_ylabel("Price, day 1 = 100")
         ax.legend(fontsize=7, ncol=3, loc="upper left")

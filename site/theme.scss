@@ -48,7 +48,8 @@ figure img, .cell-output-display img { max-width: 100%; height: auto; }
 .navbar-title { max-width: none !important; overflow: visible !important; }
 
 // Tables: left-aligned text, no striping, no shaded cells.
-table th, table td { text-align: left !important; vertical-align: top; }
+// Text columns are left-aligned and number columns right-aligned (the alignment comes from each table's markdown).
+table th, table td { vertical-align: top; }
 .table > :not(caption) > * > * { background-color: transparent !important; box-shadow: none !important; }
 .cell-output-display table { width: 100%; }
 

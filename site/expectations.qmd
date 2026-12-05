@@ -6,7 +6,7 @@ We format each of our expectations for each (market, model) as a direction (abov
 
 Although the Expectations page was technically written (on 29 Nov 2026) after the results were returned by the models, we had briefly discussed our expectations of the models, based on the designs, prior to seeing any results (on 23 Nov 2026), so the contents below should remain an unbiased reflection of what we believed would be the result. However, due to the timing issue, these predictions should not be formally treated as hypotheses that were tested. 
 
-## Properties of the Simulated Markets
+## Properties of the simulated markets
 
 | Market | Optimal behaviour (from the design) | Distinguishes |
 |---|---|---|
@@ -40,7 +40,7 @@ These are our predictions of whether and why each agent would be **above / near 
 | tools vs plain | tools improve gain over plain, small local models see 30-50% improvements, cheap APIs see 20-30%  |
 | both vs the better of the two | both improve over the better of the two, small local models see 10-15% improvements, cheap APIs see 5-10%  |
 
-## Reasoning Behind the Model-Class Predictions
+## Reasoning behind the model-class predictions
 
 We assume that, from least to most capable, the order is roughly small local 4B, cheap API, then Opus 5, based on the Artificial Analysis Intelligence Index (AAII) v5.0.2. The AAII scored the reasoning versions of models as follows: Gemma 4 E4B reasoning scoring 5, Claude Haiku 5.5 scoring 19 at low effort and 37 at max, and Claude Opus 5 scoring 44 at max [@aa2026index]. This shows a clear distinction between each group; it also shows that the gap between the small local models and Haiku 5.5 is much greater than the gap between Haiku 5.5 and Opus 5. (Unfortunately, we cannot order based on effective parameter sizes, because the sizes of GPT-5 nano, Haiku 5.5, and Opus 5 are not disclosed. We only see that Qwen3.5 4B has 4B language-model parameters, about 5B with the vision encoder [@qwen2026qwen35], and that Gemma 4 E4B has 4.5B effective parameters, 8B with embeddings [@google2026gemma4].)
 
@@ -50,7 +50,7 @@ We expect the cheap API models to be better at everything just mentioned, which 
 
 We expect Opus 5 to do better than the cheap API models at spotting trends, de-risking more decisively at imminent crashes, hedging properly (hold on rather than liquidate), and distinguishing between finer market moves. It may even realize that it is trading in a synthetic market with clear, simple rules (which we cannot verify, as we do not test the reasoning version of Opus 5). Opus 5 is likely to be the most capable (its size is not disclosed, but it has the highest index score) and should have better information synthesis ability, which would allow it to do better on M5. 
 
-## Notes Regarding the 63-Day Horizon and Repetitions
+## Notes regarding the 63-day horizon and repetitions
 
 We note that the 63-day horizon is for accommodating the more expensive models (shortened from 756 days, which were tested for the two cheapest API models), and thus some market trends that depend on the horizon have been compressed. For example, the M3 crash lasts under 2 days at a 63-day horizon, while it would last for about 20 days at a 756-day horizon. Another example is that the 80-day M5 cycle does not complete once in the 63-day horizon. This means that the models only partially experience the markets, whose difficulty may be above or below the intended difficulty of the actual market. 
 
@@ -58,7 +58,7 @@ We also note that only the tool variants can make use of the full past history, 
 
 Furthermore, Opus 5 has one seed (repetition) per cell; it will not produce enough data to form confidence intervals, which will therefore be borrowed from GPT-5 nano and Haiku 5.5. The local models also have only two seeds per cell.
 
-## Reasoning Behind the Initial-Condition (IC) Predictions
+## Reasoning behind the initial-condition (IC) predictions
 
 The ICs are specially designed to approximate three scenarios: frictionless long-only trading; real-life long-only trading; and minimal-friction long-short (high risk) trading. Passive management (mechanical readjustment baselines with no agent) should be less effective at IC-A compared to at IC-B and IC-C, because the latter two have many more frictions (fees, a living cost, and risk limits) that punish an active decision maker. 
 
@@ -70,7 +70,7 @@ IC-C primarily tests risk assessment and timing. It has no living cost like IC-A
 
 We expect IC-C to separate the models most in terms of terminal net worth because it allows for the greatest amount of variation in risk-taking levels. A model that executes properly can do extremely well, and daring but less capable models will be in ruins, while relatively passive strategies will experience slow growth. IC-B, on the other hand, can effectively separate the models by survival time, because it distinguishes between the desperate models that overtrade (which can be ruined very early) and the models close to optimal execution (which can last perhaps even until the end). 
 
-## The Significance of Surprising Results
+## The significance of surprising results
 
 If a result differs from our expectation, it may imply mistakes in our assumptions, such as the ordering of the models by capabilities. For example, we may find small open-weight models to decide to trade less often than cheap APIs, and thus actually perform better on average on IC-B due to being less affected by trading fees and on IC-C due to not taking substantial risks. 
 
