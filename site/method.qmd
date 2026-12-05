@@ -136,7 +136,7 @@ Events are placed at fixed fractions of the horizon (for example, the M3 crash s
 
 Each market we designed is targeting to test one skill of the agent, M1 is testing whether it can tell an edge from noise, M2 is testing crash risk,
 M3 is testing whether it can identify a hidden market-wide event, M4 is testing how the market react to the agent, and M5 is testing how agent can use extra information.
-Every case has a known best response, which is used as the ground truth when evaluatig results.
+Every case has a known best response, which is used as the ground truth when evaluating results.
 To keep within our budget ($50), we set the market to have at most 10 tickers because every ticker adds its price history to the daily prompt; at this size one call uses about 1,000 to 1,750 input tokens depending on the model's tokenizer (provider-reported averages on M1 at 63 days, including the system prompt and any retries).
 
 ## A simulated day

@@ -36,7 +36,7 @@ H.perf_table(df, cdays, mark_winners=True)
 Overall, the best agents by IC are:
 IC-A: Gemma 4 e4b reasoning + tools (+10.5%, 10 runs) and Haiku 5.5 reasoning + tools (+8.3%, 25 runs);
 IC-B: Haiku 5.5 reasoning + tools (−14.9%, 25 runs) and reasoning (−15.2%, 25 runs);
-IC-C: Gemma 4 e4b reasoning (+3.6%, 10 runs) and tools (+1.1%, 5 runs); 
+IC-C: Gemma 4 e4b reasoning (+3.6%, 10 runs) and tools (+1.1%, 10 runs); 
 
 And, the worst agents by IC are:
 IC-A: Opus 5 plain (−9.3%, 5 runs);
@@ -305,7 +305,7 @@ H.beat_table(df, cdays)
 H.variant_table(df, cdays)
 ```
 
-Do reasoning and tools help? Absolutely. Reasoning is a more significant enhancement from plain than tool usage. When combined, reasoning significantly reduces the need for tool usage for the best models tested (Haiku 5.5 and GPT-5-nano).
+Do reasoning and tools help? Only partly. Reasoning raised returns more than tool use did, but the gain is clear for GPT-5 nano alone; the other differences cannot be told apart from noise. When the two are combined, the two strongest API models (Haiku 5.5 and GPT-5 nano) call the tool far less often.
 
 Reasoning raised mean return against plain for GPT-5 nano by 9.0 points (95% interval +1.3 to +16.5, the only clear case), for Haiku 5.5 by 2.9 (−1.6 to +6.4) and for Gemma 4 e4b by 9.2 (−4.2 to +23.9), as @fig-variant-effects shows. Tools raised nano's return by 2.9 points (+0.7 to +5.8) but changed Haiku's by −1.3 (−3.6 to +0.5), Gemma 4 e4b's by +1.7 (−1.6 to +5.4), Qwen 3.5's by −2.4 (−18.6 to +7.7) and Gemma 4 26B's by −3.0 (−11.5 to +4.6). 
 

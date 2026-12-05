@@ -39,13 +39,13 @@ Under IC-C an agent may borrow and sell short. Opus used that freedom more than 
 
 ```{python}
 #| label: tbl-roles-m2
-#| tbl-cap: "Market M2 (boom and bust), IC-A and IC-B, plain variant: average share of net worth in each kind of instrument, and mean return. The roles are not shown to the agents."
+#| tbl-cap: "Market M2 (boom and bust), IC-A and IC-B, plain variant: average share of net worth in each type of instrument, and mean return. The roles are not shown to the agents."
 H.role_weights_table("M2")
 ```
 
 ```{python}
 #| label: tbl-roles-m4
-#| tbl-cap: "Market M4 (the market reacts to you), IC-A and IC-B, plain variant: average share of net worth in each kind of instrument, and mean return."
+#| tbl-cap: "Market M4 (the market reacts to you), IC-A and IC-B, plain variant: average share of net worth in each type of instrument, and mean return."
 H.role_weights_table("M4")
 ```
 

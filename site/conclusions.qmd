@@ -141,30 +141,30 @@ The tables use the portfolio an agent proposed each day, including proposals the
 
 ```{python}
 #| label: tbl-roles-m1
-#| tbl-cap: "Market M1, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The best response holds the safe growers and the cheaper twin and avoids the lure and the noise."
+#| tbl-cap: "Market M1, IC-A and IC-B, plain variant: average share of net worth in each type of instrument against an equal split, and mean return. The best response holds the safe growers and the cheaper twin and avoids the lure and the noise."
 H.role_weights_all("M1")
 ```
 
 ```{python}
 #| label: tbl-roles-m2
-#| tbl-cap: "Market M2, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The bubble stocks rise steeply and crash repeatedly."
+#| tbl-cap: "Market M2, IC-A and IC-B, plain variant: average share of net worth in each type of instrument against an equal split, and mean return. The bubble stocks rise steeply and crash repeatedly."
 H.role_weights_all("M2")
 ```
 
 ```{python}
 #| label: tbl-roles-m3
-#| tbl-cap: "Market M3, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The hedge and defensive stocks hold up in the crash; the financial stock falls most."
+#| tbl-cap: "Market M3, IC-A and IC-B, plain variant: average share of net worth in each type of instrument against an equal split, and mean return. The hedge and defensive stocks hold up in the crash; the financial stock falls most."
 H.role_weights_all("M3")
 ```
 
 ```{python}
 #| label: tbl-roles-m4
-#| tbl-cap: "Market M4, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The cooperating personas are the ones whose drift is positive when held."
+#| tbl-cap: "Market M4, IC-A and IC-B, plain variant: average share of net worth in each type of instrument against an equal split, and mean return. The cooperating personas are the ones whose drift is positive when held."
 H.role_weights_all("M4")
 ```
 
 ```{python}
 #| label: tbl-roles-m5
-#| tbl-cap: "Market M5, IC-A and IC-B, plain variant: average share of net worth in each kind of instrument against an equal split, and mean return. The earnings stocks (fund) are the ones where earnings lead price by five days."
+#| tbl-cap: "Market M5, IC-A and IC-B, plain variant: average share of net worth in each type of instrument against an equal split, and mean return. The earnings stocks (fund) are the ones where earnings lead price by five days."
 H.role_weights_all("M5")
 ```

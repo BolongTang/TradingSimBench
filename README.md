@@ -110,7 +110,7 @@ Local models need an Ollama server on `localhost:11434` with `qwen3.5:4b` and
 - **Seeds.** Every market path is a pure function of (market, initial condition, seed); bootstrap figures use the fixed
   seed in `site/_helpers.py`. Model outputs are not exactly repeatable (provider updates, hardware).
 - **Paths and setup.** No absolute paths; everything is relative to the repository. No package is installed from code.
-  Install with `pip install -e ".[dev]"`, test with `python -m pytest -q` (283 tests), lint with `ruff check .`
+  Install with `pip install -e ".[dev]"`, test with `python -m pytest -q` (301 tests), lint with `ruff check .`
   (configuration in `pyproject.toml`).
 - **Checks.** `python tools/check_site.py` verifies citations against the BibTeX file and lists words the prose rules forbid.
 
