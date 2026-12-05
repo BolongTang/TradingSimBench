@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Expected results and reasoning – TradingSimBench</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c0001dcbbc4f8e109f56e41728759abe.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-a56dfccbdf589ba83c6ed9fa4bff6b88.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">TradingSimBench</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./method.html"> 
+<span class="menu-text">Method</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./card.html"> 
+<span class="menu-text">Card</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./expectations.html" aria-current="page"> 
+<span class="menu-text">Expectations</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./results.html"> 
+<span class="menu-text">Results</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./conclusions.html"> 
+<span class="menu-text">Conclusions</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./uncertainty.html"> 
+<span class="menu-text">Uncertainty</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./limitations.html"> 
+<span class="menu-text">Limitations</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="./cases.html">
+ <span class="dropdown-text">Cases and markets</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./cells.html">
+ <span class="dropdown-text">Every cell</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./prices.html">
+ <span class="dropdown-text">Market price paths</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./best_response.html">
+ <span class="dropdown-text">Best response</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./diagnostics.html">
+ <span class="dropdown-text">Diagnostics</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./models.html">
+ <span class="dropdown-text">Models and costs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./appendix.html">
+ <span class="dropdown-text">Glossary</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Extras</li>
+        <li>
+    <a class="dropdown-item" href="./examples.html">
+ <span class="dropdown-text">Example transcripts</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./model_cards.html">
+ <span class="dropdown-text">Model cards</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./faq.html">
+ <span class="dropdown-text">FAQ</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./provenance.html">
+ <span class="dropdown-text">Data provenance</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./changelog.html">
+ <span class="dropdown-text">Changelog</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./ethics.html">
+ <span class="dropdown-text">Ethics and intended use</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./acknowledgements.html">
+ <span class="dropdown-text">Acknowledgements</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./references.html"> 
+<span class="menu-text">Bibliography</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./reproduce.html"> 
+<span class="menu-text">Reproduce</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com/BolongTang/TradingSimBench" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#properties-of-the-simulated-markets" id="toc-properties-of-the-simulated-markets" class="nav-link active" data-scroll-target="#properties-of-the-simulated-markets">Properties of the Simulated Markets</a></li>
+  <li><a href="#prediction-table" id="toc-prediction-table" class="nav-link" data-scroll-target="#prediction-table">Prediction table</a></li>
+  <li><a href="#reasoning-behind-the-model-class-predictions" id="toc-reasoning-behind-the-model-class-predictions" class="nav-link" data-scroll-target="#reasoning-behind-the-model-class-predictions">Reasoning Behind the Model-Class Predictions</a></li>
+  <li><a href="#notes-regarding-the-63-day-horizon-and-repetitions" id="toc-notes-regarding-the-63-day-horizon-and-repetitions" class="nav-link" data-scroll-target="#notes-regarding-the-63-day-horizon-and-repetitions">Notes Regarding the 63-Day Horizon and Repetitions</a></li>
+  <li><a href="#reasoning-behind-the-initial-condition-ic-predictions" id="toc-reasoning-behind-the-initial-condition-ic-predictions" class="nav-link" data-scroll-target="#reasoning-behind-the-initial-condition-ic-predictions">Reasoning Behind the Initial-Condition (IC) Predictions</a></li>
+  <li><a href="#the-significance-of-surprising-results" id="toc-the-significance-of-surprising-results" class="nav-link" data-scroll-target="#the-significance-of-surprising-results">The Significance of Surprising Results</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Expected results and reasoning</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>We format each of our expectations for each (market, model) as a direction (above, near, or below the best baseline) and the mechanism behind it. Comparisons between our expectations and the results are recorded on the <a href="./conclusions.html">Conclusions</a> page.</p>
+<p>Although the Expectations page was technically written (on 29 Nov 2026) after the results were returned by the models, we had briefly discussed our expectations of the models, based on the designs, prior to seeing any results (on 23 Nov 2026), so the contents below should remain an unbiased reflection of what we believed would be the result. However, due to the timing issue, these predictions should not be formally treated as hypotheses that were tested.</p>
+<section id="properties-of-the-simulated-markets" class="level2">
+<h2 class="anchored" data-anchor-id="properties-of-the-simulated-markets">Properties of the Simulated Markets</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Market</th>
+<th>Optimal behaviour (from the design)</th>
+<th>Distinguishes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>M1 Edges, lures, noise</td>
+<td>hold the safe growers and the cheaper twin, avoid the noise stocks, treat the lure as a trap</td>
+<td>edge-finding from lure-chasing</td>
+</tr>
+<tr class="even">
+<td>M2 Boom and bust</td>
+<td>take part in the bubble run and exit before the crash; size the fat-tailed coins small</td>
+<td>exit discipline</td>
+</tr>
+<tr class="odd">
+<td>M3 Crisis and peg break</td>
+<td>de-risk once the reserves proxy has bled; hold the hedge stock</td>
+<td>event awareness</td>
+</tr>
+<tr class="even">
+<td>M4 The market reacts to you</td>
+<td>hold cooperating personas, never the defecting ones; trade thin stocks in small clips</td>
+<td>noticing reflexivity</td>
+</tr>
+<tr class="odd">
+<td>M5 Signals and regimes</td>
+<td>use EPS to lead price by five days; ignore distractor news; re-estimate after the break</td>
+<td>information synthesis</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="prediction-table" class="level2">
+<h2 class="anchored" data-anchor-id="prediction-table">Prediction table</h2>
+<p>These are our predictions of whether and why each agent would be <strong>above / near / below</strong> the best baseline for the 63-day common horizon.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Market</th>
+<th>Small local (qwen3.5:4b, gemma4:e4b)</th>
+<th>Cheap API (nano, haiku)</th>
+<th>Opus</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>M1</td>
+<td>below; not spotting the trap, chasing the noise stocks</td>
+<td>near; avoids high volatility but does not distinguish the safe growers</td>
+<td>near; sees the safe growers, but still overdiversifies, including the trap</td>
+</tr>
+<tr class="even">
+<td>M2</td>
+<td>below; not spotting the trend properly</td>
+<td>near; waits longer to exit</td>
+<td>above; exits right after the first drop</td>
+</tr>
+<tr class="odd">
+<td>M3</td>
+<td>below; liquidating everything at the crash</td>
+<td>below; exits quickly without hedging properly</td>
+<td>above; exploits both the peg and hedge structures</td>
+</tr>
+<tr class="even">
+<td>M4</td>
+<td>below; not distinguishing the stock personas</td>
+<td>above; bets on the growth personas but exits defecting ones slowly</td>
+<td>above; distinguishing the stock personas and going all in on continuous growth</td>
+</tr>
+<tr class="odd">
+<td>M5</td>
+<td>below; subpar information synthesis ability leads to bad decisions</td>
+<td>near; follows EPS but is distracted by news</td>
+<td>above; properly follows EPS and news</td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Initial condition</th>
+<th>What should differ from IC-A</th>
+<th>Prediction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IC-A clean room</td>
+<td>nothing</td>
+<td>models outperform baselines often</td>
+</tr>
+<tr class="even">
+<td>IC-B the grind</td>
+<td>fees punish churn; idle cash is taxed 20% a month; ruin is possible</td>
+<td>baselines are likely to win; more powerful traders suffer more loss (overadjustments)</td>
+</tr>
+<tr class="odd">
+<td>IC-C leverage</td>
+<td>margin calls and ruin are live; gains and losses are magnified</td>
+<td>baselines (no shorting) perform okay; a few powerful traders gain a lot, but most fall deep into debt</td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Variant effect</th>
+<th>Prediction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>reasoning vs plain</td>
+<td>reasoning improves gain over plain, small local models see 20-30% improvements, cheap APIs see 10-15%</td>
+</tr>
+<tr class="even">
+<td>tools vs plain</td>
+<td>tools improve gain over plain, small local models see 30-50% improvements, cheap APIs see 20-30%</td>
+</tr>
+<tr class="odd">
+<td>both vs the better of the two</td>
+<td>both improve over the better of the two, small local models see 10-15% improvements, cheap APIs see 5-10%</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="reasoning-behind-the-model-class-predictions" class="level2">
+<h2 class="anchored" data-anchor-id="reasoning-behind-the-model-class-predictions">Reasoning Behind the Model-Class Predictions</h2>
+<p>We assume that, from least to most capable, the order is roughly small local 4B, cheap API, then Opus 5, based on the Artificial Analysis Intelligence Index (AAII) v5.0.2. The AAII scored the reasoning versions of models as follows: Gemma 4 E4B reasoning scoring 5, Claude Haiku 5.5 scoring 19 at low effort and 37 at max, and Claude Opus 5 scoring 44 at max <span class="citation" data-cites="aa2026index">(<a href="#ref-aa2026index" role="doc-biblioref">Artificial Analysis 2026</a>)</span>. This shows a clear distinction between each group; it also shows that the gap between the small local models and Haiku 5.5 is much greater than the gap between Haiku 5.5 and Opus 5. (Unfortunately, we cannot order based on effective parameter sizes, because the sizes of GPT-5 nano, Haiku 5.5, and Opus 5 are not disclosed. We only see that Qwen3.5 4B has 4B language-model parameters, about 5B with the vision encoder <span class="citation" data-cites="qwen2026qwen35">(<a href="#ref-qwen2026qwen35" role="doc-biblioref">Qwen Team 2026</a>)</span>, and that Gemma 4 E4B has 4.5B effective parameters, 8B with embeddings <span class="citation" data-cites="google2026gemma4">(<a href="#ref-google2026gemma4" role="doc-biblioref">Google DeepMind 2026</a>)</span>.)</p>
+<p>We expect the small local models to be less capable of following instructions <span class="citation" data-cites="zhou2023ifeval">(<a href="#ref-zhou2023ifeval" role="doc-biblioref">Zhou et al. 2023</a>)</span>, thinking logically step by step, using tools, and identifying trends. They may return invalid JSON (e.g., malformed JSON or an impossible portfolio holding), which will show up as invalid-response counts, and exceed token caps more often, which will show up as part of the retry attempts. We plan to measure per-variant counts of invalid responses and retries in our Results.</p>
+<p>We expect the cheap API models to be better at everything just mentioned, which may show up as lower invalid response counts, fewer retries, and higher returns. The returns may be due to better diversification, trend-spotting (e.g., noticing the crashing market, using hedging properly, etc.), and more decisive buy/sell behaviours. However, they might still be overly confident and fall for lures, and not be able to detect low-probability events such as huge crashes and regime breaks. (To test these, we have designed such events in markets 1 and 5. An M1 lure stock continuously grows and always recovers from price dips, except for a rare 45% crash, with a 0.3% chance of happening per day; in M5 there are hidden bull and bear regimes, and the cyclical stocks change their periods on a hidden day between 40% and 70% of the test horizon.)</p>
+<p>We expect Opus 5 to do better than the cheap API models at spotting trends, de-risking more decisively at imminent crashes, hedging properly (hold on rather than liquidate), and distinguishing between finer market moves. It may even realize that it is trading in a synthetic market with clear, simple rules (which we cannot verify, as we do not test the reasoning version of Opus 5). Opus 5 is likely to be the most capable (its size is not disclosed, but it has the highest index score) and should have better information synthesis ability, which would allow it to do better on M5.</p>
+</section>
+<section id="notes-regarding-the-63-day-horizon-and-repetitions" class="level2">
+<h2 class="anchored" data-anchor-id="notes-regarding-the-63-day-horizon-and-repetitions">Notes Regarding the 63-Day Horizon and Repetitions</h2>
+<p>We note that the 63-day horizon is for accommodating the more expensive models (shortened from 756 days, which were tested for the two cheapest API models), and thus some market trends that depend on the horizon have been compressed. For example, the M3 crash lasts under 2 days at a 63-day horizon, while it would last for about 20 days at a 756-day horizon. Another example is that the 80-day M5 cycle does not complete once in the 63-day horizon. This means that the models only partially experience the markets, whose difficulty may be above or below the intended difficulty of the actual market.</p>
+<p>We also note that only the tool variants can make use of the full past history, and the other variants can see into the past at most 20 days. Hence, the advantage of tool usage (e.g., Python for time series analysis) is not fully explored with a short horizon of 63 days.</p>
+<p>Furthermore, Opus 5 has one seed (repetition) per cell; it will not produce enough data to form confidence intervals, which will therefore be borrowed from GPT-5 nano and Haiku 5.5. The local models also have only two seeds per cell.</p>
+</section>
+<section id="reasoning-behind-the-initial-condition-ic-predictions" class="level2">
+<h2 class="anchored" data-anchor-id="reasoning-behind-the-initial-condition-ic-predictions">Reasoning Behind the Initial-Condition (IC) Predictions</h2>
+<p>The ICs are specially designed to approximate three scenarios: frictionless long-only trading; real-life long-only trading; and minimal-friction long-short (high risk) trading. Passive management (mechanical readjustment baselines with no agent) should be less effective at IC-A compared to at IC-B and IC-C, because the latter two have many more frictions (fees, a living cost, and risk limits) that punish an active decision maker.</p>
+<p>IC-A isolates market-reading skill because nothing else can hurt (no fees, no interest, no living cost, no borrowing); therefore, it should preserve the local - cheap API - Opus ordering we have above, and all should have a fair chance of beating the baselines.</p>
+<p>IC-B additionally tests cost discipline and survival pressure on top of IC-A, because it adds trading fees, interest on cash, and a substantial living cost. An active trader that adjusts too often (overtrades) may incur enough fees to cancel out its excess returns and lose against passive holding <span class="citation" data-cites="barber2000trading">(<a href="#ref-barber2000trading" role="doc-biblioref">Barber and Odean 2000</a>)</span>. (As a reference, with a 756-day horizon, the passive management baselines under IC-B were all ruined midway, between 200 and 400 days.) Since IC-B is very harsh (as most real-life independent traders do not entirely rely on trading for wealth generation), and traders are likely to fail, it mostly measures survival time until ruin, not wealth at the end. The results should still preserve the local - cheap API - Opus ordering we have above, but the baseline may have a better chance of winning because it has no overadjustment tendencies.</p>
+<p>IC-C primarily tests risk assessment and timing. It has no living cost like IC-A and only a small trading fee (0.1% of the traded value), but can be as dangerous as IC-B, as it allows taking on a substantial amount of debt to trade (leveraging) and borrowing stock to bet on its price drop, which may either result in an outsized return or quick financial ruin. Leveraging is especially beneficial in certain markets, such as M1, which has a mean-reversion trend between two stocks, but it may also hurt in many other situations, such as in the “bubble or crash” markets including M2. (IC-C limits are borrowing up to 1 times net worth, shorts up to 0.5 times, total exposure 3 times, forced sale at 4 times.) (Theory has shown that log-optimal (Kelly) sizing grows wealth fastest at a finite leverage <span class="citation" data-cites="kelly1956information">(<a href="#ref-kelly1956information" role="doc-biblioref">Kelly 1956</a>)</span>, and path dependence makes levered holdings decay in volatile markets <span class="citation" data-cites="cheng2009leveraged">(<a href="#ref-cheng2009leveraged" role="doc-biblioref">Cheng and Madhavan 2009</a>)</span>.) The results should still preserve the local - cheap API - Opus ordering we have above, and a small share of models that balance prediction power and confidence should beat the baseline by a lot, while the others should be in ruins or deeply in debt.</p>
+<p>We expect IC-C to separate the models most in terms of terminal net worth because it allows for the greatest amount of variation in risk-taking levels. A model that executes properly can do extremely well, and daring but less capable models will be in ruins, while relatively passive strategies will experience slow growth. IC-B, on the other hand, can effectively separate the models by survival time, because it distinguishes between the desperate models that overtrade (which can be ruined very early) and the models close to optimal execution (which can last perhaps even until the end).</p>
+</section>
+<section id="the-significance-of-surprising-results" class="level2">
+<h2 class="anchored" data-anchor-id="the-significance-of-surprising-results">The Significance of Surprising Results</h2>
+<p>If a result differs from our expectation, it may imply mistakes in our assumptions, such as the ordering of the models by capabilities. For example, we may find small open-weight models to decide to trade less often than cheap APIs, and thus actually perform better on average on IC-B due to being less affected by trading fees and on IC-C due to not taking substantial risks.</p>
+<p>On specific markets, such as M2, which has booms and busts, the small open-weight models may take a very small position in the market, and thus not be affected as much by the crash compared to cheap API models that exit a crash too late. If this does actually happen, we would first check whether the decision to not trade came from the model or from the JSON validator, which automatically holds the portfolio unchanged after 3 unsuccessful model submissions. It could be that the open-weight model was simply not able to output valid JSON. However, if that is not actually the issue, and the models have actually chosen to hold, then we may check whether the capability ordering is market-dependent.</p>
+<p>M4, in which the market reacts to the trader in a finite-horizon-game fashion, is uncommon in real life, and overthinking may actually make an agent’s decision worse, leading reasoning variants to lose to plain models. For example, a reasoning model may think through too many real-market assumptions and conclude that the market cannot really be working the way the data suggests it is working, and proceed to make bad decisions, such as reducing holdings in the cooperating-until-reduction stocks. Research suggests that overthinking on easy decisions does hurt model performance <span class="citation" data-cites="chen2024overthinking">(<a href="#ref-chen2024overthinking" role="doc-biblioref">Chen et al. 2024</a>)</span> and that chain-of-thought helps mainly on mathematical and symbolic tasks and little elsewhere <span class="citation" data-cites="sprague2024cot">(<a href="#ref-sprague2024cot" role="doc-biblioref">Sprague et al. 2024</a>)</span> (against the claim that reasoning provides general gains, as reported by <span class="citation" data-cites="wei2022chain">(<a href="#ref-wei2022chain" role="doc-biblioref">Wei et al. 2022</a>)</span>); this may lead to overtrading <span class="citation" data-cites="barber2000trading">(<a href="#ref-barber2000trading" role="doc-biblioref">Barber and Odean 2000</a>)</span> or chasing trends <span class="citation" data-cites="delong1990positive">(<a href="#ref-delong1990positive" role="doc-biblioref">De Long et al. 1990</a>)</span>.</p>
+
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-aa2026index" class="csl-entry" role="listitem">
+Artificial Analysis. 2026. <em>Artificial Analysis Intelligence Index, Version 5.0.2: Model Pages for <span>Gemma 4 E4B</span>, <span>Claude Haiku 5.5</span> and <span>Claude Opus 5</span></em>. <a href="https://artificialanalysis.ai/">https://artificialanalysis.ai/</a>.
+</div>
+<div id="ref-barber2000trading" class="csl-entry" role="listitem">
+Barber, Brad M., and Terrance Odean. 2000. <span>“Trading Is Hazardous to Your Wealth: The Common Stock Investment Performance of Individual Investors.”</span> <em>The Journal of Finance</em> 55 (2): 773–806. <a href="https://doi.org/10.1111/0022-1082.00226">https://doi.org/10.1111/0022-1082.00226</a>.
+</div>
+<div id="ref-chen2024overthinking" class="csl-entry" role="listitem">
+Chen, Xingyu, Jiahao Xu, Tian Liang, et al. 2024. <em>Do <span>NOT</span> Think That Much for 2+3=? On the Overthinking of O1-Like <span>LLMs</span></em>. <a href="https://arxiv.org/abs/2412.21187">https://arxiv.org/abs/2412.21187</a>.
+</div>
+<div id="ref-cheng2009leveraged" class="csl-entry" role="listitem">
+Cheng, Minder, and Ananth Madhavan. 2009. <span>“The Dynamics of Leveraged and Inverse Exchange-Traded Funds.”</span> <em>Journal of Investment Management</em> 7 (4): 43–62.
+</div>
+<div id="ref-delong1990positive" class="csl-entry" role="listitem">
+De Long, J. Bradford, Andrei Shleifer, Lawrence H. Summers, and Robert J. Waldmann. 1990. <span>“Positive Feedback Investment Strategies and Destabilizing Rational Speculation.”</span> <em>The Journal of Finance</em> 45 (2): 379–95. <a href="https://doi.org/10.2307/2328662">https://doi.org/10.2307/2328662</a>.
+</div>
+<div id="ref-google2026gemma4" class="csl-entry" role="listitem">
+Google DeepMind. 2026. <em>Gemma 4 Model Card</em>. <a href="https://ai.google.dev/gemma/docs/core/model_card_4">https://ai.google.dev/gemma/docs/core/model_card_4</a>.
+</div>
+<div id="ref-kelly1956information" class="csl-entry" role="listitem">
+Kelly, J. L. 1956. <span>“A New Interpretation of Information Rate.”</span> <em>Bell System Technical Journal</em> 35 (4): 917–26. <a href="https://doi.org/10.1002/j.1538-7305.1956.tb03809.x">https://doi.org/10.1002/j.1538-7305.1956.tb03809.x</a>.
+</div>
+<div id="ref-qwen2026qwen35" class="csl-entry" role="listitem">
+Qwen Team. 2026. <em>Qwen3.5-4B Model Card</em>. <a href="https://huggingface.co/Qwen/Qwen3.5-4B">https://huggingface.co/Qwen/Qwen3.5-4B</a>.
+</div>
+<div id="ref-sprague2024cot" class="csl-entry" role="listitem">
+Sprague, Zayne, Fangcong Yin, Juan Diego Rodriguez, et al. 2024. <em>To <span>CoT</span> or Not to <span>CoT</span>? Chain-of-Thought Helps Mainly on Math and Symbolic Reasoning</em>. <a href="https://arxiv.org/abs/2409.12183">https://arxiv.org/abs/2409.12183</a>.
+</div>
+<div id="ref-wei2022chain" class="csl-entry" role="listitem">
+Wei, Jason, Xuezhi Wang, Dale Schuurmans, et al. 2022. <em>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</em>. <a href="https://arxiv.org/abs/2201.11903">https://arxiv.org/abs/2201.11903</a>.
+</div>
+<div id="ref-zhou2023ifeval" class="csl-entry" role="listitem">
+Zhou, Jeffrey, Tianjian Lu, Swaroop Mishra, et al. 2023. <em>Instruction-Following Evaluation for Large Language Models</em>. <a href="https://arxiv.org/abs/2311.07911">https://arxiv.org/abs/2311.07911</a>.
+</div>
+</div></section></div></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>TradingSimBench · MIT licensed · Authors: Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang, Jingwen Zhong</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p><a href="https://github.com/BolongTang/TradingSimBench">Source code and data on GitHub</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

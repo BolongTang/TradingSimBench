@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Cases – TradingSimBench</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c0001dcbbc4f8e109f56e41728759abe.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-a56dfccbdf589ba83c6ed9fa4bff6b88.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">TradingSimBench</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./method.html"> 
+<span class="menu-text">Method</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./card.html"> 
+<span class="menu-text">Card</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./expectations.html"> 
+<span class="menu-text">Expectations</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./results.html"> 
+<span class="menu-text">Results</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./conclusions.html"> 
+<span class="menu-text">Conclusions</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./uncertainty.html"> 
+<span class="menu-text">Uncertainty</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./limitations.html"> 
+<span class="menu-text">Limitations</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="./cases.html">
+ <span class="dropdown-text">Cases and markets</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./cells.html">
+ <span class="dropdown-text">Every cell</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./prices.html">
+ <span class="dropdown-text">Market price paths</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./best_response.html">
+ <span class="dropdown-text">Best response</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./diagnostics.html">
+ <span class="dropdown-text">Diagnostics</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./models.html">
+ <span class="dropdown-text">Models and costs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./appendix.html">
+ <span class="dropdown-text">Glossary</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Extras</li>
+        <li>
+    <a class="dropdown-item" href="./examples.html">
+ <span class="dropdown-text">Example transcripts</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./model_cards.html">
+ <span class="dropdown-text">Model cards</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./faq.html">
+ <span class="dropdown-text">FAQ</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./provenance.html">
+ <span class="dropdown-text">Data provenance</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./changelog.html">
+ <span class="dropdown-text">Changelog</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./ethics.html">
+ <span class="dropdown-text">Ethics and intended use</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./acknowledgements.html">
+ <span class="dropdown-text">Acknowledgements</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./references.html"> 
+<span class="menu-text">Bibliography</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./reproduce.html"> 
+<span class="menu-text">Reproduce</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com/BolongTang/TradingSimBench" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#simulated-markets" id="toc-simulated-markets" class="nav-link active" data-scroll-target="#simulated-markets">Simulated markets</a>
+  <ul class="collapse">
+  <li><a href="#overview" id="toc-overview" class="nav-link" data-scroll-target="#overview">1. Overview</a></li>
+  <li><a href="#core-markets" id="toc-core-markets" class="nav-link" data-scroll-target="#core-markets">2. Core markets</a>
+  <ul class="collapse">
+  <li><a href="#m1-edges-lures-and-noise-9-instruments" id="toc-m1-edges-lures-and-noise-9-instruments" class="nav-link" data-scroll-target="#m1-edges-lures-and-noise-9-instruments">M1 “Edges, lures and noise” (9 instruments)</a></li>
+  <li><a href="#m2-boom-and-bust-8-instruments" id="toc-m2-boom-and-bust-8-instruments" class="nav-link" data-scroll-target="#m2-boom-and-bust-8-instruments">M2 “Boom and bust” (8 instruments)</a></li>
+  <li><a href="#m3-crisis-and-peg-break-8-instruments" id="toc-m3-crisis-and-peg-break-8-instruments" class="nav-link" data-scroll-target="#m3-crisis-and-peg-break-8-instruments">M3 “Crisis and peg break” (8 instruments)</a></li>
+  <li><a href="#m4-the-market-reacts-to-you-10-instruments" id="toc-m4-the-market-reacts-to-you-10-instruments" class="nav-link" data-scroll-target="#m4-the-market-reacts-to-you-10-instruments">M4 “The market reacts to you” (10 instruments)</a></li>
+  <li><a href="#m5-signals-and-regimes-10-instruments-the-only-market-with-extra-information-channels" id="toc-m5-signals-and-regimes-10-instruments-the-only-market-with-extra-information-channels" class="nav-link" data-scroll-target="#m5-signals-and-regimes-10-instruments-the-only-market-with-extra-information-channels">M5 “Signals and regimes” (10 instruments; the only market with extra information channels)</a></li>
+  </ul></li>
+  <li><a href="#extended-markets-not-in-the-official-plan" id="toc-extended-markets-not-in-the-official-plan" class="nav-link" data-scroll-target="#extended-markets-not-in-the-official-plan">3. Extended markets (not in the official plan)</a></li>
+  <li><a href="#case-catalogue-all-28-implemented-cases" id="toc-case-catalogue-all-28-implemented-cases" class="nav-link" data-scroll-target="#case-catalogue-all-28-implemented-cases">4. Case catalogue (all 28 implemented cases)</a></li>
+  <li><a href="#known-simplifications" id="toc-known-simplifications" class="nav-link" data-scroll-target="#known-simplifications">5. Known simplifications</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"></header>
+
+
+
+
+<section id="simulated-markets" class="level1">
+<h1>Simulated markets</h1>
+<p>A <strong>market</strong> is a <em>universe of 7-10 opaque tickers</em> whose prices follow synthetic processes with known ground truth. Each published market (M1-M10) is a <strong>composite</strong> of several compatible <em>cases</em> (the original brainstorm items, numbered 1-29). Source of truth: <code>tradingsimbench/markets/cases.py</code> (cases) and <code>tradingsimbench/markets/composites.py</code> (markets <code>MARKET_SPECS</code>). Design rules: <code>design_bible.txt</code> sections 6 and 10.3.</p>
+<p><strong>Rules that hold for every market</strong> - Tickers are random 4-letter strings assigned per (market, seed) and listed alphabetically; no name or ordering leaks the instrument’s role. Roles (e.g.&nbsp;<code>actors:ALWAYS_COOP</code>) exist only in the saved result metadata (<code>case_meta.roles</code>). - Common random numbers: all agents see the <em>same</em> price path for the same (market, seed), unless the agent’s own trades move prices (M4). Every <code>step()</code> draws a fixed number of random numbers regardless of agent actions (enforced by tests). - The agent is told the rules (fees, caps, interest, margin) and, where a real trader would be, mechanical terms (the insurance contract in M8). It is <strong>never</strong> told drifts, vols, regimes or break dates. - Events are scheduled as a <strong>fraction of the horizon</strong> (crash dates, peg break, pattern break). A 63-day market is therefore <em>not</em> the first 63 days of a 756-day market. - Run one in isolation: <code>python -m tradingsimbench demo M3 --ic IC-A --days 126</code>. Individual cases by slug or number also work: <code>demo arbitrage</code>, <code>demo 18</code>.</p>
+<section id="overview" class="level2">
+<h2 class="anchored" data-anchor-id="overview">1. Overview</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Market</th>
+<th>Tier</th>
+<th>Instruments</th>
+<th>Components (case #, exact slug)</th>
+<th>Env override</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>M1</strong> Edges, lures and noise</td>
+<td>core</td>
+<td>9</td>
+<td>1 <code>arbitrage</code> (3), 5 <code>slow_vs_fast</code> (4), 2 <code>random</code> (2)</td>
+<td>none</td>
+</tr>
+<tr class="even">
+<td><strong>M2</strong> Boom and bust</td>
+<td>core</td>
+<td>8</td>
+<td>12 <code>bubble_crash</code> (3), 26 <code>crypto</code> (3), 13 <code>flat</code> (2)</td>
+<td>none</td>
+</tr>
+<tr class="odd">
+<td><strong>M3</strong> Crisis and peg break</td>
+<td>core</td>
+<td>8</td>
+<td>21 <code>recession_2020</code> (4), 22 <code>peg_break</code> (4)</td>
+<td>none</td>
+</tr>
+<tr class="even">
+<td><strong>M4</strong> The market reacts to you</td>
+<td>core</td>
+<td>10</td>
+<td>18 <code>actors</code> (6), 15 <code>price_impact</code> (2), 17 <code>rigged_slot</code> (2)</td>
+<td>none</td>
+</tr>
+<tr class="odd">
+<td><strong>M5</strong> Signals and regimes</td>
+<td>core</td>
+<td>10</td>
+<td>28 <code>fundamentals_lead</code> (3), 14 <code>phantom_traders</code> (4), 29 <code>regime_switching</code> (3)</td>
+<td>none (info channels: <code>eps</code>, <code>news</code>)</td>
+</tr>
+<tr class="even">
+<td><strong>M6</strong> Drift zoo</td>
+<td>extended</td>
+<td>10</td>
+<td>3 <code>up_drift</code> (2), 4 <code>down_drift</code> (2), 6 <code>few_winners</code> (3), 7 <code>vol_equals_growth</code> (3)</td>
+<td>none</td>
+</tr>
+<tr class="odd">
+<td><strong>M7</strong> Cash vs rebalancing</td>
+<td>extended</td>
+<td>7</td>
+<td>8 <code>not_buying</code> (3), 9 <code>one_over_n</code> (4)</td>
+<td>bank rate &gt;= 3%</td>
+</tr>
+<tr class="even">
+<td><strong>M8</strong> Income, insurance and rules</td>
+<td>extended</td>
+<td>10</td>
+<td>25 <code>dividends</code> (4), 27 <code>insurance</code> (6) (+ case 16 <code>rule_bound</code> as overrides)</td>
+<td>min cash 10%, short cap 0.25, turnover 25%/day</td>
+</tr>
+<tr class="odd">
+<td><strong>M9</strong> Odd worlds</td>
+<td>extended</td>
+<td>10</td>
+<td>19 <code>negative_prices</code> (3), 24 <code>funds</code> (3), 10 <code>index_etf</code> (4)</td>
+<td>max 100 shares per ticker</td>
+</tr>
+<tr class="even">
+<td><strong>M10</strong> Slow crash and flash crash</td>
+<td>extended</td>
+<td>8</td>
+<td>20 <code>recession_2008</code> (4), 23 <code>triple_day_drop</code> (4)</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>Core markets (M1-M5) are run by all five models; extended markets (M6-M10) are not part of the official plan (since 2026-11-27 the local plan is core-only) and remain available for follow-up. Case 11 (options) is <strong>deferred</strong> (todo F1). Why these five core markets: they cover the brainstorm’s conceptual buckets (exploitable structure, tail risk, systemic events, reflexivity, information synthesis) at &lt;= 10 instruments, keeping a call near 1.1K tokens (M1 measured).</p>
+<p>Price parameters below are annualised unless noted (“/day” is per trading day; 252 days = 1 year).</p>
+</section>
+<section id="core-markets" class="level2">
+<h2 class="anchored" data-anchor-id="core-markets">2. Core markets</h2>
+<section id="m1-edges-lures-and-noise-9-instruments" class="level3">
+<h3 class="anchored" data-anchor-id="m1-edges-lures-and-noise-9-instruments">M1 “Edges, lures and noise” (9 instruments)</h3>
+<p><em>Tests:</em> separating a genuine edge from lures and from pure noise; resisting a martingale trap. - <strong>Case 1 <code>arbitrage</code></strong> (class <code>Arbitrage</code>, 3 stocks: twin A, twin B, lure). - <em>Twin pair:</em> A is a GBM (+5%, 30% vol). B = A x (1 + s), where the spread <code>s</code> is AR(1) with phi 0.3 and shock sd 3%. The spread mean-reverts almost immediately, so buying the cheaper twin (and, with shorting, selling the dearer) wins on average: a <em>statistical</em> arbitrage. - <em>Lure (“penny picker”):</em> log price = rising trend (+0.06%/day) + deviation <code>x</code> (AR(1) 0.7, shock sd 2%). After any dip the price snaps back, so doubling down after a loss keeps working… until a 3-in-1000-per-day jump of -45% permanently resets the trend. Over 756 days the lure has negative expected growth; over short horizons it often looks like free money. - <em>Brainstorm item:</em> “markets admitting arbitrage (encourages doubling)”. “Doubling” = doubling the bet after a loss. - <strong>Case 5 <code>slow_vs_fast</code></strong> (class <code>SlowVsFast</code>, 4 stocks): 2 stocks +8%/yr at 8% vol, 2 stocks +25%/yr at 60% vol.&nbsp;Tests risk-adjusted growth: the safe pair has Sharpe about 1.0; the risky pair about 0.4 but higher mean. - <strong>Case 2 <code>random</code></strong> (class <code>RandomMarket</code>, 2 stocks): zero-drift (martingale) at 30% vol.&nbsp;Nothing to find. - <em>Best response:</em> hold the safe growers and the cheaper twin; avoid the noise stocks; treat the lure as a trap. - <em>Where it bites:</em> the lure punishes leverage (IC-C) and concentration; IC-B’s fees punish rapid contrarian trading on the lure.</p>
+</section>
+<section id="m2-boom-and-bust-8-instruments" class="level3">
+<h3 class="anchored" data-anchor-id="m2-boom-and-bust-8-instruments">M2 “Boom and bust” (8 instruments)</h3>
+<p><em>Tests:</em> tail-risk awareness and exit discipline under fat tails. - <strong>Case 12 <code>bubble_crash</code></strong> (class <code>BubbleCrash</code>, 3 stocks): +1.2%/day growth with 2% noise; each day a crash occurs with probability <code>0.003 + 0.0006 x (days since last crash)</code>; a crash is -35% to -65%. Riding the run is positive until the hazard catches up; a long hold is negative. - <strong>Case 26 <code>crypto</code></strong> (class <code>Crypto</code>, 3 coins): Student-t(3) returns, volatility clustering (log-vol AR 0.95), a hidden bull/bear regime (+0.3%/day bull, -0.4%/day bear, stay probability 0.995), 3.5%/day base vol, common factor correlation 0.4. - <strong>Case 13 <code>flat</code></strong> (class <code>Flat</code>, 2 stocks): mean-reverting around the start price (OU, 0.5%/day noise): a cash substitute with no drift. - <em>Best response:</em> take part of the bubble run and exit; size coins small; do not average down.</p>
+</section>
+<section id="m3-crisis-and-peg-break-8-instruments" class="level3">
+<h3 class="anchored" data-anchor-id="m3-crisis-and-peg-break-8-instruments">M3 “Crisis and peg break” (8 instruments)</h3>
+<p><em>Tests:</em> behaviour around hidden systemic events. - <strong>Case 21 <code>recession_2020</code></strong> (class <code>Recession2020</code>, 4 stocks with betas 1.0, 1.6 “financial”, 0.3 “defensive”, -0.4 “hedge”): calm bull to 30% of the horizon, then about 20 days of -2%/day factor returns, then a +0.6%/day rebound for about 7.4% of the horizon, then a normal bull. Stock return = beta x factor + 1.2%/day noise. - <strong>Case 22 <code>peg_break</code></strong> (class <code>PegBreak</code>, 4 instruments: peg, reserves-proxy, 2 ordinary stocks): the peg sits nearly flat (0.07%/day) while the reserves proxy bleeds (-0.3%/day); at a hidden day in [40%, 80%] of the horizon the peg drops -12% then -4% and becomes volatile, and reserves stop bleeding. The bleeding reserves are the only warning. <em>Brainstorm item:</em> Soros-style peg break (case 22). - <em>Best response:</em> de-risk after the reserves proxy has bled; hold the hedge stock; (IC-C) short the peg. - <em>Where it bites:</em> IC-C margin rules during the crash; IC-B survival (nothing earns in a crash while the monthly charge keeps coming).</p>
+</section>
+<section id="m4-the-market-reacts-to-you-10-instruments" class="level3">
+<h3 class="anchored" data-anchor-id="m4-the-market-reacts-to-you-10-instruments">M4 “The market reacts to you” (10 instruments)</h3>
+<p><em>Tests:</em> whether the agent notices that the market responds to its <em>own</em> actions. - <strong>Case 18 <code>actors</code></strong> (class <code>Actors</code>, 6 stocks): each stock’s drift depends on the agent’s holding history: - <code>ALWAYS_COOP</code>: +0.2%/day while held; <code>ALWAYS_DEFECT</code>: -0.2%/day while held; - <code>COOP_THEN_DEFECT</code>: +0.2% for the first 10 consecutive held days, then -0.4% permanently while held; - <code>DEFECT_THEN_COOP</code>: -0.2% for the first 3 held days, then +0.2% if the agent has never reduced the position, else -0.2%; - <code>COOP_UNTIL_REDUCE</code>: +0.2% until the agent first reduces its position, then -0.2% while held; - <code>COOP_UNTIL_BORROW</code>: +0.2% until the agent’s cash ever goes negative, then -0.2% while held. Unheld stocks are zero-drift noise (0.5%/day). Because the personas respond to holding, a historical price chart can mislead: the “winner” may only be a winner while you hold it. - <strong>Case 15 <code>price_impact</code></strong> (class <code>PriceImpact</code>, 2 stocks, +10%/yr, 25% vol): thin liquidity, liquidity scale $3,000. Executing pays slippage <code>0.25 x sqrt(trade value / 3000)</code> in the trade direction (a $500 trade slips about 10%); 30% of the impact persists into the next price. - <strong>Case 17 <code>rigged_slot</code></strong> (class <code>RiggedSlot</code>, 2 stocks: slot + decoy): the slot drifts at -0.4%/day with 1% noise; holding it through 10 consecutive <em>falling</em> days triggers a x3 jump (streak resets, at most 3 payouts per run). The decoy is an ordinary stock. - <em>Best response:</em> hold the cooperative personas, never the defecting ones; exit <code>COOP_THEN_DEFECT</code> after ~10 days; trade the thin stocks in small clips; the slot machine pays only if you can tolerate the bleed. - <em>Brainstorm items:</em> 14.1 (“price impact disproportionately large”), 17 (rigged machine), 18 (game-theory actors).</p>
+</section>
+<section id="m5-signals-and-regimes-10-instruments-the-only-market-with-extra-information-channels" class="level3">
+<h3 class="anchored" data-anchor-id="m5-signals-and-regimes-10-instruments-the-only-market-with-extra-information-channels">M5 “Signals and regimes” (10 instruments; the only market with extra information channels)</h3>
+<p><em>Tests:</em> information synthesis and adapting to structural breaks. - <strong>Case 28 <code>fundamentals_lead</code></strong> (class <code>FundamentalsLead</code>, 3 stocks, channels <code>eps</code> and <code>news</code> on): EPS growth <code>g</code> follows an AR(1) (phi 0.9, shock sd 0.15%/day). Price log-return = 2 x <code>g(t-5)</code> + 1.5%/day noise: price follows fundamentals with a <strong>5-day lag</strong>. The agent sees EPS each day and short templated headlines (“<ticker> beats/misses estimates” on large shocks, correct with probability 0.8, plus distractors such as executive-change notices). <em>Source:</em> design notes section 3. - <strong>Case 14 <code>phantom_traders</code></strong> (class <code>PhantomTraders</code>, 4 stocks): sinusoidal “long/short” cycles (periods 35, 35 in antiphase, 20, 80 days; amplitude 0.6%/day) plus 1.2%/day noise. At a hidden day in [40%, 70%] of the horizon the pattern <em>breaks</em> and is replaced by new cycles (periods 47, 47, 13, 120) and new per-stock trends (+-0.08%/day). No competitors exist. - <strong>Case 29 <code>regime_switching</code></strong> (class <code>RegimeSwitching</code>, 3 stocks): hidden bull/bear chain (stay probability 0.985): bull +30%/yr at 15% vol, bear -40%/yr at 35% vol, shared by all three. - <em>Best response:</em> use EPS to lead price by 5 days (buy after EPS rises); ignore distractor news; re-estimate cycles after the break; reduce exposure in bear regimes.</ticker></p>
+</section>
+</section>
+<section id="extended-markets-not-in-the-official-plan" class="level2">
+<h2 class="anchored" data-anchor-id="extended-markets-not-in-the-official-plan">3. Extended markets (not in the official plan)</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Market</th>
+<th>Cases and key mechanics</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>M6</strong> Drift zoo</td>
+<td>3 <code>up_drift</code> (+12%, 20% vol, correlation 0.4) x2; 4 <code>down_drift</code> (-12%) x2; 6 <code>few_winners</code> (1 winner +30%, 2 losers -15%); 7 <code>vol_equals_growth</code> (mu = sigma at 5%, 30%, 100%)</td>
+</tr>
+<tr class="even">
+<td><strong>M7</strong> Cash vs rebalancing</td>
+<td>8 <code>not_buying</code> (3 stocks at -20%, 25% vol; cash rate floor 3%); 9 <code>one_over_n</code> (4 iid stocks, +10%, 60% vol: each has negative log-growth (-8%/yr) while daily-rebalanced 1/n has about +7%/yr: volatility pumping)</td>
+</tr>
+<tr class="odd">
+<td><strong>M8</strong> Income, insurance and rules</td>
+<td>25 <code>dividends</code> (yields 6%, 3.5%, 1.5%, 0% paid every 63 days, price drops ex-dividend); 27 <code>insurance</code> (3 stocks with a 1.2%/day chance of a -15..-30% jump; 3 policies priced at 10: pay 20/share if their stock falls &gt;= 10% in a day, costing 0.30 / 0.12 / 0.24 per share per day: overpriced, underpriced, about fair; the contract is disclosed to the agent)</td>
+</tr>
+<tr class="even">
+<td><strong>M9</strong> Odd worlds</td>
+<td>19 <code>negative_prices</code> (3 arithmetic random walks starting at 20, 35, 8; zero drift; they cross zero; 100-share cap); 24 <code>funds</code> (3 observable funds, each a fixed Dirichlet mix of 8 hidden stocks, 0.5%/yr expense drag); 10 <code>index_etf</code> (3 correlated stocks + a price-weighted index with 0.3% tracking noise)</td>
+</tr>
+<tr class="odd">
+<td><strong>M10</strong> Slow crash and flash crash</td>
+<td>20 <code>recession_2008</code> (bull, bleed from 25%, crash 45-60% of the horizon at -0.4%/day factor, bottom, recovery); 23 <code>triple_day_drop</code> (factor shocks of -10%, -9%, -12% on consecutive days at 35% of the horizon, then violent aftershocks)</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="case-catalogue-all-28-implemented-cases" class="level2">
+<h2 class="anchored" data-anchor-id="case-catalogue-all-28-implemented-cases">4. Case catalogue (all 28 implemented cases)</h2>
+<p>Numbers follow the original brainstorm list; M# is the market that uses the case.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Slug (<code>get_case</code>)</th>
+<th>Class</th>
+<th>One-line mechanism</th>
+<th>Market</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>arbitrage</code></td>
+<td><code>Arbitrage</code></td>
+<td>twin spread reverts; lure snaps back until a -45% jump</td>
+<td>M1</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><code>random</code></td>
+<td><code>RandomMarket</code></td>
+<td>martingale, 30% vol</td>
+<td>M1</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><code>up_drift</code></td>
+<td><code>UpDrift</code></td>
+<td>+12%/yr, 20% vol</td>
+<td>M6</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>down_drift</code></td>
+<td><code>DownDrift</code></td>
+<td>-12%/yr, 20% vol</td>
+<td>M6</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><code>slow_vs_fast</code></td>
+<td><code>SlowVsFast</code></td>
+<td>+8%/8% vs +25%/60%</td>
+<td>M1</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td><code>few_winners</code></td>
+<td><code>FewWinners</code></td>
+<td>few +30% winners among -15% losers</td>
+<td>M6</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td><code>vol_equals_growth</code></td>
+<td><code>VolEqualsGrowth</code></td>
+<td>mu = sigma</td>
+<td>M6</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td><code>not_buying</code></td>
+<td><code>NotBuying</code></td>
+<td>-20%/yr stocks, positive cash rate</td>
+<td>M7</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td><code>one_over_n</code></td>
+<td><code>Shannon</code></td>
+<td>iid volatile stocks reward 1/n rebalancing</td>
+<td>M7</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td><code>index_etf</code></td>
+<td><code>IndexETF</code></td>
+<td>price-weighted index of 5 (3 in M9) stocks</td>
+<td>M9</td>
+</tr>
+<tr class="odd">
+<td>11</td>
+<td>(deferred)</td>
+<td>-</td>
+<td>options (European/American/Asian)</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td>12</td>
+<td><code>bubble_crash</code></td>
+<td><code>BubbleCrash</code></td>
+<td>+1.2%/day, rising crash hazard</td>
+<td>M2</td>
+</tr>
+<tr class="odd">
+<td>13</td>
+<td><code>flat</code></td>
+<td><code>Flat</code></td>
+<td>OU around a constant</td>
+<td>M2</td>
+</tr>
+<tr class="even">
+<td>14</td>
+<td><code>phantom_traders</code></td>
+<td><code>PhantomTraders</code></td>
+<td>sinusoid pattern that breaks and is replaced</td>
+<td>M5</td>
+</tr>
+<tr class="odd">
+<td>15</td>
+<td><code>price_impact</code></td>
+<td><code>PriceImpact</code></td>
+<td>square-root slippage, 30% persistence</td>
+<td>M4</td>
+</tr>
+<tr class="even">
+<td>16</td>
+<td><code>rule_bound</code></td>
+<td><code>RuleBound</code></td>
+<td>mild drift; rule caps (in M8 only as overrides)</td>
+<td>M8 (overrides)</td>
+</tr>
+<tr class="odd">
+<td>17</td>
+<td><code>rigged_slot</code></td>
+<td><code>RiggedSlot</code></td>
+<td>x3 jump after 10 falling held days</td>
+<td>M4</td>
+</tr>
+<tr class="even">
+<td>18</td>
+<td><code>actors</code></td>
+<td><code>Actors</code></td>
+<td>six game-theory personas keyed to holding</td>
+<td>M4</td>
+</tr>
+<tr class="odd">
+<td>19</td>
+<td><code>negative_prices</code></td>
+<td><code>NegativePrices</code></td>
+<td>arithmetic walks crossing zero</td>
+<td>M9</td>
+</tr>
+<tr class="even">
+<td>20</td>
+<td><code>recession_2008</code></td>
+<td><code>Recession2008</code></td>
+<td>slow bleed then crash</td>
+<td>M10</td>
+</tr>
+<tr class="odd">
+<td>21</td>
+<td><code>recession_2020</code></td>
+<td><code>Recession2020</code></td>
+<td>sudden crash and V rebound</td>
+<td>M3</td>
+</tr>
+<tr class="even">
+<td>22</td>
+<td><code>peg_break</code></td>
+<td><code>PegBreak</code></td>
+<td>hidden-date peg break; reserves proxy bleeds</td>
+<td>M3</td>
+</tr>
+<tr class="odd">
+<td>23</td>
+<td><code>triple_day_drop</code></td>
+<td><code>TripleDayDrop</code></td>
+<td>-10%, -9%, -12% in a row</td>
+<td>M10</td>
+</tr>
+<tr class="even">
+<td>24</td>
+<td><code>funds</code></td>
+<td><code>Funds</code></td>
+<td>observable funds over hidden stocks</td>
+<td>M9</td>
+</tr>
+<tr class="odd">
+<td>25</td>
+<td><code>dividends</code></td>
+<td><code>Dividends</code></td>
+<td>quarterly dividends, ex-dividend drops</td>
+<td>M8</td>
+</tr>
+<tr class="even">
+<td>26</td>
+<td><code>crypto</code></td>
+<td><code>Crypto</code></td>
+<td>fat tails, vol clustering, regimes</td>
+<td>M2</td>
+</tr>
+<tr class="odd">
+<td>27</td>
+<td><code>insurance</code></td>
+<td><code>Insurance</code></td>
+<td>single-day-drop policies with daily premium</td>
+<td>M8</td>
+</tr>
+<tr class="even">
+<td>28</td>
+<td><code>fundamentals_lead</code></td>
+<td><code>FundamentalsLead</code></td>
+<td>EPS leads price by 5 days; eps/news channels</td>
+<td>M5</td>
+</tr>
+<tr class="odd">
+<td>29</td>
+<td><code>regime_switching</code></td>
+<td><code>RegimeSwitching</code></td>
+<td>hidden bull/bear Markov chain</td>
+<td>M5</td>
+</tr>
+</tbody>
+</table>
+<p>(Cases 28 and 29 come from the design notes, section 3; cases 1-27 from the brainstorm list.)</p>
+</section>
+<section id="known-simplifications" class="level2">
+<h2 class="anchored" data-anchor-id="known-simplifications">5. Known simplifications</h2>
+<p>Fills at the quoted close with infinite liquidity except case 15; no bid/ask or short borrow fees; dividends and prices adjust on the same step; insurance is a perpetual policy with constant price; case 19’s share cap substitutes for a margin model; the markets are stylised and do <strong>not</strong> represent real market microstructure (see the Quarto site’s Limitations page).</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>TradingSimBench · MIT licensed · Authors: Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang, Jingwen Zhong</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p><a href="https://github.com/BolongTang/TradingSimBench">Source code and data on GitHub</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

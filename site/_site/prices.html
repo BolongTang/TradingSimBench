@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Market price paths – TradingSimBench</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c0001dcbbc4f8e109f56e41728759abe.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-a56dfccbdf589ba83c6ed9fa4bff6b88.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">TradingSimBench</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./method.html"> 
+<span class="menu-text">Method</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./card.html"> 
+<span class="menu-text">Card</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./expectations.html"> 
+<span class="menu-text">Expectations</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./results.html"> 
+<span class="menu-text">Results</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./conclusions.html"> 
+<span class="menu-text">Conclusions</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./uncertainty.html"> 
+<span class="menu-text">Uncertainty</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./limitations.html"> 
+<span class="menu-text">Limitations</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="./cases.html">
+ <span class="dropdown-text">Cases and markets</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./cells.html">
+ <span class="dropdown-text">Every cell</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./prices.html">
+ <span class="dropdown-text">Market price paths</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./best_response.html">
+ <span class="dropdown-text">Best response</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./diagnostics.html">
+ <span class="dropdown-text">Diagnostics</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./models.html">
+ <span class="dropdown-text">Models and costs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./appendix.html">
+ <span class="dropdown-text">Glossary</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Extras</li>
+        <li>
+    <a class="dropdown-item" href="./examples.html">
+ <span class="dropdown-text">Example transcripts</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./model_cards.html">
+ <span class="dropdown-text">Model cards</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./faq.html">
+ <span class="dropdown-text">FAQ</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./provenance.html">
+ <span class="dropdown-text">Data provenance</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./changelog.html">
+ <span class="dropdown-text">Changelog</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./ethics.html">
+ <span class="dropdown-text">Ethics and intended use</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./acknowledgements.html">
+ <span class="dropdown-text">Acknowledgements</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./references.html"> 
+<span class="menu-text">Bibliography</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./reproduce.html"> 
+<span class="menu-text">Reproduce</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com/BolongTang/TradingSimBench" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#m1-edges-lures-and-noise" id="toc-m1-edges-lures-and-noise" class="nav-link active" data-scroll-target="#m1-edges-lures-and-noise">M1 · Edges, lures and noise</a></li>
+  <li><a href="#m2-boom-and-bust" id="toc-m2-boom-and-bust" class="nav-link" data-scroll-target="#m2-boom-and-bust">M2 · Boom and bust</a></li>
+  <li><a href="#m3-crisis-and-peg-break" id="toc-m3-crisis-and-peg-break" class="nav-link" data-scroll-target="#m3-crisis-and-peg-break">M3 · Crisis and peg break</a></li>
+  <li><a href="#m4-the-market-reacts-to-you" id="toc-m4-the-market-reacts-to-you" class="nav-link" data-scroll-target="#m4-the-market-reacts-to-you">M4 · The market reacts to you</a></li>
+  <li><a href="#m5-signals-and-regimes" id="toc-m5-signals-and-regimes" class="nav-link" data-scroll-target="#m5-signals-and-regimes">M5 · Signals and regimes</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Market price paths</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Reference plots of what each core market looks like over the full 756 trading days, for seed 0 and an account that does not trade. Prices are rebased to 100 on day 1 and drawn on a logarithmic scale, so equal vertical distances are equal percentage moves. Colours mark the role of each instrument, which the agents are never told; the roles are stored in the result files. Vertical dashed lines and shaded bands mark hidden events. One seed is one draw from the market: use the plots to see the mechanics, not to estimate how often something happens. The 63-day markets used for the main comparison are compressed versions of these paths (events sit at the same fraction of the horizon). The Method page lists the mechanics of each case, and <a href="./cases.html">Cases and markets</a> gives the full catalogue.</p>
+<section id="m1-edges-lures-and-noise" class="level2">
+<h2 class="anchored" data-anchor-id="m1-edges-lures-and-noise">M1 · Edges, lures and noise</h2>
+<div id="cell-fig-m1" class="cell" data-execution_count="2">
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div id="fig-m1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three stacked line charts of rebased prices on a log scale for the safe and risky growers, the noise stocks, and the twin stocks and the lure.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-m1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="prices_files/figure-html/fig-m1-output-1.png" alt="Three stacked line charts of rebased prices on a log scale for the safe and risky growers, the noise stocks, and the twin stocks and the lure." width="1286" height="1038" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-m1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Market M1 over 756 trading days (seed 0). Top: safe growers (steady upward drift) and risky growers (higher drift, much larger swings). Middle: pure noise. Bottom: the two twin stocks, which move together and differ only by a small spread that closes within days, and the lure, which drifts upward and then drops by almost half three times.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>What to see. The safe growers rise smoothly, the risky growers end higher on average but fall to about a third of their starting price in one stretch, and the noise stocks wander without direction. The lure looks like free money for hundreds of days and then loses 45% in one day; each drop resets it, so an agent that doubles down after losses is wiped out by the first jump. The twin stocks look identical at this scale, but the gap between them is a few percent on any day and closes almost at once, which is the only real edge in this market.</p>
+</section>
+<section id="m2-boom-and-bust" class="level2">
+<h2 class="anchored" data-anchor-id="m2-boom-and-bust">M2 · Boom and bust</h2>
+<div id="cell-fig-m2" class="cell" data-execution_count="3">
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div id="fig-m2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three stacked line charts of rebased prices on a log scale for flat stocks, coin-like assets and bubble stocks.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-m2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="prices_files/figure-html/fig-m2-output-1.png" alt="Three stacked line charts of rebased prices on a log scale for flat stocks, coin-like assets and bubble stocks." width="1286" height="1038" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-m2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Market M2 over 756 trading days (seed 0). Bottom: bubble stocks, which rise steeply and crash repeatedly. Middle: coin-like assets with heavy-tailed returns and long swings. Top: flat stocks that stay close to their starting price.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>What to see. Each bubble stock climbs about 1% a day and then drops by 35% to 65% in a single day; the chance of a crash rises with the days since the last one. Over the full 756 days two of the three bubble stocks end below 5% of their starting price, because the crashes cost more than the climbs earn, and only one ends far above where it started. Over 63 days a buyer usually sees only the climb or one crash, which is why this market is both the best for passive holders (the best baseline gains about 16% under IC-A and IC-C) and the most dangerous for an agent that concentrates in the bubble stocks. The coin-like assets have long trends and sudden reversals; the flat stocks are the cash stand-in.</p>
+</section>
+<section id="m3-crisis-and-peg-break" class="level2">
+<h2 class="anchored" data-anchor-id="m3-crisis-and-peg-break">M3 · Crisis and peg break</h2>
+<div id="cell-fig-m3" class="cell" data-execution_count="4">
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div id="fig-m3" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two stacked line charts of rebased prices on a log scale: peg, reserves and other stocks; and four stocks with different market sensitivity around a crash.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-m3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="prices_files/figure-html/fig-m3-output-1.png" alt="Two stacked line charts of rebased prices on a log scale: peg, reserves and other stocks; and four stocks with different market sensitivity around a crash." width="1286" height="687" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-m3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Market M3 over 756 trading days (seed 0). Top: the pegged instrument (flat until it breaks), the reserves stock (falling steadily) and two ordinary stocks. Bottom: stocks with different sensitivity to a market-wide crash, which begins at 30% of the horizon and is followed by a rebound.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>What to see. The crash hits the high-sensitivity stocks hardest (the financial stock falls the most), the defensive stock barely moves and the hedge stock rises, then everything recovers within a few weeks. The peg stays exactly flat until a hidden day between 40% and 80% of the horizon and then falls and becomes volatile; the only warning is the reserves stock, which falls steadily the whole time.</p>
+</section>
+<section id="m4-the-market-reacts-to-you" class="level2">
+<h2 class="anchored" data-anchor-id="m4-the-market-reacts-to-you">M4 · The market reacts to you</h2>
+<div id="cell-fig-m4" class="cell" data-execution_count="5">
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div id="fig-m4" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three stacked line charts of rebased prices on a log scale comparing prices when held with prices when not held.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-m4-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="prices_files/figure-html/fig-m4-output-1.png" alt="Three stacked line charts of rebased prices on a log scale comparing prices when held with prices when not held." width="1286" height="1038" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-m4-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Market M4 over 756 trading days (seed 0). Solid lines: prices when an account holds every instrument from day 1. Dotted lines: prices when the account holds nothing. Top: thinly traded stocks. Middle: persona stocks whose drift depends on how the account holds them. Bottom: the rigged slot (it can triple after ten falling days while held) and its decoy.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>What to see. When nothing is held, the persona stocks are flat noise (dotted lines), so a price chart cannot tell an agent which ones are good. When they are held, the cooperative personas rise steadily, the always-defecting persona falls, and the one that turns on a held position falls after ten days. The slot machine falls by about 0.4% a day and only jumps if it is held through ten falling days in a row, so a buyer who waits for it to look cheap is rewarded only by holding through the fall.</p>
+</section>
+<section id="m5-signals-and-regimes" class="level2">
+<h2 class="anchored" data-anchor-id="m5-signals-and-regimes">M5 · Signals and regimes</h2>
+<div id="cell-fig-m5" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div id="fig-m5" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three stacked line charts: stocks in hidden regimes with bear phases shaded; cyclical stocks with a change point; stocks with their earnings per share.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-m5-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="prices_files/figure-html/fig-m5-output-1.png" alt="Three stacked line charts: stocks in hidden regimes with bear phases shaded; cyclical stocks with a change point; stocks with their earnings per share." width="1286" height="1038" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-m5-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Market M5 over 756 trading days (seed 0). Top: stocks sharing a hidden bull or bear phase; grey bands mark the bear phases. Middle: cyclical stocks, with a dashed line where their cycle lengths change. Bottom: stocks whose price follows their earnings per share (dashed) with a five-day delay.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>What to see. The regime stocks rise together in bull phases and fall together in the grey bear phases, which no agent sees directly; the persistence of each phase (about 67 days on average) means a few days of falling prices are informative. The cyclical stocks oscillate with fixed periods, and after the dashed line their periods change, so a model fitted to the first half predicts the second half badly. In the bottom panel the earnings per share (dashed) turn five days before the price follows, which is the one signal an agent can exploit if it reads the earnings channel.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>TradingSimBench · MIT licensed · Authors: Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang, Jingwen Zhong</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p><a href="https://github.com/BolongTang/TradingSimBench">Source code and data on GitHub</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
