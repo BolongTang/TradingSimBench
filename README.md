@@ -138,8 +138,8 @@ The team reviewed the code and the design decisions.
   (`configs/opus.json`), launching and monitoring the Opus runs; analysing the Opus results. Draft instructions for human writers for each paragraph, checked grammar, ensured consistency. I handwrote the entirety of Expectations, Conclusions, and the first paragraphs of Overview and Card, based on drafting instructions Claude provided.
 
 - **Siyi Zhu** (GPT-5-nano runs, pages: Uncertainty, Overview, Card). Used OpenAI Codex (OpenAI's coding agent) with `gpt-5.6-sol` on 2026-11-27 to run the 756-day experiments and write a
-  script to check their progress. Used Cursor's coding agent on 2026-11-25 to keep GPT-5 nano on medium reasoning and make
-  long runs resumable (commit `7991fc3`).
+  script to check their progress. Used Cursor's coding agent with `grok-4.7` on 2026-11-25 to keep GPT-5 nano on medium
+  reasoning and make long runs resumable (commit `7991fc3`).
 
 - **Jingwen Zhong** (Claude Haiku 5.5 runs, pages: Method, Overview, Card). Used Claude Code (Anthropic's coding agent,
   VS Code extension) with `claude-opus-5-5`, sessions of 2026-11-23 to 2026-12-04, for: writing the Haiku run configs
