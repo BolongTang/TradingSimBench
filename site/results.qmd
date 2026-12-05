@@ -36,7 +36,7 @@ H.perf_table(df, cdays, mark_winners=True)
 Overall, the best agents by IC are:
 IC-A: Gemma 4 e4b reasoning + tools (+10.5%, 10 runs) and Haiku 5.5 reasoning + tools (+8.3%, 25 runs);
 IC-B: Haiku 5.5 reasoning + tools (−14.9%, 25 runs) and reasoning (−15.2%, 25 runs);
-IC-C: Gemma 4 e4b reasoning (+3.6%, 10 runs) and tools (+1.1%, 5 runs); 
+IC-C: Gemma 4 e4b reasoning (+3.6%, 10 runs) and tools (+1.1%, 10 runs); 
 
 And, the worst agents by IC are:
 IC-A: Opus 5 plain (−9.3%, 5 runs);
@@ -60,7 +60,7 @@ H.class_average_table(df, cdays)
 
 However, we must emphasize that the rankings of individual models are not stable across ICs, because each IC brings out a different set of strengths and weaknesses. This ordering difference is evidenced by the weak rank correlation of the 19 agents’ mean returns: 0.28 between IC-A and IC-B, 0.31 between IC-A and IC-C, and −0.20 between IC-B and IC-C. 
 
-Also, several agents have a single ruined run on IC-C (which allows leveraging) in M2 on day 51 or 52 due to facing forced liquidation after a crash. See [#per-market](#per-market) for more detail. 
+Also, several agents have a single ruined run on IC-C (which allows leveraging) in M2 on day 51 or 52 due to facing forced liquidation after a crash. See [the per-market results](#ic-market-combinations-results) for more detail. 
 
 
 ### All agents at 63 days
@@ -81,7 +81,11 @@ H.fig_variant_effects(df, cdays)
 
 ### Tools results
 
-For the tool-use variant, we observe that Haiku 5.5 and GPT-5-Nano (the more powerful models) used the tools more often than other models: on average, Haiku 5.5 made 52 tool calls per run, nano tools 50, Gemma 4 e4b tools 1.4, Qwen 3.5 tools 0.9. For the reasoning + tools variant, however, reasoning seemed to have taken away most of Haiku's and nano's need for tools, as seen in the drastic drop in average tool use counts per run: 0.7 for Haiku, 9.9 for nano, 13.7 for Gemma 4 e4b. 
+Giving the two strongest API models a Python tool did not make them use it once they could also think. In the tools variant Haiku 5.5 made 52 tool calls per run and nano 50, but in the combined variant, which has the same tool plus thinking, they made 0.7 and 9.9, while the local models used the tool rarely in the tools variant (Gemma 4 e4b 1.4 calls per run, Qwen 3.5 0.9) and Gemma 4 e4b used it more with thinking (13.7). We call this *tool substitution* and define it by one criterion: a model that uses the tool in a large share of its replies when it cannot think stops doing so when it can, although its combined replies are not cut off by the token ceiling. We evidence three properties, that it repeats across models (C1), that it is distinct from the nearest alternative, tool attempts that the harness cannot read (C2), and that it leaves the same trace in the transcripts wherever it appears (C3).
+
+On repeatability, the share of replies that were executed tool calls fell from 43% to 1% for Haiku 5.5 and from 42% to 13% for nano when thinking was added, so the effect is established for the two API models that used the tool well; it does not hold for Gemma 4 e4b, whose executed share rose from 1% to 12%, and Qwen 3.5 has no combined variant, so across all four models the effect is only partly repeated. On distinctness, the alternative that the tool simply failed is ruled out for Haiku and nano, because the same models used it in more than 40% of their replies in the tools variant and no combined-variant reply reached its token ceiling; it is the right description for the local models, where Gemma 4 e4b attempted a tool call in 53% of replies and Qwen 3.5 in 32% but the harness could read only 41 and 14 of them (1% and 0.7%), so their tool numbers say little about tool use. What the data do not rule out is the other alternative, that the design drops the model's thinking between tool calls and the combined variant therefore cannot use the tool well; the two explanations predict the same fall in tool calls. As for a common trace, nano's thinking was about as long with the tool as without it (944 against 1,017 tokens per reply) and so was Gemma 4 e4b's (4,891 against 4,846 characters, in replies that were not tool attempts), which suggests that thinking does the work the tool would have done, but Haiku's thinking text was not stored, so for Haiku this is suggestive only.
+
+Taken together, the repeatability across the two API models is solid, truncation and unreadable attempts are ruled out for them, and the remaining open question is one of distinctness, whether substitution differs from thinking being dropped between calls, rather than whether the drop in tool calls is real. A direct test would give the model native tool calls with its thinking passed back and see whether tool use returns; storing the thinking text for every model would settle the trace for Haiku. Neither was run for budget reasons.
 
 Note that the tool results for Haiku, nano, and the local models were produced before the per-day `info` history reached the sandbox, so M5 EPS history was unavailable through the tool, which affects only the M5 column of the tools and reasoning + tools variants.
 
@@ -301,7 +305,7 @@ H.beat_table(df, cdays)
 H.variant_table(df, cdays)
 ```
 
-Do reasoning and tools help? Absolutely. Reasoning is a more significant enhancement from plain than tool usage. When combined, reasoning significantly reduces the need for tool usage for the best models tested (Haiku 5.5 and GPT-5-nano).
+Do reasoning and tools help? Only partly. Reasoning raised returns more than tool use did, but the gain is clear for GPT-5 nano alone; the other differences cannot be told apart from noise. When the two are combined, the two strongest API models (Haiku 5.5 and GPT-5 nano) call the tool far less often.
 
 Reasoning raised mean return against plain for GPT-5 nano by 9.0 points (95% interval +1.3 to +16.5, the only clear case), for Haiku 5.5 by 2.9 (−1.6 to +6.4) and for Gemma 4 e4b by 9.2 (−4.2 to +23.9), as @fig-variant-effects shows. Tools raised nano's return by 2.9 points (+0.7 to +5.8) but changed Haiku's by −1.3 (−3.6 to +0.5), Gemma 4 e4b's by +1.7 (−1.6 to +5.4), Qwen 3.5's by −2.4 (−18.6 to +7.7) and Gemma 4 26B's by −3.0 (−11.5 to +4.6). 
 

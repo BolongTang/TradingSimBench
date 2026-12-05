@@ -174,16 +174,16 @@ def has_data(df: pd.DataFrame) -> bool:
 
 
 def banner(df: pd.DataFrame) -> str:
-    sources = result_sources()
-    names = ", ".join(f"`{source.name}`" for source in sources if source.exists())
     if not has_data(df):
         return ("> **PLACEHOLDER.** No completed results were found. Every table below shows the planned rows "
                 "with — until the official run is committed. See the *Reproduce* page.")
     o = ok(df)
     bad = len(df) - len(o)
-    return (f"> Loaded **{len(o):,}** completed runs from {names} ({o['label'].nunique()} agents, "
-            f"{o['market'].nunique()} markets, horizons {[int(x) for x in sorted(o['days'].dropna().astype(int).unique())]})"
-            + (f"; **{bad}** incomplete/failed attempts excluded from performance tables." if bad else "."))
+    days = [int(x) for x in sorted(o["days"].dropna().astype(int).unique())]
+    horizons = ", ".join(str(d) for d in days[:-1]) + f" and {days[-1]}" if len(days) > 1 else str(days[0])
+    return (f"> **{len(o):,}** completed runs · {o['label'].nunique()} agent variants · "
+            f"{o['market'].nunique()} markets · horizons of {horizons} days"
+            + (f"; **{bad}** incomplete or failed attempts are excluded from the performance tables." if bad else "."))
 
 
 # ---------------------------------------------------------------- horizons

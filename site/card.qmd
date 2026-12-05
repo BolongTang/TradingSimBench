@@ -2,7 +2,7 @@
 title: "Benchmark card"
 ---
 
-This card follows the spirit of the BetterBench checklist [@reuel2024betterbench]: it states what is measured, why that matters, how the items were made, where leakage is possible and what else exists. Entries are facts taken from the repository; each box tells you what to write.
+This card follows the spirit of the BetterBench checklist [@reuel2024betterbench]: it states what is measured, why that matters, how the items were made, where leakage is possible and what else exists.
 
 ## At a glance
 
@@ -29,7 +29,7 @@ Note that this benchmark does not predict live profit [Limitations](limitations.
 
 ## How the items were made
 
-Each price process was written from a known generator, so the “right behaviour” that leads to positive outcomes in each case is already known before any agent trades. We implemented 28 cases from a brainstorm list of market mechanics, and 14 (that each isolated one skill) were kept for the five core markets. The others were put into extended markets M6-M10. Each core market creates 7-10 tickers by mixing two or three of these cases, so daily prompts can be kept small, and one run may test several different skills. You can check the cases used in each market in the [Method](method.qmd) section. The ground truth is the known best response in each case, and it is checked by the best-response agent which is able to see the market’s hidden state (more details in [Best response](best_response.qmd) and explanation on the best-response agent being a lower bound in [Limitations](limitations.qmd#limitations-register)). There are also five baselines in every cell and 286 automated tests in tests/, such as checks of the accounting in the simulator, or that each day draws a fixed number of random numbers regardless of the agent’s action. On the same market, the three initial conditions change what a “good decision” is. IC-A has no frictions. IC-B introduces fees and a living cost. IC-C allows borrowing and short-selling.
+Each price process was written from a known generator, so the “right behaviour” that leads to positive outcomes in each case is already known before any agent trades. We implemented 28 cases from a brainstorm list of market mechanics, and 14 (that each isolated one skill) were kept for the five core markets. The others were put into extended markets M6-M10. Each core market creates 7-10 tickers by mixing two or three of these cases, so daily prompts can be kept small, and one run may test several different skills. You can check the cases used in each market in the [Method](method.qmd) section. The ground truth is the known best response in each case, and it is checked by the best-response agent which is able to see the market’s hidden state (more details in [Best response](best_response.qmd) and explanation on the best-response agent being a lower bound in [Limitations](limitations.qmd#limitations-register)). There are also five baselines in every cell and 301 automated tests in tests/, such as checks of the accounting in the simulator, or that each day draws a fixed number of random numbers regardless of the agent’s action. On the same market, the three initial conditions change what a “good decision” is. IC-A has no frictions. IC-B introduces fees and a living cost. IC-C allows borrowing and short-selling.
 
 ## Leakage and contamination
 
@@ -37,7 +37,7 @@ Each price process was written from a known generator, so the “right behaviour
 |---|---|---|
 | Test prices in training data | none: prices are generated, not recorded | fresh seeds produce new paths at any time |
 | Test cases in training data | possible, because the code and the market mechanics are public | publish results with held-out seeds; rotate parameters in a future release |
-| Archetypal scenarios the model may know (2008-style bubble, 2020-style crash, currency peg) | possible | tickers are random four-letter strings, names reveal nothing; dynamics are scaled to the horizon |
+| Archetypal scenarios the model may know (2008-style bubble, 2020-style crash, currency peg) | possible | tickers are random four-letter strings, names carry no information; dynamics are scaled to the horizon |
 | Information from the prompt about the answer | none intended | the prompt lists rules and tickers only; case roles are stored in result files, never shown |
 | Look-ahead inside the simulation | none: the agent sees prices up to the day it trades, and trades at that quoted price (design principle P8) | stated as slightly optimistic in [Method](method.qmd) |
 | Agent memory across days | none: each day's prompt is rebuilt from the current state | [Method](method.qmd), harness |
@@ -45,7 +45,7 @@ Each price process was written from a known generator, so the “right behaviour
 
 : Possible leakage routes and what limits them. {#tbl-leakage}
 
-We generate test prices from code and can draw new paths with fresh seeds, which avoids the training-data overlap that comes from replaying historical prices. Models can pick up signals about returns from financial news [@lopezlira2023chatgpt], but we did not test whether familiarity with our public code or with common market scenarios affects performance here. We use random four-letter tickers, leave stock roles out of the prompt, and scale the scenarios to the length of each run. To test for this kind of familiarity, we would rerun the benchmark with renamed cases and changed generator parameters, then compare how the agents perform relative to the same baselines.
+We generate test prices from code and can draw new paths with fresh seeds, which avoids the training-data overlap that comes from replaying historical prices. Models can pick up signals about returns from financial news [@lopezlira2023chatgpt], but we did not test whether familiarity with our public code or with common market scenarios affects performance here. We use random four-letter tickers, leave stock roles out of the prompt, and scale the scenarios to the length of each run. To test for such familiarity, we would rerun the benchmark with renamed cases and changed generator parameters, then compare how the agents perform relative to the same baselines.
 
 ## Similar benchmarks
 
@@ -108,6 +108,12 @@ Our benchmark decides once a day (StockBench also gives its agents daily signals
 | Documentation | limitations stated | done ([Limitations](limitations.qmd)) |
 | Documentation | model versions, settings and costs stated | done ([Models and costs](models.qmd)) |
 | Maintenance | versioned rulebook with change log | done (design bible v0.1–v0.8) |
+| Design | score floors, ceilings and reference levels | done: cash only and a random baseline set the floor, the best-response agent is a lower bound on the ceiling; human performance is not applicable |
+| Design | input sensitivity (prompt wording) | not tested: a prompt-format comparison is planned but not yet run ([Limitations](limitations.qmd)) |
+| Implementation | tests for training-data contamination or a canary identifier | not done: no canary string and no test of whether a model has seen the code |
+| Implementation | build status | partly: 301 automated tests and `ruff check` run locally; there is no continuous integration |
+| Documentation | requirements, quick start and code comments | done (`pyproject.toml`, README quick start, docstrings and comments in `tradingsimbench/`) |
+| Documentation | licence | done (MIT) |
 | Maintenance | named contact and issue tracker | GitHub repository |
 
 : Lifecycle checklist after BetterBench [@reuel2024betterbench]. Status is our own assessment. {#tbl-lifecycle}
