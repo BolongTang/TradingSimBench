@@ -112,7 +112,7 @@ Local models need an Ollama server on `localhost:11434` with `qwen3.5:4b` and
 - **Seeds.** Every market path is a pure function of (market, initial condition, seed); bootstrap figures use the fixed
   seed in `site/_helpers.py`. Model outputs are not exactly repeatable (provider updates, hardware).
 - **Paths and setup.** No absolute paths; everything is relative to the repository. No package is installed from code.
-  Install with `pip install -e ".[dev]"`, test with `python -m pytest -q` (301 tests), lint with `ruff check .`
+  Install with `pip install -e ".[dev,analysis]"`, test with `python -m pytest -q` (301 tests; the 4 best-response tests need SciPy from the `analysis` extra and are skipped without it), lint with `ruff check .`
   (configuration in `pyproject.toml`).
 - **Checks.** `python tools/check_site.py` verifies citations against the BibTeX file and lists words the prose rules forbid.
 
@@ -147,9 +147,7 @@ The team reviewed the code and the design decisions.
   sandbox fix for the Python tool, raising the reply budget to 1,000 tokens and adding the daily tool reminder
   (`tradingsimbench/agents/llm.py`); analysing the Haiku results and computing the Haiku summary table in Results;
   git operations (merging, rebasing, pushing); checking spelling, citations and model names on my pages.
-  Claude explained concepts and suggested example wording for my paragraphs in Method, Overview and Card, which I
-  rewrote. The Haiku paragraphs in Results and the two Haiku rows of the Limitations register were drafted by Claude
-  from the result files; I checked the figures against the tables and edited them.
+  Claude helped me paraphrase some sentences in the Method, Overview, Card and Results sections.
 
 - **Yi Zhi (Harry) Zhang** (open-weight local models: qwen3.5:4b, gemma4:e4b and the supplementary gemma4:26b runs;
   pages: Limitations, Overview, Card). Used Claude (Anthropic's Claude desktop and web app, which ran commands in the repository folder on

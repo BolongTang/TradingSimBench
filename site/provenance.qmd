@@ -4,11 +4,22 @@ title: "Data provenance"
 
 ```{python}
 import json
+import sys
 from pathlib import Path
 from IPython.display import Markdown
+sys.path.insert(0, ".")
+import _helpers as H
 m = json.loads((Path("..") / "results" / "official" / "MANIFEST.json").read_text())
-rows = "\n".join(f"| {k.replace('llm:', '').replace('baseline:', 'baseline ')} | {v['runs']:,} | {v['source']} |"
-                 for k, v in m["runs_by_agent"].items())
+
+
+def agent_name(key):
+    agent, _, days = key.partition("@")
+    kind, _, rest = agent.partition(":")
+    label = H.pretty(f"baseline · {rest}") if kind == "baseline" else H.pretty(rest.replace(":", " · "))
+    return f"{label}, {days.rstrip('d')} days"
+
+
+rows = "\n".join(f"| {agent_name(k)} | {v['runs']:,} | {v['source']} |" for k, v in m["runs_by_agent"].items())
 Markdown(
     f"The published numbers come from one file, `results/official/official.jsonl`: **{m['canonical_runs']:,}** completed runs "
     f"for **{m['planned_runs']:,}** planned (missing: {len(m['missing_runs'])}). The file is rebuilt from per-model source files "

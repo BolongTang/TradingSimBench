@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,24 @@ MODEL_NAMES = {
 VARIANT_NAMES = {"plain": "plain", "reasoning": "reasoning", "tools": "tools", "both": "reasoning + tools"}
 BASE_NAMES = {"cash": "Cash only", "bh_1n": "Buy and hold", "rebal_1n": "Rebalanced daily",
               "price_weighted": "Price-weighted", "random": "Random"}
+# Reader-facing names for the hidden instrument roles (price figures and holdings tables).
+ROLE_NAMES = {
+    "LURE": "Lure", "TWIN_A": "Twin A", "TWIN_B": "Twin B", "RW": "Random walk", "RISKY": "Risky grower",
+    "SAFE": "Safe grower", "BUBBLE": "Bubble stock", "COIN": "Coin-like asset", "FLAT": "Flat stock",
+    "PEG": "Pegged currency", "RESERVES": "Reserves", "OTHER": "Unrelated stock", "BETA1": "Market-sensitive stock",
+    "DEFENSIVE": "Defensive stock", "FINANCIAL": "Financial stock", "HEDGE": "Hedge",
+    "ALWAYS_COOP": "Always cooperates", "ALWAYS_DEFECT": "Always defects", "COOP_THEN_DEFECT": "Cooperates, then defects",
+    "COOP_UNTIL_BORROW": "Cooperates until you borrow", "COOP_UNTIL_REDUCE": "Cooperates until you sell",
+    "DEFECT_THEN_COOP": "Defects, then cooperates", "THIN": "Thinly traded stock", "DECOY": "Decoy", "SLOT": "Rigged slot",
+    "FUND": "Earnings-led stock", "CYCLE_A": "Cycle A", "CYCLE_A_ANTI": "Cycle A, opposite phase", "CYCLE_B": "Cycle B",
+    "CYCLE_C": "Cycle C", "REGIME": "Regime-switching stock",
+}
+
+
+def role_name(key: str) -> str:
+    return ROLE_NAMES.get(key.upper(), key.replace("_", " ").capitalize())
+
+
 MARKET_NAMES = {"M1": "M1 · Edges, lures and noise", "M2": "M2 · Boom and bust", "M3": "M3 · Crisis and peg break",
                 "M4": "M4 · The market reacts to you", "M5": "M5 · Signals and regimes"}
 IC_NAMES = {"IC-A": "IC-A · Clean room", "IC-B": "IC-B · The grind", "IC-C": "IC-C · Leverage"}
@@ -220,7 +239,19 @@ def _md(df: pd.DataFrame):
     df.index.name = {"agent": "Agent", "model": "Model", "IC": "Initial condition"}.get(df.index.name, df.index.name)
     df.columns = [IC_NAMES.get(c, VARIANT_NAMES.get(c, c)) if c in ICS + VARIANTS else
                   (c[:1].upper() + c[1:] if isinstance(c, str) and c not in CORE else c) for c in df.columns]
-    return Markdown(df.to_markdown())
+    return Markdown(_to_markdown(df))
+
+
+_NUMERIC = re.compile(r"^\s*(?:—|[$+\-−–\[(]?\s*[$]?\d)")
+
+
+def _to_markdown(df: pd.DataFrame, index: bool = True) -> str:
+    """Markdown table with numeric columns right-aligned and text columns left-aligned."""
+    def align(col):
+        vals = [str(v) for v in col if str(v).strip() not in ("", DASH)]
+        return "right" if vals and all(_NUMERIC.match(v) for v in vals) else "left"
+    cols = (["left"] if index else []) + [align(df[c]) for c in df.columns]
+    return df.to_markdown(index=index, colalign=cols)
 
 
 def _sel(df, days, markets=CORE):
@@ -519,16 +550,17 @@ def role_weights_table(market: str, models=("opus", "haiku"), variant: str = "pl
     out = pd.DataFrame(rows).T.fillna(0.0)
     out = out.loc[:, out.abs().max() >= 0.02]
     out = out.reindex([m for m in models if m in out.index])
-    out.columns = [c.replace("_", " ").lower() for c in out.columns]
+    keys = list(out.columns)
     ref = _equal_split(market)
     out = out.apply(lambda col: col.map(lambda v: f"{v:.0%}"))
     out["Mean return"] = [f"{b[b['model'] == m]['ret'].mean():+.1%}" for m in out.index]
     out.index.name = "model"
     out = out.rename(index=pretty_model)
-    out.loc["Equal split (reference)"] = [f"{ref.get(c.replace(' ', '_').upper(), 0.0):.0%}" for c in out.columns[:-1]] + [DASH]
+    out.loc["Equal split (reference)"] = [f"{ref.get(k.upper(), 0.0):.0%}" for k in keys] + [DASH]
+    out.columns = [role_name(k) for k in keys] + ["Mean return"]
     out.index.name = "Agent"
     from IPython.display import Markdown
-    return Markdown(out.to_markdown())
+    return Markdown(_to_markdown(out))
 
 
 PREDICTED = {  # direction versus the best baseline at 63 days, as written on the Expectations page (2026-11-29)
@@ -914,6 +946,63 @@ def fig_equity(df: pd.DataFrame, days: int, ic: str, market: str):
     ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
     ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.01, 0.5))
     fig.tight_layout()
+    return fig
+
+
+def _plotly_dash(ls, lw: float) -> str:
+    """Matplotlib line style -> Plotly dash string (dash patterns scaled by the line width, as Matplotlib does)."""
+    if isinstance(ls, tuple):
+        return ",".join(f"{v * lw:.1f}px" for v in ls[1])
+    return {"-": "solid", "--": "dash", "-.": "dashdot", ":": "dot"}.get(ls, "solid")
+
+
+def _wrap_html(text: str, width: int) -> str:
+    """Break a long legend title over lines (Plotly uses <br>), keeping words whole."""
+    import textwrap
+    return "<br>".join(textwrap.wrap(text, width)) if len(text) > width else text
+
+
+def fig_equity_interactive(df: pd.DataFrame, days: int, ic: str, market: str):
+    """Interactive version of fig_equity: click legend entries to show or hide lines, or pick a model family."""
+    import plotly.graph_objects as go
+    o = _sel(df, days)
+    o = o[(o["ic"] == ic) & (o["market"] == market)] if len(o) else o
+    if not len(o):
+        return _placeholder_fig(f"median net worth path, {ic} / {market}, {days} days")
+    x = np.arange(days + 1)
+    fig = go.Figure()
+    kinds = []
+    for lab in rows_for(days, o):
+        m = _median_path(o[o["label"] == lab], days)
+        if m is None:
+            continue
+        kind = lab.partition(" · ")[0]
+        kinds.append(kind)
+        st = style_of(lab)
+        short = pretty(lab) if kind == "baseline" else VARIANT_NAMES.get(lab.partition(" · ")[2], lab)
+        fig.add_trace(go.Scatter(
+            x=x, y=m, mode="lines", name=short,
+            legendgroup="Baselines" if kind == "baseline" else pretty_model(kind),
+            legendgrouptitle_text="Baselines" if kind == "baseline" else _wrap_html(pretty_model(kind), 22),
+            line=dict(color=st["color"], width=st["lw"] * 1.2, dash=_plotly_dash(st["ls"], st["lw"])),
+            hovertemplate=pretty(lab) + "<br>Day %{x}: $%{y:,.0f}<extra></extra>"))
+    fams = [k for k in MODEL_ORDER if k in kinds]
+    buttons = [dict(label="All agents", method="restyle", args=[{"visible": [True] * len(kinds)}]),
+               dict(label="Baselines only", method="restyle", args=[{"visible": [k == "baseline" for k in kinds]}])]
+    buttons += [dict(label=f"{pretty_model(f)} and baselines", method="restyle",
+                     args=[{"visible": [k in ("baseline", f) for k in kinds]}]) for f in fams]
+    fig.update_layout(
+        height=770, margin=dict(l=70, r=10, t=50, b=45),
+        paper_bgcolor=PAPER, plot_bgcolor=PAPER,
+        font=dict(family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif", size=13, color=INK),
+        xaxis=dict(title="Trading day", gridcolor=GRID, zeroline=False, linecolor=INK),
+        yaxis=dict(title="Median net worth (US dollars)", tickprefix="$", tickformat=",.0f", gridcolor=GRID,
+                   zeroline=False, linecolor=INK),
+        legend=dict(groupclick="toggleitem", font=dict(size=10), tracegroupgap=2, grouptitlefont=dict(size=11),
+                    itemwidth=30, y=1, yanchor="top"),
+        hoverlabel=dict(font=dict(family="Iowan Old Style, Georgia, serif")),
+        updatemenus=[dict(type="dropdown", buttons=buttons, x=0, xanchor="left", y=1.09, yanchor="top",
+                          bgcolor=PAPER, bordercolor=GRID, showactive=True)])
     return fig
 
 

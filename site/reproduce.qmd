@@ -47,6 +47,8 @@ results directory as canonical, source or historical.
 | NumPy [@harris2020numpy] | 2.5 | random number streams, price processes, accounting |
 | pandas [@mckinney2010pandas] | 3.0 | result tables on this site |
 | Matplotlib [@hunter2007matplotlib] | 3.11 | figures on this site |
+| Plotly [@plotly] | 7.2 | the interactive net worth figure on the Results page |
+| SciPy [@virtanen2020scipy] | 1.18 | numerical optimisation in the best-response reference policy |
 | Quarto [@quarto] | 1.11 | this website |
 | Ollama [@ollama] | 0.40 | local model serving |
 | Bootstrap intervals [@efron1979bootstrap] | method | uncertainty in figures |
