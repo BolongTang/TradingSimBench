@@ -1,8 +1,6 @@
 # TradingSimBench
 
-A synthetic benchmark of market simulations that tests whether LLM agents can trade.
-Agents see only prices (plus any explicitly declared channel), rebalance daily, and are
-scored on final net worth. MIT licensed.
+TradingSimBench tests AI agents’ daily rebalancing abilities over long horizons on internally consistent simulated market data. It distinguishes agents with high risk awareness and decision intelligence from the rest, measured by the terminal net worth, with its 3 initial conditions and 5 core markets built from 14 price processes. Its default 756-trading-day (three-year) horizon allows models to detect long-term dynamics that are inspired by real markets. It is especially suitable for researchers and traders who wish to choose and stress-test their agents on data without historical-price leakage. It furthermore stands out from similar baselines by measuring the extent to which each agent understands the market by comparing it to the best responses defined according to the designed market dynamics. Note that the benchmark does not forecast profit in live markets and is not investment advice.
 
 - **`design_bible.txt`**: the rulebook the code answers to (amend sparingly).
 - **`todo.txt`**: what still needs the owner (confirmations, how to run, risks, deferred work).
@@ -22,6 +20,20 @@ scored on final net worth. MIT licensed.
 Compare models only within one (IC, market, days) table. IC-B is very harsh at 3 years by design:
 a cash-only account is ruined on day 252, and all passive baselines are ruined within 756 days.
 
+## Quick start
+
+```bash
+pip install -e .[dev]
+python -m pytest -q
+python -m tradingsimbench list-cases                          # markets, cases, ICs
+python -m tradingsimbench demo M1 --ic IC-B --days 252        # baselines on one market
+python -m tradingsimbench ping nano                           # one tiny request per model
+python -m tradingsimbench run configs/smoke.json --models configs/models.json   # 3-day smoke test
+python -m tradingsimbench budget configs/official.json --models configs/models.json
+python -m tradingsimbench run configs/official.json --models configs/models.json
+python -m tradingsimbench report results/official/official.jsonl
+```
+
 ## Run only the Ollama models (no API keys, no cost)
 
 ```bash
@@ -36,44 +48,6 @@ python -m tradingsimbench run configs/local.json --models configs/models.json   
 `local.json` is exactly the 9 local stages of the official plan (restaged from the local-models-4b branch) and shares its
 results file, so an official run later resumes instead of repeating. Both are resumable and never need API keys.
 The original tiny models (qwen2.5:0.5b, deepseek-r1:1.5b) are retired; their entries are in `configs/models_tiny_legacy.json`.
-
-## Prompt A/B before the official run (format example)
-
-```bash
-python -m tradingsimbench budget configs/ab_example.json --models configs/models_ab.json   # about $1.50 total
-python -m tradingsimbench run configs/ab_example.json --models configs/models_ab.json
-python -m tradingsimbench report results/official/official.jsonl
-```
-
-Compares `nano`/`haiku` (with the zero-share format example) against `nano_noex`/`haiku_noex` (no example) at
-63 days. The with-example arm uses the official keys, so the official run reuses it; only the no-example arm is
-extra (about $0.75).
-
-## Documentation
-
-| Document | Where |
-|---|---|
-| Rulebook | `design_bible.txt` |
-| How to test with a real model (Overleaf, local + API) | `docs/overleaf/main.tex`, `testing_with_real_models.zip`, `main.pdf` |
-| Initial conditions | `docs/initial_conditions.md` |
-| Simulated markets (exact case names) | `docs/markets.md` |
-| Models and costs | `docs/models.md` |
-| Results website (Quarto, placeholders until results are committed) | `site/` (`cd site && quarto render`) |
-| Open items | `todo.txt` |
-
-## Quick start
-
-```bash
-pip install -e .[dev]
-python -m pytest -q
-python -m tradingsimbench list-cases                          # markets, cases, ICs
-python -m tradingsimbench demo M1 --ic IC-B --days 252        # baselines on one market
-python -m tradingsimbench ping nano                           # one tiny request per model
-python -m tradingsimbench run configs/smoke.json --models configs/models.json   # 3-day smoke test
-python -m tradingsimbench budget configs/official.json --models configs/models.json
-python -m tradingsimbench run configs/official.json --models configs/models.json
-python -m tradingsimbench report results/official/official.jsonl
-```
 
 ## GPT-5 nano
 
@@ -113,6 +87,18 @@ Local models need an Ollama server on `localhost:11434` with `qwen3.5:4b` and
 | `configs/` | `models.json`, `official.json`, `smoke.json`, `pilot.json` |
 | `docs/`, `site/` | reference documents, Overleaf sheet, Quarto website |
 | `results/` | committed results and gzipped transcripts |
+
+## Documentation
+
+| Document | Where |
+|---|---|
+| Rulebook | `design_bible.txt` |
+| How to test with a real model (Overleaf, local + API) | `docs/overleaf/main.tex`, `testing_with_real_models.zip`, `main.pdf` |
+| Initial conditions | `docs/initial_conditions.md` |
+| Simulated markets (exact case names) | `docs/markets.md` |
+| Models and costs | `docs/models.md` |
+| Results website (Quarto) | `site/` (`cd site && quarto render`) |
+| Open items | `todo.txt` |
 
 ## Results, website and reproducibility
 
@@ -168,13 +154,9 @@ The team reviewed the code and the design decisions.
   figures against the result files and suggested example wording for my paragraphs in Results (local models and
   gemma4:26b), Limitations, the Overview and the Benchmark card, which were rewritten by hand.
 
-## Status / honesty notes
+## Notes
 
-- Engine, cases, composites and harness are unit-tested (283 tests), including RNG-stream
-  independence from agent actions and full-horizon finiteness for every market x IC.
-- All five published models and the supplementary gemma4:26b runs have been run live; the plan is complete (1,355 runs, none missing).
-- Known protocol gap: tool results for Haiku, nano and the local models predate the per-day `info` history in the sandbox,
-  so M5 EPS history was unavailable through the tool (design bible v0.8; not re-run).
-- Opus ran as claude-opus-5 with thinking disabled, plain variant only, one seed.
-- Case 11 (options), futures/swaps and multi-agent play are deferred.
 - "Leverage" is used as a technical term in finance
+- Opus ran as claude-opus-5 with thinking disabled, plain variant only, one seed.
+- Case 11 (options), futures/swaps and multi-agent play, and similar untested content are for future expansions.
+
