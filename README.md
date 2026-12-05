@@ -128,21 +128,28 @@ Bolong Tang, Siyi Zhu, Yi Zhi (Harry) Zhang and Jingwen Zhong. Repository: https
 
 **Models used to build the project.** Code, tests, documentation, the cost planner, the Quarto site scaffolding and the
 writing instructions on the website were produced with Claude Code (Anthropic's coding agent, run in the terminal and in the
-cloud), using `claude-sonnet-5-5` in the sessions of 2026-11-29 and other Claude models in earlier sessions.
+cloud), using `claude-sonnet-5-5` in the sessions of 2026-11-20 to 2026-12-04 (the model named on every commit those
+sessions made).
 The team reviewed the code and the design decisions.
 
 **By team member.**
 
-- **Bolong Tang** (Entire infrastructure, Opus 5 runs, pages: Expectations, Conclusions, Overview, Card). Used Claude Code from 2026-11-20 to 2026-12-4 to  design and implement ICs and markets, create testing pipelines, debug, and design and modify the Quarto website. Writing the Opus run config
+- **Bolong Tang** (Entire infrastructure, Opus 5 runs, pages: Expectations, Conclusions, Overview, Card). Used Claude Code with `claude-sonnet-5-5` from 2026-11-20 to 2026-12-04 to design and implement ICs and markets, create testing pipelines, debug, and design and modify the Quarto website. Writing the Opus run config
   (`configs/opus.json`), launching and monitoring the Opus runs; analysing the Opus results. Draft instructions for human writers for each paragraph, checked grammar, ensured consistency. I handwrote the entirety of Expectations, Conclusions, and the first paragraphs of Overview and Card, based on drafting instructions Claude provided.
 
-- **Siyi Zhu** (GPT-5-nano runs, pages: Uncertainty, Overview, Card). Used OpenAI Codex on 2026-11-27 to run the 756-day experiments and write a script to check their progress.
+- **Siyi Zhu** (GPT-5-nano runs, pages: Uncertainty, Overview, Card). Used OpenAI Codex (OpenAI's coding agent) with `gpt-5.6-sol` on 2026-11-27 to run the 756-day experiments and write a
+  script to check their progress. Used Cursor's coding agent on 2026-11-25 to keep GPT-5 nano on medium reasoning and make
+  long runs resumable (commit `7991fc3`).
 
-- **Jingwen Zhong** (Claude Haiku 5.5 runs, pages: Methods, Overview, Card). Used Claude Code (VS Code extension) with
-  `claude-opus-5-5`, sessions of 2026-11-23 to 2026-11-30, for: writing the Haiku run configs
+- **Jingwen Zhong** (Claude Haiku 5.5 runs, pages: Method, Overview, Card). Used Claude Code (Anthropic's coding agent,
+  VS Code extension) with `claude-opus-5-5`, sessions of 2026-11-23 to 2026-12-04, for: writing the Haiku run configs
   (`configs/haiku_63.json`, `configs/haiku_756.json`), launching and monitoring the Haiku runs, the macOS
   sandbox fix for the Python tool, raising the reply budget to 1,000 tokens and adding the daily tool reminder
-  (`tradingsimbench/agents/llm.py`); the analysis of the Haiku results. Claude explained concepts and suggested example wording for the Method paragraphs, which I rewrote. The Haiku paragraphs in Results, Uncertainty and Limitations were drafted by Claude as notes and are rewritten by hand.
+  (`tradingsimbench/agents/llm.py`); analysing the Haiku results and computing the Haiku summary table in Results;
+  git operations (merging, rebasing, pushing); checking spelling, citations and model names on my pages.
+  Claude explained concepts and suggested example wording for my paragraphs in Method, Overview and Card, which I
+  rewrote. The Haiku paragraphs in Results and the two Haiku rows of the Limitations register were drafted by Claude
+  from the result files; I checked the figures against the tables and edited them.
 
 - **Yi Zhi (Harry) Zhang** (open-weight local models: qwen3.5:4b, gemma4:e4b and the supplementary gemma4:26b runs;
   pages: Limitations, Overview, Card). Used Claude (Anthropic's Claude desktop and web app, which ran commands in the repository folder on
