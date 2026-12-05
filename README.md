@@ -56,7 +56,7 @@ extra (about $0.75).
 | Initial conditions | `docs/initial_conditions.md` |
 | Simulated markets (exact case names) | `docs/markets.md` |
 | Models and costs | `docs/models.md` |
-| Results website (Quarto, placeholders until results are committed) | `site/` (`cd site && quarto render`) |
+| Results website (Quarto) | `site/` (`cd site && quarto render`) |
 | Open items | `todo.txt` |
 
 ## Quick start
