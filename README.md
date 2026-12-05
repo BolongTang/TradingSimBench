@@ -1,5 +1,7 @@
 # TradingSimBench
 
+[https://bolongtang.github.io/TradingSimBench/](https://bolongtang.github.io/TradingSimBench/)
+
 TradingSimBench tests AI agents’ daily rebalancing abilities over long horizons on internally consistent simulated market data. It distinguishes agents with high risk awareness and decision intelligence from the rest, measured by the terminal net worth, with its 3 initial conditions and 5 core markets built from 14 price processes. Its default 756-trading-day (three-year) horizon allows models to detect long-term dynamics that are inspired by real markets. It is especially suitable for researchers and traders who wish to choose and stress-test their agents on data without historical-price leakage. It furthermore stands out from similar baselines by measuring the extent to which each agent understands the market by comparing it to the best responses defined according to the designed market dynamics. Note that the benchmark does not forecast profit in live markets and is not investment advice.
 
 - **`design_bible.txt`**: the rulebook the code answers to (amend sparingly).
