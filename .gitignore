@@ -27,6 +27,6 @@ results/cloud/
 results/_to_delete/
 
 # Quarto build output
-site/_site/
+# site/_site/
 site/.quarto/
 site/*_files/
