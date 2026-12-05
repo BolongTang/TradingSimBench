@@ -49,9 +49,12 @@ Compare returns within the same horizon. Crashes and pattern breaks occur at set
 
 ## Where to go next
 
-- [Method](method.qmd): how the benchmark is organised, the initial conditions and markets, a simulated day, what the agent sees, the variants, the baselines.
+- [Method](method.qmd): how the benchmark is organised, the initial conditions and markets, a simulated day, what the agent sees, the variants and the baselines.
+- [Card](card.qmd): the benchmark card after BetterBench: what is measured, how the items were made, possible leakage and similar benchmarks.
 - [Expectations](expectations.qmd): what we expected from the design, and why (written after the results, as that page explains).
 - [Results](results.qmd): the tables and figures.
-- [Conclusions](conclusions.qmd), [Uncertainty](uncertainty.qmd), [Limitations](limitations.qmd).
-- Reference: [models and costs](models.qmd), [glossary](appendix.qmd), [FAQ](faq.qmd).
+- [Conclusions](conclusions.qmd): what the results support and what they do not.
+- [Uncertainty](uncertainty.qmd) and [Limitations](limitations.qmd): where the numbers can mislead and what the experiment leaves untested.
+- Reference: [cases and markets](cases.qmd), [every cell](cells.qmd), [market price paths](prices.qmd), [best response](best_response.qmd), [diagnostics](diagnostics.qmd), [models and costs](models.qmd) and the [glossary](appendix.qmd); extras are [example transcripts](examples.qmd), [model cards](model_cards.qmd), the [FAQ](faq.qmd), [data provenance](provenance.qmd), the [changelog](changelog.qmd), [ethics and intended use](ethics.qmd) and the [acknowledgements](acknowledgements.qmd).
+- [Bibliography](references.qmd): every source cited on this site.
 - [Reproduce](reproduce.qmd): run it yourself, local or API.

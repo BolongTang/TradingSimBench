@@ -60,7 +60,7 @@ H.class_average_table(df, cdays)
 
 However, we must emphasize that the rankings of individual models are not stable across ICs, because each IC brings out a different set of strengths and weaknesses. This ordering difference is evidenced by the weak rank correlation of the 19 agents’ mean returns: 0.28 between IC-A and IC-B, 0.31 between IC-A and IC-C, and −0.20 between IC-B and IC-C. 
 
-Also, several agents have a single ruined run on IC-C (which allows leveraging) in M2 on day 51 or 52 due to facing forced liquidation after a crash. See [#per-market](#per-market) for more detail. 
+Also, several agents have a single ruined run on IC-C (which allows leveraging) in M2 on day 51 or 52 due to facing forced liquidation after a crash. See [the per-market results](#ic-market-combinations-results) for more detail. 
 
 
 ### All agents at 63 days
