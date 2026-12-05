@@ -82,5 +82,6 @@ format:
 execute:
   echo: false
   warning: false
+  freeze: auto   # re-run a page's code only when its source changes; CI keys the cache on the data too
 
 jupyter: python3

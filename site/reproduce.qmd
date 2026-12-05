@@ -25,7 +25,7 @@ python -m tradingsimbench report results/official/official.jsonl
 pip install -r site/requirements.txt          # pandas, matplotlib, jupyter, ...
 cd site && quarto render                      # output in site/_site
 quarto preview                                # live preview
-quarto publish gh-pages                       # optional: publish to GitHub Pages
+# the live site is built and deployed by .github/workflows/static.yml on every push to main
 ```
 
 The site reads only `results/official/official.jsonl` (override with the environment variable `TSB_RESULTS`).

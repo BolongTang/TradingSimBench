@@ -23,10 +23,17 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: site/requirements.txt
-      - run: pip install -e . -r site/requirements.txt scipy
+      - run: pip install -e . -r site/requirements.txt
       - uses: quarto-dev/quarto-actions/setup@v2
         with:
           version: 1.11.9
+      # Executed pages are cached in site/_freeze. The key covers everything a page's numbers depend on, so a changed
+      # result file, helper, package or pin gives a new key, an empty cache and a full re-run; a changed page source
+      # alone is handled by Quarto's freeze and re-runs only that page.
+      - uses: actions/cache@v4
+        with:
+          path: site/_freeze
+          key: freeze-${{ hashFiles('results/official/official.jsonl', 'results/official/MANIFEST.json', 'results/analysis/*', 'site/_helpers.py', 'site/requirements.txt', 'tradingsimbench/**/*.py', 'tools/*.py') }}
       - run: quarto render
         working-directory: site
       - uses: actions/upload-pages-artifact@v3
