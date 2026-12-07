@@ -369,18 +369,66 @@ def borrowed_band_table(df: pd.DataFrame, days: int):
     return _md(out)
 
 
+# Spend outside the published runs, by model: superseded runs, diagnostics, smoke tests and failed attempts.
+# Each entry is (file, field, key) read under results/; the nano ledgers record every call, including failed ones.
+# results/diag/nano_medium_63 and results/archive/sources/nano_official_haiku_copy.jsonl are copies of other files
+# so neither is counted again.
+_SPEND_FILES = {
+    "nano": [("nano_low/usage.jsonl", "usd"), ("nano/usage.jsonl", "usd"),
+             ("diag/nano_effort/usage.jsonl", "usd"), ("diag/nano_medium_ceiling/usage.jsonl", "usd")],
+    "haiku": [("archive/sources/haiku_official.jsonl", "run_usd"),
+              ("official_tools_prompt_v0/official_tools_prompt_v0.jsonl", "run_usd"),
+              ("tooltest/tooltest_haiku.jsonl", "run_usd"), ("smoke/smoke_haiku.jsonl", "run_usd"),
+              ("smoke/smoke_haiku_400tok.jsonl", "run_usd")],
+    "opus": [("official/official.jsonl", "run_usd", "opus"), ("smoke/smoke.jsonl", "run_usd", "opus"),
+             ("smoke/smoke_opus.jsonl", "run_usd", "opus")],
+}
+
+
+def total_spend() -> dict:
+    """Total dollars recorded per API model across every results file (published runs and everything else)."""
+    import json
+    out = {}
+    for model, files in _SPEND_FILES.items():
+        total, found = 0.0, False
+        for entry in files:
+            path = ROOT / "results" / entry[0]
+            if not path.exists():
+                continue
+            found = True
+            for line in path.read_text().splitlines():
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if len(entry) == 3 and f"llm:{entry[2]}:" not in str(r.get("agent", "")):
+                    continue
+                total += float(r.get(entry[1]) or 0.0)
+        if found:
+            out[model] = total
+    return out
+
+
 def cost_table(df: pd.DataFrame):
     rows = [m for m in MODEL_ORDER]
-    out = pd.DataFrame(DASH, index=pd.Index(rows, name="model"),
-                       columns=["Runs", "Actual cost (USD)", "Planned cost (USD)", "Cap (USD)"])
+    cols = ["Runs", "Published runs (USD)", "Superseded runs, diagnostics and failed attempts (USD)",
+            "Total spent (USD)", "Planned for published runs (USD)", "Cap (USD)"]
+    out = pd.DataFrame(DASH, index=pd.Index(rows, name="model"), columns=cols)
     plan = _planned_usd()
     for m in rows:
-        out.loc[m, "Planned cost (USD)"] = f"{plan.get(m, 0):,.2f}" if plan else DASH
-        out.loc[m, "Cap (USD)"] = f"{MODELS[m]['budget_usd']:,.0f}" if "budget_usd" in MODELS[m] else "none (free)"
+        out.loc[m, cols[4]] = f"{plan.get(m, 0):,.2f}" if plan else DASH
+        out.loc[m, cols[5]] = f"{MODELS[m]['budget_usd']:,.0f}" if "budget_usd" in MODELS[m] else "none (free)"
+        if "budget_usd" not in MODELS[m]:
+            out.loc[m, cols[1:4]] = "0.00"
+    spend = total_spend()
     if len(df):
         for m, g in df[df["model"] != "baseline"].groupby("model"):
+            published = float(g["usd"].sum())
             out.loc[m, "Runs"] = f"{len(g):,}"
-            out.loc[m, "Actual cost (USD)"] = f"{g['usd'].sum():,.2f}"
+            out.loc[m, cols[1]] = f"{published:,.2f}"
+            if m in spend:
+                out.loc[m, cols[2]] = f"{max(spend[m] - published, 0.0):,.2f}"
+                out.loc[m, cols[3]] = f"{spend[m]:,.2f}"
     return _md(out)
 
 

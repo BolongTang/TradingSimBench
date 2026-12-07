@@ -328,7 +328,7 @@ H.reliability_table(df, cdays)
 
 ```{python}
 #| label: tbl-cost
-#| tbl-cap: "Completed runs and recorded cost in US dollars by model, against the planned cost and the per-model cap."
+#| tbl-cap: "Spending in US dollars by model: completed published runs and their cost, everything else that was spent (superseded runs, diagnostics, smoke tests and failed or retried calls), the total, the planned cost of the published runs and the per-model cap. Failed Opus attempts that were removed from the results file are not counted."
 H.cost_table(df)
 ```
 
@@ -340,6 +340,6 @@ decisions per variant. Haiku 5.5 had almost no fallbacks (at most 0.2 per 100 da
 orders that would have left cash negative or broken the debt cap, not for format errors, so its returns measure
 trading decisions rather than instruction following. In contrast, several local variants had a non-trivial fallback rate (days on which no valid portfolio came back): Gemma 4 26B 7k reasoning and reasoning + tools about 57 per 100 days, Qwen 3.5 plain and tools about 15, Gemma 4 e4b reasoning + tools about 12 (while nano and Haiku stayed at 0.6 or below); hence, for these models, returns partly measure instruction following. 
 
-The published runs recorded \$32.60 in model cost (Opus \$14.53, Haiku \$10.57, nano \$7.50) and about \$40 once failed attempts, superseded runs and diagnostics are counted, against the \$50 cap and a plan of \$33.92. Opus had the largest estimate error: it cost about \$0.97 a run against \$0.83 planned, most likely because its answers were longer than the 270 output tokens assumed. Haiku plain also cost more than planned because it writes some analysis before its JSON. 
+The published runs recorded \$32.60 in model cost (Opus \$14.53, Haiku \$10.57, nano \$7.50) against a plan of \$33.92. Counting superseded runs, diagnostics, smoke tests and failed or retried calls, the total spent was \$40.17 (Opus \$14.59, Haiku \$14.06, nano \$11.52), under the \$50 cap. Opus had the largest estimate error: it cost about \$0.97 a run against \$0.83 planned, most likely because its answers were longer than the 270 output tokens assumed. Haiku plain also cost more than planned because it writes some analysis before its JSON. 
 
 The canonical file has 1,355 completed runs and none missing; 28 failed attempts (21 nano requests rejected with HTTP 400 and 6 nano and 1 Haiku network failures) are kept in the per-model source files and excluded from every table, all were re-run, and three further Opus billing-error attempts are in the git history, 31 in all.
